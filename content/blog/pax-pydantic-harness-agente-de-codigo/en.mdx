@@ -1,0 +1,65 @@
+---
+title: "Pydantic's Pax: the agent harness weighs as much as the model in the bill"
+description: "Pydantic released Pax in beta, a coding agent where everything is a plugin. In one vendor test, the same model cost less than half in another harness."
+date: "2026-11-28T18:45:00-03:00"
+tags: ["Agents", "Coding agents", "Pydantic AI", "Cost", "AI in production"]
+sources:
+  - title: "Pydantic — Pax: the Pydantic AI coding agent for your terminal"
+    url: "https://pydantic.dev/articles/pax-harness-beta"
+  - title: "Pydantic AI — Pax documentation"
+    url: "https://pydantic.dev/docs/ai/pax/"
+  - title: "AlphaSignal — Pydantic Releases Pax, a Terminal Coding Agent That Beats Codex for 29% Less"
+    url: "https://alphasignal.ai/news/pydantic-releases-pax-a-terminal-coding-agent-that-beats-codex-for-29-less"
+  - title: "Data Phoenix — Pydantic releases Pax and seeks AI Harness beta feedback"
+    url: "https://dataphoenix.info/news/pydantic-pax-harness-launch"
+---
+
+When people compare coding agents, the conversation usually stops at the model: GPT, Claude, Gemini. On November 25, Pydantic shipped something that helps shift that conversation. Pax, its terminal coding agent, came out in beta alongside the Pydantic AI Harness. In one of the tests the company published, the same model running in Pax cost less than half of what it cost in the vendor's native harness. These are the vendor's own numbers, with no independent verification yet. Even so, the message for anyone taking agents to production is clear: the harness, meaning the code around the model, is as real a cost and quality variable as the model choice itself.
+
+## What happened
+
+According to Pydantic's announcement and documentation:
+
+- **Everything is a plugin.** The coding agent itself (`coder`) is a plugin, as are sandboxes, MCP, context compaction and Logfire tracing. You can switch off what you don't need with `/plugins`.
+- **It runs your agent.** With `--agent`, Pax becomes a terminal interface for any agent built with Pydantic AI, keeping that agent's model, tools and instructions.
+- **Sandboxing is optional.** Cloud sandboxes (such as E2B, Daytona and Modal) and local virtual machines are supported. But by default Pax runs commands and edits files as the user, with no sandbox and no approval step. The docs recommend using it only in trusted projects.
+- **Portability.** It reads `AGENTS.md` and `CLAUDE.md`, loads skills from `.agents/skills` and `.claude/skills`, and can resume sessions started in Claude Code and Codex.
+- **A real beta.** The public API may change between minor versions. Durable execution (resuming after a failure) is not in Pax yet, and computer use is planned for a later release. Pydantic says Harness 1.0 is about a month away.
+
+## The numbers, with caveats
+
+Pydantic ran Harness-Bench SWE81: 81 tasks, eight models, single runs done in November. Among the harnesses that ran all eight models, Pax averaged 58.5, against 58.2 for OpenCode and 57.3 for pi. In other words, essentially a tie on quality.
+
+The gap shows up in cost, when Pax is compared with the native harnesses:
+
+| Model | Harness | Score | Average cost per run |
+|---|---|---|---|
+| GPT-6.2 Sol | Pax | 64.7 | US$ 9.21 |
+| GPT-6.2 Sol | Codex | 60.1 | US$ 21.05 |
+| Claude Opus 5.5 | Pax | 61.2 | US$ 24.61 |
+| Claude Opus 5.5 | Claude Code | 60.4 | US$ 25.10 |
+
+In a separate test with GPT-6.1 Sol, Pax scored slightly below Codex (62.4 vs. 63.0) but spent 29% less and used 8.0 million input tokens per run, against 20.8 million. As AlphaSignal noted, the headline "beats Codex for 29% less" blends these two comparisons.
+
+Read carefully: these are single runs, with baselines picked by the vendor, and the full methodology is only expected with version 1.0. With Claude Opus 5.5, the difference was small. The point is not that Pax "wins". It is that the same model can cost twice as much depending on how the harness handles context, tools and retries.
+
+## Why it matters
+
+People leading AI in production usually frame the comparison as "model A vs. model B". This result suggests the right unit is the model + harness pair. A harness that resends too much context, calls tools needlessly or retries too often multiplies tokens without improving the outcome. The GPT-6.1 Sol case shows it: almost the same score with less than half the input tokens.
+
+There is also an architecture question. A harness where everything is a plugin makes it easier to swap the model, sandbox or observability without rewriting the agent. And files like `AGENTS.md` and skill folders, read by several tools, reduce dependence on a single vendor.
+
+The flip side is risk. An agent that by default runs with no sandbox and no approval has the permissions of whoever runs it. And Python plugins execute code when they are imported. That calls for the same care as any third-party dependency.
+
+## What to do in practice
+
+- **Measure the pair, not just the model.** In your next coding-agent evaluation, treat the harness as a variable: same model, same tasks, different harnesses. Record score, cost and tokens per task.
+- **Use your own tasks.** Vendor benchmarks are a hint. Build a small set from real tickets in your repository and run it more than once, because single runs vary.
+- **Sandbox by default.** In any harness, turn on a sandbox or VM before letting the agent loose on company code. Keep direct execution on the machine for explicit cases.
+- **Trace every tool call.** Without traces, you don't know where the tokens go. That is the data that explains cost differences between harnesses.
+- **Review plugins like dependencies.** Pin versions, read the code and approve before installing, especially in a beta with an unstable API.
+- **Standardize instructions and skills.** Keeping `AGENTS.md` and skills in folders that several harnesses read makes switching cheap when the numbers change.
+
+## In short
+
+Pax is a beta, and its numbers still come from the vendor. But it leaves a useful lesson: in the coding-agent bill, the harness can weigh as much as the model. Before switching models to save money, it is worth measuring how much the code around the model is costing you.

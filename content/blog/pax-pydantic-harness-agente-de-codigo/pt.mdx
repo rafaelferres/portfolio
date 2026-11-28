@@ -1,0 +1,65 @@
+---
+title: "Pax, da Pydantic: o harness do agente pesa tanto quanto o modelo na conta"
+description: "A Pydantic lançou em beta o Pax, agente de código em que tudo é plugin. Em um teste do fabricante, o mesmo modelo custou menos da metade em outro harness."
+date: "2026-11-28T18:45:00-03:00"
+tags: ["Agentes", "Agentes de código", "Pydantic AI", "Custo", "IA em produção"]
+sources:
+  - title: "Pydantic — Pax: the Pydantic AI coding agent for your terminal"
+    url: "https://pydantic.dev/articles/pax-harness-beta"
+  - title: "Pydantic AI — documentação do Pax"
+    url: "https://pydantic.dev/docs/ai/pax/"
+  - title: "AlphaSignal — Pydantic Releases Pax, a Terminal Coding Agent That Beats Codex for 29% Less"
+    url: "https://alphasignal.ai/news/pydantic-releases-pax-a-terminal-coding-agent-that-beats-codex-for-29-less"
+  - title: "Data Phoenix — Pydantic releases Pax and seeks AI Harness beta feedback"
+    url: "https://dataphoenix.info/news/pydantic-pax-harness-launch"
+---
+
+Quando se compara agente de código, a conversa costuma parar no modelo: GPT, Claude, Gemini. A Pydantic publicou em 25 de novembro um lançamento que ajuda a mudar essa conversa. O Pax, seu agente de código para o terminal, saiu em beta junto com o Pydantic AI Harness. Em um dos testes divulgados pela própria empresa, o mesmo modelo rodando no Pax custou menos da metade do que no harness nativo do fornecedor. Os números são do fabricante e ainda não têm verificação independente. Mesmo assim, a mensagem para quem leva agentes para produção é clara: o harness, ou seja, o código em volta do modelo, é uma variável de custo e de qualidade tão real quanto a escolha do modelo.
+
+## O que aconteceu
+
+Pelo anúncio e pela documentação da Pydantic:
+
+- **Tudo é plugin.** O próprio agente de código (`coder`) é um plugin, assim como sandboxes, MCP, compactação de contexto e rastreamento com o Logfire. Dá para desligar o que não serve com `/plugins`.
+- **Roda o seu agente.** Com `--agent`, o Pax vira uma interface de terminal para qualquer agente escrito com Pydantic AI, mantendo o modelo, as ferramentas e as instruções dele.
+- **Sandbox é opcional.** Há suporte a sandboxes na nuvem (como E2B, Daytona e Modal) e a máquinas virtuais locais. Mas, por padrão, o Pax executa comandos e edita arquivos como o usuário, sem sandbox e sem etapa de aprovação. A documentação recomenda usar só em projetos confiáveis.
+- **Portabilidade.** Ele lê `AGENTS.md` e `CLAUDE.md`, carrega skills de `.agents/skills` e `.claude/skills` e consegue retomar sessões iniciadas no Claude Code e no Codex.
+- **Beta de verdade.** A API pública pode mudar entre versões menores. Execução durável (retomar depois de uma falha) ainda não está no Pax, e *computer use* fica para uma próxima versão. A Pydantic diz que o Harness 1.0 está a cerca de um mês.
+
+## Os números, com as ressalvas
+
+A Pydantic rodou o Harness-Bench SWE81: 81 tarefas, oito modelos, execuções únicas feitas em novembro. Entre os harnesses que rodaram os oito modelos, a média do Pax foi 58,5, contra 58,2 do OpenCode e 57,3 do pi. Ou seja, empate técnico na qualidade.
+
+A diferença aparece no custo, quando o Pax é comparado aos harnesses nativos:
+
+| Modelo | Harness | Nota | Custo médio por execução |
+|---|---|---|---|
+| GPT-6.2 Sol | Pax | 64,7 | US$ 9,21 |
+| GPT-6.2 Sol | Codex | 60,1 | US$ 21,05 |
+| Claude Opus 5.5 | Pax | 61,2 | US$ 24,61 |
+| Claude Opus 5.5 | Claude Code | 60,4 | US$ 25,10 |
+
+Num teste separado com o GPT-6.1 Sol, o Pax ficou um pouco abaixo do Codex (62,4 contra 63,0), mas gastou 29% menos e usou 8,0 milhões de tokens de entrada por execução, contra 20,8 milhões. Como a AlphaSignal observou, a manchete "melhor que o Codex por 29% menos" mistura essas duas comparações.
+
+Cuidado ao ler: são execuções únicas, com baselines escolhidas pelo fabricante, e a metodologia completa só deve sair com a versão 1.0. Com o Claude Opus 5.5, a diferença foi pequena. O ponto não é que o Pax "ganha". É que o mesmo modelo pode custar o dobro dependendo de como o harness gerencia contexto, ferramentas e tentativas.
+
+## Por que importa
+
+Quem lidera IA em produção costuma montar a comparação como "modelo A contra modelo B". Esse resultado sugere que a unidade certa é o par modelo + harness. Um harness que reenvia contexto demais, chama ferramentas sem necessidade ou repete tentativas multiplica tokens sem melhorar a entrega. O caso do GPT-6.1 Sol mostra isso: quase a mesma nota com menos da metade dos tokens de entrada.
+
+Há também uma questão de arquitetura. Um harness em que tudo é plugin facilita trocar modelo, sandbox ou observabilidade sem reescrever o agente. E arquivos como `AGENTS.md` e pastas de skills, lidos por várias ferramentas, reduzem a dependência de um fornecedor só.
+
+O outro lado é risco. Um agente que, por padrão, roda sem sandbox e sem aprovação tem as permissões de quem o executa. E plugins em Python executam código ao serem importados. Isso pede o mesmo cuidado de qualquer dependência de terceiros.
+
+## O que fazer na prática
+
+- **Meça o par, não só o modelo.** Na sua próxima avaliação de agentes de código, trate o harness como variável: mesmo modelo, mesmas tarefas, harnesses diferentes. Registre nota, custo e tokens por tarefa.
+- **Use tarefas suas.** Benchmarks de fabricante servem de pista. Monte um conjunto pequeno com tickets reais do seu repositório e rode mais de uma vez, porque execução única varia.
+- **Sandbox por padrão.** Em qualquer harness, ligue sandbox ou VM antes de liberar o agente em código da empresa. Deixe a execução direta na máquina para casos explícitos.
+- **Rastreie cada chamada de ferramenta.** Sem traces, você não sabe onde os tokens estão indo. Esse é o dado que explica a diferença de custo entre harnesses.
+- **Revise plugins como dependências.** Fixe versões, leia o código e aprove antes de instalar, principalmente em beta, com API instável.
+- **Padronize instruções e skills.** Manter `AGENTS.md` e skills em pastas que vários harnesses leem deixa a troca barata quando os números mudarem.
+
+## Em resumo
+
+O Pax é uma beta, e seus números ainda são do próprio fabricante. Mas ele deixa uma lição útil: na conta de agentes de código, o harness pode pesar tanto quanto o modelo. Antes de trocar de modelo para economizar, vale medir quanto o código em volta dele está custando.
