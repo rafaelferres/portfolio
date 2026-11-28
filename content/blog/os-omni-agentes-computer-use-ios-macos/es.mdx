@@ -1,0 +1,63 @@
+---
+title: "OS-Omni: los agentes de computer use ya superan a los humanos en Linux, pero tropiezan en el iPhone"
+description: "Un nuevo benchmark con 300 tareas largas en seis plataformas sitúa al mejor agente en 68,5% frente a 77,3% de los humanos, con grandes brechas en iOS y macOS. Qué cambia al llevar agentes a producción."
+date: "2026-11-28T11:45:00-03:00"
+tags: ["Agentes", "Computer use", "Benchmarks", "Evaluación", "IA en producción"]
+sources:
+  - title: "arXiv — OS-Omni: Benchmarking Generalist Computer-Using Agents on Long-Horizon Workflows Across Platforms (2611.34232)"
+    url: "https://arxiv.org/abs/2611.34232"
+  - title: "OS-Omni — página oficial del proyecto"
+    url: "https://os-copilot.github.io/OS-Omni-Home/"
+  - title: "DEV Community — Your AI Agent Aces Linux — Then Fails 4 Out of 5 iPhone Tasks"
+    url: "https://dev.to/shakeelahmed/your-ai-agent-aces-linux-then-fails-4-out-of-5-iphone-tasks-3p38"
+---
+
+Un agente que opera la computadora por su cuenta puede funcionar muy bien en un sistema y mal en otro. Es lo que muestra OS-Omni, un benchmark publicado en arXiv el 25 de noviembre y aceptado en NeurIPS 2026. En Linux, los tres mejores modelos superan la referencia humana. En iOS, el mejor resultado queda más de 30 puntos por debajo. Si piensas usar agentes de *computer use* en procesos reales, el promedio general dice poco. Lo que importa es la plataforma donde el agente va a trabajar.
+
+## Qué pasó
+
+OS-Omni fue creado por un grupo grande de investigadores, con participación de universidades como Michigan, UPenn, MIT, Princeton y Stanford. Según el paper y la página del proyecto:
+
+- **Seis plataformas.** Windows, Ubuntu, macOS, iOS, Android y Web. Cada una tiene 48 tareas, y hay 12 flujos más que cruzan dispositivos (un escritorio trabajando junto con un celular Android). Son 300 tareas en total.
+- **Tareas largas de verdad.** En promedio, una persona necesitó unas 68 interacciones y 201 segundos por tarea. En OSWorld, el benchmark de referencia anterior, eran 15 pasos y 112 segundos.
+- **Nota por el estado final.** El evaluador no mira capturas de pantalla ni compara el camino del agente con una respuesta modelo. Revisa lo que quedó guardado: el documento, la base de datos, el archivo, el registro en la app. O la tarea se hizo, o no.
+- **Entorno controlado.** Buena parte de las tareas usa aplicaciones simuladas (tienda, banco, viajes, editor de texto, hoja de cálculo) que siempre se reinician en el mismo estado. Los resultados principales usan solo la imagen de la pantalla, sin el árbol de accesibilidad.
+
+## Los números
+
+Tasa de éxito, según la tabla publicada en la página del proyecto y en el paper:
+
+| | Promedio | Linux | Android | Web | Windows | macOS | iOS |
+|---|---|---|---|---|---|---|---|
+| Humanos | 77,3% | 74,6% | 72,6% | 76,9% | 78,4% | 79,8% | 75,2% |
+| Claude Opus 5.5 | 68,5% | 85,4% | 81,3% | 70,8% | 62,5% | 54,2% | 41,7% |
+| GPT-6-Astra | 66,1% | 89,6% | 77,1% | 87,5% | 66,7% | 50,0% | 33,3% |
+| Gemini 4 Argon | 58,6% | 95,8% | 66,7% | 81,3% | 58,3% | 39,6% | 18,8% |
+
+Los modelos abiertos evaluados quedaron muy atrás: DeepSeek V4.1 Flash promedió 30,4%, y los Qwen 3.8 de 27B y 9B quedaron cerca de cero. En los 12 flujos entre dispositivos, Claude empató con los humanos (83,3%). Los propios autores recuerdan que, con tan pocas tareas, una sola tarea mueve esa nota 8,3 puntos.
+
+El paper no incluye costo ni latencia por modelo, ni intervalos de confianza. Son números de los autores, todavía sin replicación independiente.
+
+## Por qué importa
+
+**El promedio esconde el riesgo.** Un agente con 68% de promedio puede superar el 85% en un sistema y quedarse en 42% en otro. Si tu proceso corre en Mac o en el celular, el número que vale es el de esa columna.
+
+**Elegir modelo depende de la plataforma.** El orden de los modelos cambia según el sistema. Gemini lidera en Linux, GPT-6-Astra en la Web y Claude en iOS, macOS y entre dispositivos. No hay un ganador único.
+
+**Los errores que aparecen son los que cuestan caro.** Los autores agrupan las fallas en cuatro tipos: hacer clic en el control equivocado en pantallas densas; perder información al pasar de una app a otra; dejar la pantalla con aspecto correcto mientras el archivo o registro guardado está mal; y quedarse trabado en ventanas modales, cargas lentas o confirmaciones. En los ejemplos del paper, un agente hizo la misma transferencia bancaria dos veces, y otro duplicó una reserva y olvidó otra. En producción, esos errores se convierten en cobros dobles y clientes sin boleto.
+
+**Evaluar por el estado final es lo correcto.** Ver si la pantalla "parece lista" no alcanza. Lo que importa es lo que quedó grabado en el sistema, y así debería funcionar también tu propia evaluación.
+
+## Qué hacer en la práctica
+
+- **Separa la evaluación por plataforma.** Antes de elegir modelo, enumera en qué sistemas operará el agente y mide cada uno por separado. No uses el promedio de un leaderboard para decidir.
+- **Verifica el resultado en el sistema, no en la pantalla.** En tu conjunto de pruebas, valida el registro en la base, el archivo guardado, la reserva creada. Un *checker* automático que mira el estado final detecta el error de "parecía bien".
+- **Protege las acciones que no pueden repetirse.** Pagos, reservas y envíos necesitan una clave de idempotencia y una confirmación antes de ejecutarse. El ejemplo de la transferencia duplicada muestra que el riesgo es real.
+- **Prefiere la API cuando exista.** *Computer use* tiene sentido cuando no hay otro camino. Si el sistema tiene API o un servidor MCP, el agente se equivoca menos llamando a la API que haciendo clic en botones.
+- **Empieza donde el agente va bien.** Los pilotos en Linux, Web o Android tienen más probabilidades de funcionar hoy. Para iOS y macOS, mantén a una persona revisando antes de cualquier acción con consecuencias.
+- **Mide tareas largas.** Prueba flujos con decenas de pasos y cambios de aplicación, no solo tareas cortas. Es en los flujos largos donde el agente pierde el hilo.
+- **Sigue el código.** La página del proyecto dice que el código y el paquete del benchmark todavía se van a publicar. Cuando salgan, vale la pena correr las tareas de tu plataforma contra los modelos que usas.
+
+## En resumen
+
+OS-Omni muestra que los agentes de *computer use* ya son competentes en algunos entornos, pero todavía irregulares. El mejor modelo llegó a 68,5% frente a 77,3% de los humanos, con holgura en Linux y Android y grandes brechas en iOS y macOS. Para quien lleva agentes a producción, la lección es simple: evalúa en la plataforma donde correrá el agente, verifica lo que quedó guardado y protege las acciones que nunca deben ocurrir dos veces.

@@ -1,0 +1,63 @@
+---
+title: "OS-Omni: computer-use agents already beat humans on Linux, but stumble on the iPhone"
+description: "A new benchmark with 300 long tasks across six platforms puts the best agent at 68.5% versus 77.3% for humans, with large gaps on iOS and macOS. What this changes when putting agents into production."
+date: "2026-11-28T11:45:00-03:00"
+tags: ["Agents", "Computer use", "Benchmarks", "Evaluation", "AI in production"]
+sources:
+  - title: "arXiv — OS-Omni: Benchmarking Generalist Computer-Using Agents on Long-Horizon Workflows Across Platforms (2611.34232)"
+    url: "https://arxiv.org/abs/2611.34232"
+  - title: "OS-Omni — official project page"
+    url: "https://os-copilot.github.io/OS-Omni-Home/"
+  - title: "DEV Community — Your AI Agent Aces Linux — Then Fails 4 Out of 5 iPhone Tasks"
+    url: "https://dev.to/shakeelahmed/your-ai-agent-aces-linux-then-fails-4-out-of-5-iphone-tasks-3p38"
+---
+
+An agent that operates a computer on its own can work very well on one system and poorly on another. That is what OS-Omni shows, a benchmark posted to arXiv on November 25 and accepted at NeurIPS 2026. On Linux, the top three models beat the human reference. On iOS, the best result sits more than 30 points below it. If you are thinking about using *computer-use* agents in real processes, the overall average tells you little. What matters is the platform the agent will work on.
+
+## What happened
+
+OS-Omni was built by a large group of researchers, with participation from universities such as Michigan, UPenn, MIT, Princeton and Stanford. According to the paper and the project page:
+
+- **Six platforms.** Windows, Ubuntu, macOS, iOS, Android and Web. Each has 48 tasks, plus 12 workflows that span devices (a desktop working together with an Android phone). That makes 300 tasks in total.
+- **Genuinely long tasks.** On average, a person needed about 68 interactions and 201 seconds per task. On OSWorld, the previous reference benchmark, it was 15 steps and 112 seconds.
+- **Scored on the final state.** The evaluator does not look at screenshots or compare the agent's path with an answer key. It checks what was saved: the document, the database, the file, the record in the app. Either the task got done or it didn't.
+- **Controlled environment.** Many tasks use simulated apps (a store, a bank, travel, a text editor, a spreadsheet) that always reset to the same state. The main results use only the screen image, without the accessibility tree.
+
+## The numbers
+
+Success rate, according to the table published on the project page and in the paper:
+
+| | Average | Linux | Android | Web | Windows | macOS | iOS |
+|---|---|---|---|---|---|---|---|
+| Humans | 77.3% | 74.6% | 72.6% | 76.9% | 78.4% | 79.8% | 75.2% |
+| Claude Opus 5.5 | 68.5% | 85.4% | 81.3% | 70.8% | 62.5% | 54.2% | 41.7% |
+| GPT-6-Astra | 66.1% | 89.6% | 77.1% | 87.5% | 66.7% | 50.0% | 33.3% |
+| Gemini 4 Argon | 58.6% | 95.8% | 66.7% | 81.3% | 58.3% | 39.6% | 18.8% |
+
+The open models tested lagged far behind: DeepSeek V4.1 Flash averaged 30.4%, and the 27B and 9B Qwen 3.8 models came close to zero. On the 12 cross-device workflows, Claude tied with humans (83.3%). The authors themselves note that with so few tasks, a single task moves that score by 8.3 points.
+
+The paper does not report cost or latency per model, nor confidence intervals. These are the authors' numbers, not yet independently replicated.
+
+## Why it matters
+
+**The average hides the risk.** An agent with a 68% average can exceed 85% on one system and sit at 42% on another. If your process runs on a Mac or a phone, the number that counts is the one in that column.
+
+**Choosing a model depends on the platform.** The model ranking changes from system to system. Gemini leads on Linux, GPT-6-Astra on the Web, and Claude on iOS, macOS and across devices. There is no single winner.
+
+**The errors that show up are the expensive ones.** The authors group failures into four types: clicking the wrong control on dense screens; losing information when moving from one app to another; leaving the screen looking right while the saved file or record is wrong; and getting stuck on modal dialogs, slow loading or confirmations. In the paper's examples, one agent made the same bank transfer twice, and another duplicated one booking and forgot another. In production, those errors become double charges and customers without tickets.
+
+**Scoring on the final state is the right approach.** Checking whether the screen "looks done" is not enough. What matters is what was written to the system, and that is how your own evaluation should work too.
+
+## What to do in practice
+
+- **Split evaluation by platform.** Before choosing a model, list the systems the agent will operate on and measure each one separately. Don't use a leaderboard average to decide.
+- **Check the result in the system, not on the screen.** In your test set, validate the database record, the saved file, the booking created. An automated *checker* that looks at the final state catches the "it looked right" error.
+- **Protect actions that must not be repeated.** Payments, bookings and submissions need an idempotency key and a confirmation before running. The duplicated transfer example shows this risk is real.
+- **Prefer an API when one exists.** *Computer use* makes sense when there is no other path. If the system has an API or an MCP server, the agent makes fewer mistakes calling the API than clicking buttons.
+- **Start where the agent does well.** Pilots on Linux, Web or Android are more likely to work today. For iOS and macOS, keep a person reviewing before any action with consequences.
+- **Measure long tasks.** Test workflows with dozens of steps and app switches, not just short tasks. Long workflows are where the agent loses the thread.
+- **Watch for the code.** The project page says the code and the benchmark package have yet to be released. When they are, it is worth running your platform's tasks against the models you use.
+
+## In short
+
+OS-Omni shows that *computer-use* agents are already competent in some environments but still uneven. The best model reached 68.5% versus 77.3% for humans, with room to spare on Linux and Android and large gaps on iOS and macOS. For anyone putting agents into production, the lesson is simple: evaluate on the platform where the agent will run, check what was actually saved, and protect the actions that must never happen twice.
