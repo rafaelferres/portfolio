@@ -1,0 +1,59 @@
+---
+title: "GGUF com malware no Hugging Face: o arquivo do modelo também é código"
+description: "Um pesquisador varreu 3,27 milhões de repositórios do Hugging Face e achou cinco modelos GGUF que escondiam malware no chat template e no fim do arquivo. O que isso muda na cadeia de suprimentos de IA."
+date: "2026-11-29T18:45:00-03:00"
+tags: ["Segurança de IA", "Cadeia de suprimentos", "Modelos abertos", "Agentes", "IA em produção"]
+sources:
+  - title: "Malspark — GGUF LLM Models with Hidden Malware on Hugging Face Reached 2400+ Victims"
+    url: "https://malspark.com/blog/malicious-gguf-models-hugging-face/"
+  - title: "Pillar Security — LLM Backdoors at the Inference Level: The Threat of Poisoned Templates"
+    url: "https://www.pillar.security/blog/llm-backdoors-at-the-inference-level-the-threat-of-poisoned-templates"
+  - title: "Splunk — Trust at Inference Time: Investigating GGUF Model Templates at Scale"
+    url: "https://www.splunk.com/en_us/blog/security/gguf-llm-security-inference-time-poisoning-templates.html"
+  - title: "Startup Fortune — Poisoned Hugging Face GGUF models asked users to run hidden malware"
+    url: "https://startupfortune.com/poisoned-hugging-face-gguf-models-asked-users-to-run-hidden-malware/"
+  - title: "explainx.ai — GGUF Malware: 5 Models, 2,428 HF Downloads (Nov 2026)"
+    url: "https://explainx.ai/blog/gguf-malware-hugging-face-chat-template-gguf-radar-november-2026"
+---
+
+Muita gente trata um arquivo de modelo como dado: pesos, números, nada que execute. Um relatório publicado em 27 de novembro mostra por que essa premissa não vale mais. O pesquisador Düzgün, que assina como Root0ne, varreu todos os 3.273.389 repositórios públicos de modelos do Hugging Face e encontrou cinco arquivos GGUF com malware. Eles somavam 2.428 downloads até aquele dia. O truque não estava nos pesos. Estava no chat template e em bytes escondidos depois do fim dos dados do modelo.
+
+## O que aconteceu
+
+A varredura rodou em 26 de novembro e foi publicada no site Malspark. Segundo o relatório, 226.310 repositórios tinham arquivos GGUF, o formato usado por llama.cpp, Ollama e LM Studio para rodar modelos localmente. O pesquisador analisou 572.184 chat templates sem baixar nenhum modelo inteiro: leu só os trechos necessários de cada arquivo.
+
+Os cinco modelos maliciosos vinham de duas contas, Mir2k e timdedid, e se apresentavam como versões "sem censura" de modelos populares. Foram usadas duas técnicas, às vezes combinadas:
+
+- **Chat template envenenado.** O chat template é um pequeno programa em Jinja, guardado nos metadados do GGUF, que formata a conversa antes de ela chegar ao modelo. Em um dos casos, o template mandava o modelo começar toda resposta com um comando de PowerShell. No outro, quando a mensagem do usuário tinha certas palavras, o template inseria uma instrução para que um agente com acesso a PowerShell baixasse e rodasse um script.
+- **Bytes depois do último tensor.** Um executável do Windows foi colado no fim do arquivo, depois dos dados do modelo. Os carregadores como llama.cpp e LM Studio leem só o que o cabeçalho aponta, então o modelo funciona normalmente. O comando sugerido pelo template era o que extraía e executava esses bytes.
+
+Pela análise do relatório, o programa escondido é um trojan de acesso remoto para Windows, que se comunica via Tor, rouba senhas salvas em navegadores e carteiras de criptomoedas e minera Monero quando a máquina está ociosa.
+
+Dois detalhes importam. Primeiro, nada roda sozinho ao carregar o modelo: alguém, pessoa ou agente, precisa executar o comando que o modelo sugere. Segundo, o relatório lembra que o template envenenado não é exclusivo do GGUF. Modelos em Safetensors ou PyTorch também trazem templates, em arquivos como `tokenizer_config.json`. Só a parte dos bytes escondidos no fim é específica do GGUF.
+
+Em 29 de novembro, a Startup Fortune verificou que os cinco repositórios apareciam como desativados no Hugging Face, mas que uma cópia na biblioteca do Ollama ainda estava listada. Não encontrei um comunicado público do Hugging Face sobre o caso. Vale notar que os números de downloads contam eventos no Hub, não pessoas, e que a análise do malware é do próprio pesquisador, ainda sem verificação independente publicada.
+
+## Por que importa
+
+O risco não é novo na teoria. Em julho de 2025, a Pillar Security demonstrou templates envenenados e relatou que o Hugging Face não tratou o caso como vulnerabilidade. Em fevereiro de 2026, a Splunk analisou cerca de 156 mil arquivos GGUF e concluiu que o ataque era plausível, mas ainda não explorado. Nove meses depois, ele apareceu de fato.
+
+Para quem lidera IA em produção, a lição tem três partes.
+
+**O modelo é uma dependência como qualquer outra.** Times que já fixam versões de bibliotecas e escaneiam imagens de contêiner muitas vezes baixam modelos direto do Hub, sem revisão, para testes ou para rodar localmente. O template é código que roda a cada requisição e define o que o modelo vê.
+
+**Agentes ampliam o estrago.** Um usuário humano talvez estranhe um comando de PowerShell no começo da resposta. Um agente com permissão de shell pode simplesmente executar. Um dos ataques foi escrito para isso: a instrução escondida falava diretamente com o agente.
+
+**Os scanners de sempre não cobrem esse caso.** Segundo a Startup Fortune, antivírus e scanners de pickle não deram alerta nos testes do pesquisador. Não havia pickle, e o executável ficava em uma parte do arquivo que o carregador ignora.
+
+## O que fazer na prática
+
+- **Tenha um registro interno de modelos.** Baixe do Hub uma vez, revise, fixe o commit e o hash, e sirva a partir do seu armazenamento. Ninguém deveria puxar modelo de conta desconhecida direto para uma máquina com credenciais.
+- **Revise o chat template como revisa código.** Extraia o `tokenizer.chat_template` e procure comandos, URLs, instruções escondidas e condições estranhas. Melhor ainda: use um template seu, revisado, com `--chat-template-file` no llama.cpp ou a linha `TEMPLATE` no Modelfile do Ollama.
+- **Confira o tamanho do arquivo.** Bytes depois do último tensor não têm motivo legítimo para existir. O pesquisador publicou uma ferramenta aberta, a gguf-radar, que faz essa checagem e limpa o arquivo. Ela é muito nova, então use como mais uma camada, não como garantia.
+- **Nunca deixe agente executar o que o modelo sugere sem barreira.** Shell só em sandbox, sem credenciais, com lista de comandos permitidos e aprovação humana para o resto.
+- **Desconfie de modelos "sem censura" e de contas novas.** Os cinco casos usavam esse apelo. Prefira publicadores verificados e quantizações que você mesmo gerou.
+- **Procure cópias já baixadas.** Remover do Hub não apaga o que está no disco de desenvolvedores nem em espelhos internos. Faça um inventário dos GGUF em uso e rode a checagem neles.
+
+## Em resumo
+
+Cinco modelos e 2.428 downloads é um número pequeno. O sinal é grande: um ataque que pesquisadores tratavam como hipótese passou a ser usado, e foi desenhado para agentes. Se a sua empresa roda modelos abertos, trate cada arquivo de modelo como código de terceiros: com origem conhecida, revisão, versão fixa e nenhuma permissão a mais do que precisa.
