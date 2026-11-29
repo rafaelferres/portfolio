@@ -1,0 +1,49 @@
+---
+title: "Distillation for US$260: Together taught Lao to a 27B model without erasing Thai"
+description: "Together AI distilled Kimi-K3.1-Pro's Lao translation into Qwen3.8-27B and reached 93% of the teacher's score. What the experiment teaches about specializing smaller models without breaking what already worked."
+date: "2026-11-29T11:45:00-03:00"
+tags: ["Distillation", "Open models", "Fine-tuning", "Cost", "AI in production"]
+sources:
+  - title: "Together AI — Distilling Kimi-K3.1-Pro into Qwen3.8-27B: Teaching a model a new language"
+    url: "https://www.together.ai/blog/distilling-kimi-into-qwen"
+  - title: "Sulat — Together AI teaches Qwen3.8-27B to write Lao at 93% of Kimi's score"
+    url: "https://news.sulat.com/2026/11/27/together-lao-distillation/"
+  - title: "AgentsPulse — AI Distillation, Off-Policy vs On-Policy: What a $260 Kimi-to-Qwen Run Shows"
+    url: "https://agentspulse.github.io/tutorials/ai-distillation/"
+---
+
+Ask Qwen3.8-27B for Lao and get Thai back: that was the starting point of an experiment Together AI published on November 26. The company used a large model, Kimi-K3.1-Pro, as a teacher to teach English-to-Lao translation to a 27-billion-parameter open model. The student reached 93% of the teacher's score, kept its Thai intact and, according to Together, the full set of experiments cost about US$260. The numbers come from the company itself and have not been independently replicated yet. Even so, the write-up is useful because it shows, with data and code, a problem almost every team runs into when specializing a model: gaining one skill and quietly losing another.
+
+## What happened
+
+Together measured translation with chrF++, a character-overlap metric, on the FLORES-200 test set (1,012 sentences), which was not used for training. Qwen3.8-27B started at 5.5 in Lao. Kimi-K3.1-Pro scored 47.5.
+
+The method was off-policy distillation: the teacher translates a set of sentences and the student learns to imitate those answers through supervised fine-tuning with LoRA. The alternative, on-policy distillation, where the teacher scores the student's own outputs, was ruled out for a practical reason: it requires both models to share the same tokenizer, and Kimi and Qwen do not.
+
+The most interesting result came from a control experiment. Training the student on human Lao translations took its Lao score to 44.7, but its Thai score, which was 46.7, collapsed to 5.3. The model learned the new language and forgot its neighbor. The fix was simple: mix about a thousand teacher-generated Thai translations into the training data. In the best run, with 3,834 Lao examples and 989 Thai ones, the student reached 44.3 in Lao and 47.8 in Thai, slightly above where it started.
+
+On costs, Together says generating the teacher's 4,000 Lao translations cost US$7.46 through the API, and estimates about US$260 for every experiment in the post, assuming training on B200 GPUs. The code is in the company's post-training cookbook on GitHub.
+
+## Why it matters
+
+First, the cost of specializing an open model has dropped to a range that fits a one-week test, not a quarter-long project. Generating the data with the teacher cost less than lunch. The meaningful spend was training, and even that stayed in the hundreds of dollars, according to the company.
+
+Second, the experiment makes clear where the risk is. Fine-tuning does not only add; it also erases. Had Together measured only Lao, it would have declared victory with the model trained on human data, which had the highest score in the new language and had broken another language along the way. In production, this kind of regression shows up as a customer complaining about something that worked the week before.
+
+Third, the choice of method depends on engineering details. Switching from on-policy to off-policy was not a quality decision; it was about tokenizer compatibility. Anyone planning to distill needs to check this before choosing the model pair.
+
+It is also worth noting what the post does not show. The main evaluation is an automatic metric. The round-trip check uses Kimi itself to translate the Lao back into English, so the teacher also acts as the judge. The post does not mention review by native speakers or general benchmarks after training. In other words, we know Thai was preserved, but we do not know what happened to reasoning, code or other languages.
+
+## What to do in practice
+
+- **Build a regression set before training.** Beyond the new skill, pick the tasks the model already does well and that the business relies on. Measure before and after, at every checkpoint, not just at the end.
+- **Mix retention data into training.** If a neighboring skill is at risk, include examples of it in the dataset. In this experiment, about a thousand examples were enough to hold Thai in place.
+- **Compare against a human-data baseline.** The control with human translations is what revealed the forgetting. Without it, the problem would have gone unnoticed.
+- **Keep teacher and judge separate.** If the model that generates the data also grades the result, the score tends to favor its style. Use human references, another model or expert review for the final call.
+- **Check technical compatibility and the teacher's license.** The tokenizer determines which method is possible. The teacher model's terms of use determine whether you can use its outputs to train another model. Take this to legal before going to production.
+- **Do the math on total cost, not just training.** Include teacher calls, failed runs and evaluation. Together's US$260 estimate covers every experiment in the post, not just the winning run, and that is the kind of number that matters for budgeting.
+- **Reproduce before you trust.** The results are the vendor's. Since the code is open, running the recipe with your own data and your own language or domain is the best way to know whether the numbers apply to you.
+
+## In short
+
+Together's experiment shows that you can teach a new skill to a mid-sized open model, using data generated by a larger model, for a few hundred dollars. The most useful lesson, though, is not the price. It is the Thai that was almost lost. Specializing models has become cheap; the work that is still expensive, and that separates a pilot from a production system, is measuring what fine-tuning broke.

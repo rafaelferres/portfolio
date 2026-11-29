@@ -1,0 +1,49 @@
+---
+title: "Destilação por US$ 260: a Together ensinou laosiano a um modelo de 27B sem apagar o tailandês"
+description: "A Together AI destilou a tradução para laosiano do Kimi-K3.1-Pro no Qwen3.8-27B e chegou a 93% da nota do professor. O que o experimento ensina sobre especializar modelos menores sem quebrar o que já funcionava."
+date: "2026-11-29T11:45:00-03:00"
+tags: ["Destilação", "Modelos abertos", "Fine-tuning", "Custo", "IA em produção"]
+sources:
+  - title: "Together AI — Distilling Kimi-K3.1-Pro into Qwen3.8-27B: Teaching a model a new language"
+    url: "https://www.together.ai/blog/distilling-kimi-into-qwen"
+  - title: "Sulat — Together AI teaches Qwen3.8-27B to write Lao at 93% of Kimi's score"
+    url: "https://news.sulat.com/2026/11/27/together-lao-distillation/"
+  - title: "AgentsPulse — AI Distillation, Off-Policy vs On-Policy: What a $260 Kimi-to-Qwen Run Shows"
+    url: "https://agentspulse.github.io/tutorials/ai-distillation/"
+---
+
+Pedir laosiano ao Qwen3.8-27B e receber tailandês: foi esse o ponto de partida de um experimento que a Together AI publicou em 26 de novembro. A empresa usou um modelo grande, o Kimi-K3.1-Pro, como professor para ensinar tradução de inglês para laosiano a um modelo aberto de 27 bilhões de parâmetros. O aluno chegou a 93% da nota do professor, manteve o tailandês intacto e, segundo a Together, o conjunto de experimentos custou cerca de US$ 260. Os números são da própria empresa e ainda não têm replicação independente. Mesmo assim, o relato é útil porque mostra, com dados e código, um problema que quase todo time encontra ao especializar um modelo: ganhar uma habilidade e perder outra sem perceber.
+
+## O que aconteceu
+
+A Together mediu a tradução com chrF++, uma métrica de sobreposição de caracteres, no conjunto de teste FLORES-200 (1.012 frases), que não foi usado no treino. O Qwen3.8-27B começou com 5,5 em laosiano. O Kimi-K3.1-Pro marcou 47,5.
+
+O método foi destilação off-policy: o professor traduz um conjunto de frases e o aluno aprende a imitar essas respostas com fine-tuning supervisionado, usando LoRA. A alternativa, a destilação on-policy, em que o professor avalia as respostas do próprio aluno, foi descartada por um motivo prático: ela exige que os dois modelos compartilhem o mesmo tokenizador, e Kimi e Qwen não compartilham.
+
+O dado mais interessante veio de um experimento de controle. Treinar o aluno com traduções humanas de laosiano levou a nota em laosiano a 44,7, mas a nota em tailandês, que era 46,7, despencou para 5,3. O modelo aprendeu a língua nova e esqueceu a vizinha. A correção foi simples: misturar ao treino cerca de mil traduções para tailandês geradas pelo professor. Na melhor rodada, com 3.834 exemplos em laosiano e 989 em tailandês, o aluno chegou a 44,3 em laosiano e 47,8 em tailandês, um pouco acima do ponto de partida.
+
+Na conta de custos, a Together diz que gerar as 4.000 traduções do professor para laosiano custou US$ 7,46 pela API, e estima cerca de US$ 260 para todos os experimentos do texto, assumindo treino em GPUs B200. O código está no cookbook de pós-treino da empresa no GitHub.
+
+## Por que importa
+
+Primeiro, o custo de especializar um modelo aberto caiu para uma faixa que cabe em um teste de uma semana, não em um projeto de trimestre. Gerar os dados com o professor custou menos que um almoço. O gasto relevante foi o de treino, e mesmo esse ficou na casa das centenas de dólares, segundo a empresa.
+
+Segundo, o experimento deixa claro onde está o risco. Fine-tuning não só adiciona: ele também apaga. Se a Together tivesse medido só laosiano, teria declarado vitória com o modelo treinado em dados humanos, que tinha a nota mais alta na língua nova e tinha quebrado outra língua no caminho. Em produção, esse tipo de regressão aparece na forma de um cliente que reclama de algo que funcionava na semana anterior.
+
+Terceiro, a escolha do método depende de detalhes de engenharia. A troca de on-policy por off-policy não foi decisão de qualidade, foi de compatibilidade de tokenizador. Quem planeja destilar precisa olhar isso antes de escolher o par de modelos.
+
+Também vale ver o que o texto não mostra. A avaliação principal é uma métrica automática. A checagem de ida e volta usa o próprio Kimi para traduzir o laosiano de volta ao inglês, então o professor também serve de juiz. O texto não menciona revisão por falantes nativos nem benchmarks gerais depois do treino. Ou seja, sabemos que o tailandês foi preservado, mas não sabemos o que aconteceu com raciocínio, código ou outras línguas.
+
+## O que fazer na prática
+
+- **Monte um conjunto de regressão antes de treinar.** Além da habilidade nova, escolha as tarefas que o modelo já faz bem e que o negócio usa. Meça antes e depois, a cada checkpoint, não só no final.
+- **Misture dados de retenção no treino.** Se uma habilidade vizinha corre risco, inclua exemplos dela no conjunto. No experimento, cerca de mil exemplos bastaram para segurar o tailandês.
+- **Compare com uma linha de base de dados humanos.** O controle com traduções humanas foi o que revelou o esquecimento. Sem ele, o problema teria passado despercebido.
+- **Separe professor e juiz.** Se o modelo que gera os dados também avalia o resultado, a nota tende a favorecer o estilo dele. Use referências humanas, outro modelo ou revisão de especialistas para a decisão final.
+- **Verifique a compatibilidade técnica e a licença do professor.** Tokenizador define o método possível. Os termos de uso do modelo professor definem se você pode usar as saídas dele para treinar outro modelo. Leve isso para o jurídico antes de colocar em produção.
+- **Faça a conta do custo total, não só do treino.** Inclua as chamadas ao professor, as rodadas que falharam e a avaliação. A estimativa de US$ 260 da Together cobre todos os experimentos do texto, não só a rodada vencedora, e é esse tipo de número que importa para orçar.
+- **Reproduza antes de confiar.** Os resultados são do fabricante. Como o código é aberto, rodar a receita com seus dados e seu idioma ou domínio é a melhor forma de saber se os números se aplicam ao seu caso.
+
+## Em resumo
+
+O experimento da Together mostra que dá para ensinar uma habilidade nova a um modelo aberto de porte médio, com dados gerados por um modelo maior, por algumas centenas de dólares. A lição mais útil, porém, não é o preço. É o tailandês que quase se perdeu. Especializar modelos ficou barato; o trabalho que continua caro, e que separa um piloto de um sistema em produção, é medir o que o fine-tuning quebrou.
