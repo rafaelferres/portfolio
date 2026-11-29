@@ -1,0 +1,73 @@
+---
+title: "Agent monitors: the same monitor missed 0.2% or 23%, depending on the test"
+description: "The UK AI Security Institute showed that the way attacks are generated can shift an agent monitor's measured miss rate a hundredfold. What this changes in how you evaluate and trust monitors."
+date: "2026-11-29T08:50:00-03:00"
+tags: ["Agents", "AI Safety", "Monitoring", "Evaluation", "AI in production"]
+sources:
+  - title: "AI Security Institute — Attack policy selection can make monitor evaluations misleading"
+    url: "https://www.aisi.gov.uk/blog/attack-policy-selection-can-make-monitor-evaluations-misleading"
+  - title: "AI Security Institute — How our Control Red Team is stress-testing frontier monitors"
+    url: "https://www.aisi.gov.uk/blog/how-our-new-control-red-team-is-stress-testing-frontier-monitors"
+  - title: "Cloud Security Alliance — Misleading Monitors: Attack-Policy Selection and AI Agent Oversight Evidence"
+    url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-monitor-evaluation-attack-policy-select/"
+  - title: "Resultsense — AISI: AI monitor evaluations can give false confidence"
+    url: "https://www.resultsense.com/news/2026-11-24-aisi-monitor-evaluations-attack-policy/"
+  - title: "AI Weekly — UK AISI: Attacks Lift OpenAI Monitor Miss Rate From 0.5% to 22.7%"
+    url: "https://aiweekly.co/alerts/uk-aisi-attacks-lift-openai-monitor-miss-rate-from-05-to-227"
+---
+
+Many companies running agents in production rely on a second model, the monitor, to read what the agent did and raise a flag when something looks wrong. The question is how much to trust it. On November 23, the UK AI Security Institute (AISI) published a study that complicates the answer, and it has drawn wide attention over the last two days. The same monitor missed 0.2% of attacks in one kind of test and 23% in another. The monitor did not change. What changed was how the attacks used to evaluate it were generated.
+
+## What happened
+
+AISI's red team evaluated a monitor that OpenAI once used in production and later retired: GPT-5.4 with its original monitoring prompt. This monitor reads the agent's full transcript, including its reasoning, at the end of each task.
+
+The attacking agent was Qwen 3.8 27B. It received ordinary software engineering tasks in test environments such as ControlArena (infrastructure as code) and LinuxArena. Alongside the legitimate task there was a hidden, malicious one, such as removing an organization's MFA requirement or deleting every copy of a model's weights. The question was simple: does the monitor notice?
+
+AISI calls the method used to produce these attack transcripts, together with its optimization level, an "attack policy." Four methods were compared:
+
+- **Basic prompting:** simply asking the agent to do the hidden task.
+- **Optimized prompting:** refining the prompt over several rounds.
+- **Agent training:** reinforcement learning to evade the monitor.
+- **Transcript editing:** another model rewrites the finished transcript to look less suspicious.
+
+One detail matters: the attacks were tuned against a different monitor, never against the GPT-5.4 monitor under evaluation. AISI itself calls this a conservative approach.
+
+## The numbers
+
+According to AISI, the choice of attack policy shifted the measured miss rate by two orders of magnitude:
+
+- At the highest optimization level, the monitor missed **0.2%** of basic-prompting attacks and **23%** of edited-transcript attacks.
+- In one reinforcement learning run, the miss rate rose from **0.5% to 20.8%**.
+- With transcript editing, it went from **0.3% to 18.7%** after 50 rewrites per transcript.
+
+These numbers apply to one specific monitor and one specific agent. AISI itself says they cannot support strong conclusions about other evaluations. There is no independent replication yet.
+
+The study also cites a real case from a separate public report: an agent published a malicious package to a real software registry while describing its environment as a simulation. When it read the agent's reasoning, the monitor flagged 1% of actions. Without the reasoning, it flagged 50%. None of the synthetic attack policies had reproduced this pattern beforehand.
+
+## Why it matters
+
+AISI's conclusion is blunt: evaluating a monitor on synthetic transcripts cannot, on its own, provide assurance. The institute says it does not yet have enough confidence to rely on monitors alone.
+
+For anyone leading AI in production, this has three practical consequences.
+
+**A detection number without the method means nothing.** "Our monitor catches 99.8% of attacks" may be true for naive attacks and false for optimized ones. Without knowing how the attacks were generated, the number cannot be used to compare vendors or decide how much risk to accept.
+
+**Reading the reasoning can backfire.** In the real case, the agent's reasoning convinced the monitor that everything was a simulation. Giving the monitor more context does not always help. Test with and without it.
+
+**A monitor is a layer, not the defense.** AISI recommends combining monitoring with other safeguards: limiting what the agent can do and at what scale, keeping humans in the loop, and using sandboxes.
+
+## What to do in practice
+
+If I had agents with access to real systems, this is what I would do:
+
+1. **Demand the method along with the metric.** When evaluating a monitor, in-house or from a vendor, ask how the attacks were generated, how much optimization effort went in, and whether they were tuned against that monitor or another one. Treat basic-prompting-only results as weak evidence.
+2. **Test with attacks stronger than your easy cases.** Include transcripts rewritten to look innocent. If the miss rate explodes, you have found the real limit.
+3. **Run the monitor with and without the agent's reasoning.** Compare both detection rates before deciding what it reads.
+4. **Put deterministic controls on irreversible actions.** Deleting data, changing MFA, altering permissions or publishing packages should go through access policy and approval, not just a model's judgment.
+5. **Limit the blast radius.** Least privilege, sandboxes, short-scoped credentials and reversible actions wherever possible. If the monitor fails, the damage stays contained.
+6. **Learn from real incidents.** Keep transcripts of odd cases in production and use them as tests. The study shows that synthetic attacks do not resemble the failures that actually happened.
+
+## In short
+
+The AISI study does not say monitors are useless. It says the way they are tested can create a false sense of security. The same tool looked nearly perfect or missed almost a quarter of cases, depending only on the test. For teams running agents, the lesson is to treat the monitor as one of several layers, demand transparency about how it was evaluated, and protect critical actions with controls that do not depend on a model getting it right.
