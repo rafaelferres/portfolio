@@ -1,0 +1,58 @@
+---
+title: "Splunk SecOps on AWS: the agent investigates, the analyst decides. But who writes the rules?"
+description: "Cisco and AWS launched Splunk SecOps on AWS in beta, with agents that triage and investigate incidents while analysts keep the final call. What it teaches about designing agent autonomy."
+date: "2026-11-30T11:45:00-03:00"
+tags: ["Agents", "Security", "Governance", "AI in production"]
+sources:
+  - title: "Cisco (PR Newswire) — Cisco Launches Security Operations Solution with AWS for the Agentic Era"
+    url: "https://www.prnewswire.com/news-releases/cisco-launches-security-operations-solution-with-aws-for-the-agentic-era-302952374.html"
+  - title: "Techzine Global — Splunk SecOps on AWS brings enterprise-grade security to the masses"
+    url: "https://www.techzine.eu/blogs/security/146163/splunk-secops-on-aws-brings-enterprise-grade-security-to-the-masses/"
+  - title: "Investing.com — Cisco launches Splunk SecOps on AWS in beta at re:Invent"
+    url: "https://www.investing.com/news/company-news/cisco-launches-splunk-secops-on-aws-in-beta-at-reinvent-93CH-5056196"
+---
+
+On Monday, November 30, the first day of AWS re:Invent, Cisco and AWS announced Splunk SecOps on AWS: a security operations offering in which AI agents triage, correlate events and gather evidence, while the human analyst keeps the decision. The product enters beta now, and general availability is planned for 2027.
+
+The announcement is about security, but the question it raises applies to any team putting agents into production: when a vendor says the agent acts "within established guardrails", who sets those guardrails, and where are they written down?
+
+## What happened
+
+According to Cisco's announcement, confirmed by Techzine and Investing.com:
+
+- **Where it runs.** The solution is built on Amazon Bedrock and uses language models hosted there. The announcement does not say which models. The agents work alongside analysts inside the AWS environment the customer already uses.
+- **What the agents do.** They continuously evaluate activity, triage signals, correlate events, collect and analyze evidence, enrich it with threat intelligence and map possible attack paths. According to Cisco, they also act within guardrails and verify the outcome.
+- **Who decides.** The announcement states that analysts retain decision authority, governance and control. The agents move investigations forward and recommend actions with context and rationale.
+- **Auditing.** Cisco says the agents, skills, tools and orchestration behind each action are visible and auditable, with compliance requirements in mind.
+- **Data.** Prebuilt integrations bring Amazon CloudWatch and Splunk ecosystem data together in the open OCSF format (Open Cybersecurity Schema Framework). Federated search takes the analysis to where the data lives, to avoid moving and duplicating it. There are integrations with Amazon GuardDuty and AWS Security Hub.
+- **Agents from other vendors.** Splunk's agents work with AWS's own agents, such as AWS DevOps Agent, to connect detection, investigation and response.
+- **Timing and price.** Beta starting at re:Invent (November 30 to December 4, in Las Vegas) and general availability planned for 2027. Pricing was not disclosed.
+
+A customer quoted in the announcement, Freeport LNG's information security officer, sums up the model: the agents gather the evidence and the analysts make the decisions.
+
+Keep in mind that all of this is the vendor's description. The product is in beta, and there is no independent evaluation yet of investigation quality, error rate or cost.
+
+## Why it matters
+
+**"The agent investigates, the human decides" is becoming the market default.** It shows up in security, but it is the same design that makes sense in customer service, finance and operations: the agent does the expensive work of gathering context, and a person signs off on the action that has consequences. The problem is that the phrase does not say where the line is.
+
+**"Within guardrails" is not a specification.** The announcement says the agents act within guardrails, but not which actions can run without approval, who configures those limits or how the agent is paused. Isolating a host, blocking a user or revoking a credential are very different from attaching a log to a ticket. In practice, that list is the most important part of the product, and it will be written by your team, not by the vendor.
+
+**Agent auditability becomes a buying requirement.** Cisco highlighted that you can see which skills, tools and orchestration produced each action. That should not be treated as a differentiator: for any agent that touches production systems, it should be a hard requirement: if you cannot reconstruct why the agent did what it did, you cannot explain the incident afterwards.
+
+**Agents from different vendors will talk to each other.** Splunk with AWS DevOps Agent is one example. When agents from two companies take part in the same workflow, the question "who authorized this action?" gets harder. Permissions have to be designed across the whole flow, not for each agent in isolation.
+
+## What to do in practice
+
+If you are evaluating this or any other agent that acts on production systems:
+
+1. **Write the autonomy matrix before the pilot.** List the possible actions and classify each one: the agent runs it alone, the agent runs it with approval, or only a human runs it. Start with almost everything in "with approval".
+2. **Ask to see the log of a real action.** In the beta, open an investigation and check whether you can trace the model, prompt, tools called, data queried and who approved. If any piece is missing, record it as a blocker for production.
+3. **Test the stop button.** Find out how to pause the agents in the middle of an incident and how long it takes. If nobody on the team knows, human control exists only on paper.
+4. **Measure recommendation quality, not just speed.** Set aside a set of old, already-resolved incidents and compare the agent's conclusion with your team's. Also track how many recommendations analysts reject.
+5. **Map the chain between agents.** If the security agent triggers a DevOps agent, define which permissions each one has and where the handoff is recorded.
+6. **Ask what goes to the model.** The announcement says the models run on Bedrock but does not detail which log data goes into the prompt or how long it is kept. That needs to be in the contract before general availability.
+
+## In short
+
+Splunk SecOps on AWS consolidates a design that should become the rule for agents in production: the agent does the investigation, the human decides, and everything is recorded. The promise is good, but the announcement leaves open exactly what matters most: which actions the agent can take on its own. That answer does not ship with the product. It is the responsibility of whoever puts the agent to work, and it is worth writing down before the first incident.
