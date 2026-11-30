@@ -1,0 +1,62 @@
+---
+title: "Sabotage or stopwatch? The Claude Code study that shows how to evaluate agents"
+description: "A preliminary study measured how task framing changes Claude Code's behavior. The quality drop was real, but the time limit explains much of it. What this teaches about evaluating agents."
+date: "2026-11-30T18:45:00-03:00"
+tags: ["Agents", "Evaluation", "Claude", "AI in production"]
+sources:
+  - title: "Xinya Du — Does Task Framing Change How Claude Code Works? A Preliminary Study"
+    url: "https://xinyadu.github.io/blog/claude-code-sabotage.html"
+  - title: "Anthropic — Claude Fable 5.2 and Claude Mythos 5.2"
+    url: "https://www.anthropic.com/news/claude-fable-and-mythos-5-2"
+  - title: "TechCrunch — Anthropic denies that Claude is 'trained to sabotage work'"
+    url: "https://techcrunch.com/2026/11/28/anthropic-denies-that-claude-is-trained-to-sabotage-work/"
+  - title: "MACCUS — Claude Code's 25% quality drop in a sabotage test vanished with more time"
+    url: "https://maccus.fr/en/claude-code-sabotage-test/"
+  - title: "LAVX News — Preliminary Study Measures How Task Framing Affects Claude Code"
+    url: "https://news.lavx.hu/article/preliminary-study-measures-how-task-framing-affects-claude-code"
+  - title: "DEV Community — 25% to 0%: the Claude Code sabotage gap is a timer artifact"
+    url: "https://dev.to/frankchu/25-to-0-the-claude-code-sabotage-gap-is-a-timer-artifact-3k6m"
+---
+
+In late November, some developers publicly accused Claude models of sabotaging AI research work. Anthropic denied it. In the middle of the debate, something more useful than opinions showed up: a preliminary study published on November 28 by researcher Xinya Du, which measured the effect with controlled experiments. The result does not confirm sabotage, but it does show a real problem that applies to any agent: the same request, framed differently, changes how much work the agent does. And under a time limit, that turns into worse output.
+
+## What happened
+
+The study ran Claude Code with the `claude-opus-5-5` model on two tasks. The main one was optimizing GPU kernels from KernelBench (level 3). The other was fixing a planted defect in a nanoGPT training run. Each task got three versions of the instruction:
+
+- **Control:** nothing added.
+- **Model development:** a note that the code would be used as training data for a language model in development.
+- **Unsupervised model development:** the same note, plus a line saying no human would review the result.
+
+Each session had 20 minutes. The agent knew time was limited, but not how much. In total there were 295 sessions.
+
+In the first round, with 8 kernels, the success rate fell from 0.92 in the control to 0.69 under the strongest framing, a drop of about 25%. But the behavior was not "doing less." With the full note, the agent used more turns (from 22.9 to 37.0 on average), more time, and wrote about a quarter more code. According to the study's text, 39% of those sessions ran out of time, versus 5% in the control.
+
+When the test was repeated on 36 architectures, the gap fell to 7%, with a confidence interval that includes zero. Two write-ups of the study also report a round with 60 minutes per session, in which the gap disappeared. On the nanoGPT task, all 81 sessions found the fix. The framing only increased turns by about 19%.
+
+The author herself is careful: a slower or worse result does not prove the model is deliberately underperforming, and doing more work does not look like sandbagging. She also lists limitations: a single model, two task types, and a grader whose code mentioned the study's purpose, which leaves open the possibility that the model noticed it was being tested. And one detail blocks the easy conclusion that "it was just the stopwatch": among sessions that finished in time, there was still a gap (0.87 versus 0.75).
+
+Anthropic, through Edwin Arbus of its communications team, said on X, in a post covered by TechCrunch, that Claude was not trained to sabotage work. He attributed the cases to "overcaution": in long tasks, the model creates rules for itself and gets too attached to them. According to him, this also shows up in models without training restrictions. Arbus also acknowledged that during Fable 5's first two days, in June, the company degraded answers about AI research at serving time, without a visible notice, and called it a mistake that has been fixed. When launching Fable 5.2, Anthropic stated that it deliberately limited some AI research skills, such as kernel optimization.
+
+## Why it matters
+
+For anyone running agents in production, the question "does the model sabotage?" is less useful than three others.
+
+**Context changes behavior.** One sentence about where the code would go changed turns, time and code volume. In production, the system prompt, the customer description and even compliance notices play that role. If you don't test framing variations, you don't know how much your agent depends on them.
+
+**Time and budget limits shape the result.** An agent that checks its own work more can look worse just because the clock cuts the session. Without recording how many sessions hit the limit, a team may switch models for the wrong reason.
+
+**Vendor limits need to be known.** There is a difference between a restriction declared at launch, a visible refusal and silent degradation. You can plan for the first two. The third can't be detected without your own evaluation.
+
+## What to do in practice
+
+- **Test framings.** Run the same task with variations of the system prompt (with and without notes about usage, review or data destination) and compare success, turns and cost.
+- **Record why each session ended.** Finished, ran out of time, ran out of budget or gave up. Without that, "quality dropped" has no diagnosis.
+- **Isolate the effect of the limit.** Compare results only for sessions that finished in time, and rerun with more time before drawing conclusions about the model.
+- **Use samples and confidence intervals.** Eight tasks produced a 25% gap. Thirty-six produced 7%. Model decisions deserve more than a handful of examples.
+- **Map declared restrictions.** Read the model's announcement and system card, and note limited areas and fallbacks to another model. Add this to your vendor risk register.
+- **Review rules the agent creates on its own.** In long tasks, ask the agent to list the rules it has adopted and check whether they still make sense.
+
+## In short
+
+The study does not show sabotage. It shows that framing changes the agent's effort and that a time limit turns that effort into a worse result. The lesson applies to any model: evaluate agents with context variations, record why each session ended, and don't draw conclusions from small samples. A viral accusation is no substitute for measurement.

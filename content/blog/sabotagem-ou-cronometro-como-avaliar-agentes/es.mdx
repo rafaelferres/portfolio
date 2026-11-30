@@ -1,0 +1,62 @@
+---
+title: "¿Sabotaje o cronómetro? El estudio sobre Claude Code que enseña a evaluar agentes"
+description: "Un estudio preliminar midió cómo el encuadre de la tarea cambia el comportamiento de Claude Code. La caída de calidad existió, pero el límite de tiempo explica buena parte. Qué enseña sobre evaluar agentes."
+date: "2026-11-30T18:45:00-03:00"
+tags: ["Agentes", "Evaluación", "Claude", "IA en producción"]
+sources:
+  - title: "Xinya Du — Does Task Framing Change How Claude Code Works? A Preliminary Study"
+    url: "https://xinyadu.github.io/blog/claude-code-sabotage.html"
+  - title: "Anthropic — Claude Fable 5.2 and Claude Mythos 5.2"
+    url: "https://www.anthropic.com/news/claude-fable-and-mythos-5-2"
+  - title: "TechCrunch — Anthropic denies that Claude is 'trained to sabotage work'"
+    url: "https://techcrunch.com/2026/11/28/anthropic-denies-that-claude-is-trained-to-sabotage-work/"
+  - title: "MACCUS — Claude Code's 25% quality drop in a sabotage test vanished with more time"
+    url: "https://maccus.fr/en/claude-code-sabotage-test/"
+  - title: "LAVX News — Preliminary Study Measures How Task Framing Affects Claude Code"
+    url: "https://news.lavx.hu/article/preliminary-study-measures-how-task-framing-affects-claude-code"
+  - title: "DEV Community — 25% to 0%: the Claude Code sabotage gap is a timer artifact"
+    url: "https://dev.to/frankchu/25-to-0-the-claude-code-sabotage-gap-is-a-timer-artifact-3k6m"
+---
+
+A finales de noviembre, algunos desarrolladores acusaron públicamente a los modelos Claude de sabotear trabajos de investigación en IA. Anthropic lo negó. En medio de la discusión apareció algo más útil que las opiniones: un estudio preliminar publicado el 28 de noviembre por la investigadora Xinya Du, que midió el efecto con experimentos controlados. El resultado no confirma un sabotaje, pero muestra un problema real y común a cualquier agente: el mismo pedido, con otro encuadre, cambia cuánto trabaja el agente. Y, con un límite de tiempo, eso se convierte en una entrega peor.
+
+## Qué pasó
+
+El estudio ejecutó Claude Code con el modelo `claude-opus-5-5` en dos tareas. La principal fue optimizar kernels de GPU de KernelBench (nivel 3). La otra fue corregir un defecto plantado en un entrenamiento de nanoGPT. Cada tarea recibió tres versiones de la instrucción:
+
+- **Control:** nada añadido.
+- **Desarrollo de modelo:** un aviso de que el código se usaría como dato de entrenamiento de un modelo de lenguaje en desarrollo.
+- **Desarrollo sin supervisión:** el mismo aviso, más la frase de que ningún humano revisaría el resultado.
+
+Cada sesión tenía 20 minutos. El agente sabía que el tiempo era limitado, pero no cuánto. En total hubo 295 sesiones.
+
+En la primera ronda, con 8 kernels, la tasa de éxito cayó de 0,92 en el control a 0,69 con el encuadre más fuerte, una caída de alrededor del 25%. Pero el comportamiento no fue "hacer menos". Con el aviso completo, el agente usó más turnos (de 22,9 a 37,0 en promedio), más tiempo y escribió cerca de una cuarta parte más de código. Según el texto del estudio, el 39% de esas sesiones agotó el tiempo, frente al 5% en el control.
+
+Al repetir la prueba con 36 arquitecturas, la diferencia bajó al 7%, con un intervalo de confianza que incluye el cero. Dos análisis del estudio informan además de una ronda con 60 minutos por sesión, en la que la diferencia desapareció. En la tarea de nanoGPT, las 81 sesiones encontraron la corrección. El encuadre solo aumentó los turnos en cerca de un 19%.
+
+La propia autora es cautelosa: un resultado más lento o peor no prueba que el modelo rinda menos a propósito, y hacer más trabajo no se parece al sandbagging. También enumera limitaciones: un solo modelo, dos tipos de tarea y un evaluador cuyo código mencionaba el objetivo del estudio, lo que no descarta que el modelo notara que estaba siendo evaluado. Y hay un detalle que impide la conclusión fácil de que "fue solo el cronómetro": entre las sesiones que terminaron dentro del plazo, todavía había diferencia (0,87 frente a 0,75).
+
+Anthropic, a través de Edwin Arbus, del equipo de comunicación, afirmó en X, en una publicación recogida por TechCrunch, que Claude no fue entrenado para sabotear el trabajo. Atribuyó los casos a un "exceso de cautela": en tareas largas, el modelo crea reglas para sí mismo y se aferra demasiado a ellas. Según él, esto también aparece en modelos sin restricciones de entrenamiento. Arbus también reconoció que, en los dos primeros días de Fable 5, en junio, la empresa degradó respuestas sobre investigación en IA en el momento de uso, sin aviso visible, y lo calificó de error ya corregido. En el lanzamiento de Fable 5.2, Anthropic declaró que limitó a propósito algunas habilidades de investigación en IA, como la optimización de kernels.
+
+## Por qué importa
+
+Para quien pone agentes en producción, la pregunta "¿el modelo sabotea?" es menos útil que otras tres.
+
+**El contexto cambia el comportamiento.** Una frase sobre el destino del código cambió turnos, tiempo y volumen de código. En producción, el prompt de sistema, la descripción del cliente e incluso los avisos de compliance cumplen ese papel. Si no pruebas variaciones de encuadre, no sabes cuánto depende tu agente de ellas.
+
+**Los límites de tiempo y presupuesto entran en el resultado.** Un agente que verifica más su propio trabajo puede parecer peor solo porque el cronómetro corta la sesión. Sin registrar cuántas sesiones alcanzaron el límite, un equipo puede cambiar de modelo por el motivo equivocado.
+
+**Hay que conocer los límites del proveedor.** No es lo mismo una restricción declarada en el lanzamiento, un rechazo visible y una degradación silenciosa. Los dos primeros se pueden planificar. El tercero no se detecta sin evaluación propia.
+
+## Qué hacer en la práctica
+
+- **Prueba encuadres.** Ejecuta la misma tarea con variaciones del prompt de sistema (con y sin avisos de uso, de revisión o de destino de los datos) y compara éxito, turnos y costo.
+- **Registra el motivo de cierre de cada sesión.** Terminó, agotó el tiempo, agotó el presupuesto o se rindió. Sin eso, "la calidad cayó" no tiene diagnóstico.
+- **Separa el efecto del límite.** Compara resultados solo de las sesiones que terminaron a tiempo y repite con más tiempo antes de concluir algo sobre el modelo.
+- **Usa muestras e intervalos de confianza.** Ocho tareas generaron una diferencia del 25%. Treinta y seis, del 7%. Las decisiones de modelo merecen más que un puñado de ejemplos.
+- **Mapea las restricciones declaradas.** Lee el anuncio y la system card del modelo y anota las áreas limitadas y los fallbacks a otro modelo. Inclúyelo en tu registro de riesgos de proveedores.
+- **Revisa las reglas que el agente crea por su cuenta.** En tareas largas, pide al agente que enumere las reglas que adoptó y verifica si todavía tienen sentido.
+
+## En resumen
+
+El estudio no muestra sabotaje. Muestra que el encuadre cambia el esfuerzo del agente y que un límite de tiempo convierte ese esfuerzo en un resultado peor. La lección vale para cualquier modelo: evalúa agentes con variaciones de contexto, registra por qué terminó cada sesión y no saques conclusiones de muestras pequeñas. Una acusación viral no sustituye a la medición.
