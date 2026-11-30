@@ -1,0 +1,55 @@
+---
+title: "AWS Quick Docs e Sheets: o agente passa a editar o documento, não só a resumi-lo"
+description: "A AWS anunciou Quick Docs, Sheets e Slides, em que agentes comentam, fazem edições rastreadas e atualizam planilhas a partir de sistemas conectados. O que muda na governança de documentos."
+date: "2026-11-30T08:45:00-03:00"
+tags: ["Agentes", "AWS", "Governança de IA", "IA em produção"]
+sources:
+  - title: "About Amazon — AWS Quick's new AI-native productivity tools transform how work gets done"
+    url: "https://www.aboutamazon.com/news/aws/aws-quick-ai-for-work"
+  - title: "GeekWire — Amazon takes on Microsoft 365 and Google Docs with its own AI-native docs, spreadsheets and slides"
+    url: "https://www.geekwire.com/2026/amazon-takes-on-microsoft-365-and-google-docs-with-its-own-ai-native-docs-spreadsheets-and-slides/"
+  - title: "Startup Fortune — Amazon's Quick Docs challenges Microsoft Office, but only as a preview for now"
+    url: "https://startupfortune.com/amazons-quick-docs-challenges-microsoft-office-but-only-as-a-preview-for-now/"
+---
+
+Até aqui, a maior parte dos assistentes de IA em ferramentas de escritório lia o documento e devolvia um texto para alguém colar. Nesta segunda-feira, 30 de novembro, a AWS anunciou o Quick Docs, o Quick Sheets e o Quick Slides, editores de documentos, planilhas e apresentações dentro do AWS Quick, pensados para que pessoas e agentes trabalhem no mesmo arquivo. O agente deixa de ser um chat ao lado do documento e passa a mexer nele.
+
+## O que aconteceu
+
+O anúncio saiu no blog oficial da Amazon, às vésperas do AWS re:Invent, em Las Vegas. Os pontos principais:
+
+- **Disponibilidade**: o Quick Docs entra em preview para clientes em dezembro. O Quick Sheets e o Quick Slides entram em preview em janeiro de 2027. Não há data de disponibilidade geral.
+- **Agentes dentro do arquivo**: segundo a AWS, os agentes podem manter dados atualizados, deixar e responder comentários e fazer edições rastreadas. O Quick tem um cursor próprio, para que as pessoas vejam onde o agente está trabalhando.
+- **Dados conectados**: um trecho de documento, planilha ou slide pode ser ligado às fontes que o Quick já acessa e a serviços como Amazon S3 e Amazon Aurora. No exemplo da AWS, quando o time de vendas fecha um negócio e atualiza o CRM, a projeção do financeiro no Quick Sheets se atualiza sozinha.
+- **Edições propostas**: quando surge informação nova, como um comentário, um e-mail de cliente ou uma decisão aprovada, o Quick pode propor a edição. Cada atualização aparece como sugestão ligada à fonte de onde veio.
+- **Planilha**: o Quick Sheets suporta mais de 500 funções e tabelas dinâmicas.
+- **Escala interna**: a AWS diz que a tecnologia por trás do Quick Docs já é usada por mais de 150 mil funcionários da Amazon por mês. É um número da própria empresa, sem verificação independente.
+
+Na demonstração descrita pela GeekWire, as edições do agente apareceram como alterações rastreadas para aceitar ou rejeitar, e cada mudança registrava se foi feita por uma pessoa ou por um agente. A GeekWire também relata que os arquivos podem ser importados e exportados em Word, Excel e PowerPoint e que os apps entram no preço atual do Quick. O post oficial não detalha esses pontos, e a Startup Fortune observa que a AWS ainda não deixou claro quais planos incluem os novos apps.
+
+No mesmo anúncio, a AWS colocou em preview um catálogo de agentes para sete setores (entre eles serviços financeiros, jurídico e ciências da vida), um modo de voz e uma integração em que o Quick prepara um briefing de tarefa e, com aprovação do usuário, o entrega ao Kiro, o agente de código da AWS. Também anunciou que trabalha com a HP para levar o Quick a PCs com IA em 2027.
+
+## Por que importa
+
+A mudança não está em ter mais um editor de texto. Está em onde o agente escreve. Quando ele só sugere texto num chat, sempre existe uma pessoa no meio, copiando e colando. Quando ele edita a planilha de forecast ou o slide da proposta, o documento vira um sistema que o agente altera, e a pergunta de governança muda: quem aprovou este número?
+
+Três pontos merecem atenção de quem lidera IA em produção:
+
+1. **A planilha que se atualiza sozinha é ótima até o dado de origem estar errado.** Se a projeção puxa direto do CRM, um erro de digitação no CRM chega ao relatório da diretoria sem passar por ninguém. A ligação com a fonte ajuda a rastrear, mas não substitui validação.
+2. **O histórico de edições vira trilha de auditoria.** Saber se a mudança veio de uma pessoa ou de um agente, e de qual fonte, é o que permite explicar uma decisão depois. Isso é o mínimo para documentos que alimentam preço, contrato ou previsão financeira.
+3. **Os documentos passam a ser superfície de ataque.** Um agente que lê e-mails de clientes e propõe edições em arquivos internos é exposto a injeção de prompt por conteúdo externo. O modelo de sugestão com aceite humano reduz o risco, mas só se o aceite for de fato revisado e não um clique automático.
+
+Nenhum desses pontos depende do fornecedor. Eles valem para qualquer ferramenta em que o agente escreve direto no arquivo oficial.
+
+## O que fazer na prática
+
+- **Classifique os documentos por risco.** Defina quais arquivos o agente pode editar direto, quais aceitam só sugestões e quais ficam fora do alcance (contratos assinados, números já divulgados ao mercado, dados regulados).
+- **Exija fonte em toda edição automática.** Se uma atualização não aponta de onde veio o dado, trate como não revisada.
+- **Coloque validação entre a fonte e o documento.** Para dados conectados, como CRM para forecast, defina limites (variação máxima, campos obrigatórios) que travam a atualização e pedem revisão humana.
+- **Meça a qualidade do aceite humano.** Acompanhe quanto tempo as pessoas levam para aceitar sugestões e quantas são rejeitadas. Aceite em segundos, em massa, é sinal de carimbo, não de revisão.
+- **Teste a injeção de prompt antes de conectar e-mail e chat.** Mande conteúdo externo com instruções escondidas e veja se o agente propõe edições que não deveria.
+- **Use o preview para aprender, não para migrar.** Escolha um fluxo de baixo risco, como um relatório interno semanal, e avalie trilha de auditoria, permissões e exportação antes de pensar em escala. Confirme com a AWS quais planos incluem os apps e como o uso é cobrado.
+
+## Em resumo
+
+Com o Quick Docs, o Quick Sheets e o Quick Slides, a AWS coloca agentes para editar documentos, planilhas e apresentações diretamente, com edições rastreadas e dados ligados a sistemas como CRM e bancos de dados. Para quem lidera IA, o desafio sai do "o modelo escreve bem?" e vai para "quem aprovou essa mudança, com base em quê?". Defina essas regras antes que o agente comece a mexer no forecast.

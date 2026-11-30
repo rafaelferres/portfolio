@@ -1,0 +1,55 @@
+---
+title: "AWS Quick Docs and Sheets: the agent now edits the document, not just summarizes it"
+description: "AWS announced Quick Docs, Sheets and Slides, where agents comment, make tracked edits and update spreadsheets from connected systems. What this changes in document governance."
+date: "2026-11-30T08:45:00-03:00"
+tags: ["Agents", "AWS", "AI Governance", "AI in Production"]
+sources:
+  - title: "About Amazon — AWS Quick's new AI-native productivity tools transform how work gets done"
+    url: "https://www.aboutamazon.com/news/aws/aws-quick-ai-for-work"
+  - title: "GeekWire — Amazon takes on Microsoft 365 and Google Docs with its own AI-native docs, spreadsheets and slides"
+    url: "https://www.geekwire.com/2026/amazon-takes-on-microsoft-365-and-google-docs-with-its-own-ai-native-docs-spreadsheets-and-slides/"
+  - title: "Startup Fortune — Amazon's Quick Docs challenges Microsoft Office, but only as a preview for now"
+    url: "https://startupfortune.com/amazons-quick-docs-challenges-microsoft-office-but-only-as-a-preview-for-now/"
+---
+
+Until now, most AI assistants in office tools read the document and handed back text for someone to paste in. On Monday, November 30, AWS announced Quick Docs, Quick Sheets and Quick Slides: document, spreadsheet and presentation editors inside AWS Quick, built so people and agents work in the same file. The agent stops being a chat next to the document and starts changing it.
+
+## What happened
+
+The announcement came on Amazon's official blog, just ahead of AWS re:Invent in Las Vegas. The main points:
+
+- **Availability**: Quick Docs enters customer preview in December. Quick Sheets and Quick Slides enter preview in January 2027. There is no general availability date.
+- **Agents inside the file**: according to AWS, agents can keep data up to date, leave and answer comments, and make tracked edits. Quick has its own cursor, so people can see where the agent is working.
+- **Connected data**: part of a document, spreadsheet or slide can be linked to the sources Quick already reaches and to services such as Amazon S3 and Amazon Aurora. In AWS's example, when sales closes a deal and updates the CRM, finance's projection in Quick Sheets updates on its own.
+- **Proposed edits**: when new information shows up, such as a comment, a customer email or an approved decision, Quick can propose the edit. Each update appears as a suggestion linked to its source.
+- **Spreadsheet**: Quick Sheets supports more than 500 functions and pivot tables.
+- **Internal scale**: AWS says the technology behind Quick Docs is already used by more than 150,000 Amazon employees a month. That is the company's own figure, not independently verified.
+
+In the demo described by GeekWire, the agent's edits showed up as tracked changes to accept or reject, and each change recorded whether a person or an agent made it. GeekWire also reports that files can be imported from and exported to Word, Excel and PowerPoint, and that the apps are included in Quick's current pricing. The official post does not detail these points, and Startup Fortune notes that AWS has not yet made clear which plans include the new apps.
+
+In the same announcement, AWS put into preview an agent catalog for seven industries (including financial services, legal and life sciences), a voice mode, and an integration in which Quick prepares a task brief and, with the user's approval, hands it to Kiro, AWS's coding agent. It also said it is working with HP to bring Quick to AI PCs in 2027.
+
+## Why it matters
+
+The shift is not about having one more text editor. It is about where the agent writes. When it only suggests text in a chat, there is always a person in between, copying and pasting. When it edits the forecast spreadsheet or the proposal slide, the document becomes a system the agent changes, and the governance question changes too: who approved this number?
+
+Three points deserve attention from anyone leading AI in production:
+
+1. **A self-updating spreadsheet is great until the source data is wrong.** If the projection pulls straight from the CRM, a typo in the CRM reaches the board report without passing through anyone. The link to the source helps with tracing, but it does not replace validation.
+2. **Edit history becomes an audit trail.** Knowing whether a change came from a person or an agent, and from which source, is what lets you explain a decision later. That is the minimum for documents that feed pricing, contracts or financial forecasts.
+3. **Documents become an attack surface.** An agent that reads customer emails and proposes edits to internal files is exposed to prompt injection through external content. The suggest-and-accept model reduces the risk, but only if the acceptance is actually reviewed and not an automatic click.
+
+None of these points depends on the vendor. They apply to any tool where the agent writes directly into the official file.
+
+## What to do in practice
+
+- **Classify documents by risk.** Decide which files the agent may edit directly, which accept only suggestions, and which stay out of reach (signed contracts, figures already disclosed to the market, regulated data).
+- **Require a source for every automated edit.** If an update does not point to where the data came from, treat it as unreviewed.
+- **Put validation between the source and the document.** For connected data, such as CRM to forecast, set limits (maximum variation, required fields) that block the update and ask for human review.
+- **Measure the quality of human acceptance.** Track how long people take to accept suggestions and how many get rejected. Acceptance in seconds, in bulk, is a rubber stamp, not a review.
+- **Test prompt injection before connecting email and chat.** Send external content with hidden instructions and check whether the agent proposes edits it should not.
+- **Use the preview to learn, not to migrate.** Pick a low-risk flow, such as an internal weekly report, and evaluate the audit trail, permissions and export before thinking about scale. Confirm with AWS which plans include the apps and how usage is billed.
+
+## In short
+
+With Quick Docs, Quick Sheets and Quick Slides, AWS puts agents to work editing documents, spreadsheets and presentations directly, with tracked edits and data linked to systems such as CRMs and databases. For AI leaders, the challenge moves from "does the model write well?" to "who approved this change, and based on what?". Set those rules before the agent starts touching the forecast.
