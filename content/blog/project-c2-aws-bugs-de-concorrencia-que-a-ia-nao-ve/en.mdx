@@ -1,0 +1,55 @@
+---
+title: "AWS Project C2: the concurrency bugs AI code review can't see"
+description: "AWS unveiled Project C2, which combines AI agents with automated reasoning and found more than 800 bugs in 22 open source projects. What it changes for code verification in production."
+date: "2026-12-01T08:45:00-03:00"
+tags: ["Agents", "Verification", "AWS", "Code quality", "AI in production"]
+sources:
+  - title: "About Amazon — Project C2: new AWS technique spots the rare bugs the most advanced models miss"
+    url: "https://www.aboutamazon.com/news/aws/aws-project-c2-finds-bugs-ai-models-miss"
+  - title: "The Next Web — AWS launches Project C2 to catch software bugs that AI models miss"
+    url: "https://thenextweb.com/news/aws-project-c2-ai-bug-finder"
+  - title: "ITdaily — AWS finds more than 800 bugs in 22 open source projects with Project C2"
+    url: "https://itdaily.com/news/software/aws-project-c2-bugs-automated-reasoning/"
+  - title: "Verdict — AWS rolls out agentic AI tools and bug detection at re:Invent"
+    url: "https://www.verdict.co.uk/aws-agentic-ai-bug-detection-reinvent/"
+---
+
+At the opening of re:Invent on November 30, AWS unveiled Project C2 (short for "Code Confidence"). The tool combines language models with automated reasoning, the field that uses mathematical logic to prove whether a system does what it should. According to the company, it found more than 800 bugs in 22 popular open source projects. And they were not just any bugs: they were exactly the kind that AI code review tends to miss.
+
+## What happened
+
+Project C2 targets failures that only show up under certain execution orders: race conditions, thread-safety violations, concurrency errors in multithreaded and distributed code, and TOCTOU bugs (when state changes between the check and the use). AWS says these defects cluster in error-handling and failure-recovery paths, the part of the code that runs least often in tests.
+
+The flow AWS describes has four steps:
+
+- The agent reads the code and documentation to infer what the system is supposed to do.
+- It then tries to prove that the implementation meets that intent, using tools such as the Lean theorem prover.
+- When the proof fails, either the interpretation was wrong (and the agent refines it) or there is a real bug.
+- For a real bug, it generates a test that reproduces the failure, estimates severity, and proposes a tested fix.
+
+Across the 22 projects, every bug reported to maintainers came with a reproduction and a patch. One example AWS gives: nine thread-safety bugs in a Rust profiling library, one of which could crash the reporting thread and lose data. AWS also says it uses the approach internally on services such as Aurora, DynamoDB and EBS.
+
+For now, access is limited to a small group of customers, with expansion planned. There is no public pricing or list of supported languages.
+
+## Why it matters
+
+Two caveats before the analysis. First, the numbers come from AWS itself and have not been independently verified: the sources do not say how many bugs maintainers confirmed or fixed. Second, the claim that frontier models miss these bugs is qualitative. No benchmark comparing the two has been published.
+
+Even so, the announcement points to something that applies to any team using AI to write and review code. LLM review is good at reading code and recognizing patterns. Concurrency bugs don't live in a suspicious line: they live in the combination of possible execution orders. AWS notes that a single round of Paxos with three machines already has more than 90,000 orderings. No reader, human or model, walks through that in their head, and no ordinary test covers that space.
+
+That is why C2's architecture is more interesting than its bug count. The language model does what it does well: interpret intent, documentation and context. The formal part does what the model can't guarantee: check every possibility and say, with proof, whether the implementation matches the intent. And the result comes with a test that reproduces the problem, which makes the finding verifiable by whoever has to fix it.
+
+For anyone leading AI in production, the lesson is that "more AI reviewing" doesn't solve everything. As agents produce more code, the question shifts from "did someone read this?" to "what kind of error can each verification layer catch?". Human review, LLM review, tests, fuzzing and formal methods each cover different gaps.
+
+## What to do in practice
+
+- **Map where concurrency lives in your system.** Queues, workers, locks, shared caches, retries and leases. That is where AI review and unit tests tend to fail.
+- **Match the bug type to the verification type.** For each critical class (lost data, double charging, races on shared state), define which layer is responsible for catching it. If the answer is "the AI reviewer," be skeptical.
+- **Demand a reproduction, not an opinion.** Whether it comes from an agent, a formal tool or a person, accept concurrency findings only with a test that reproduces the problem. That cuts false positives and speeds up the fix.
+- **Test error paths on purpose.** Inject failures in fsync, timeouts, lease loss and retries. That is where AWS says the bugs cluster.
+- **Evaluate C2 as a pilot, not a promise.** If you get access, run it on a critical component you already know well and compare against your incident history. Measure how many findings are real, how much time triage takes, and whether the patches pass your review.
+- **Don't swap human review for proof.** A proof only holds for the intent that was inferred. Someone on the team still has to check that the intent is the right one.
+
+## In short
+
+Project C2 is a sign of where code verification is heading: language models to understand intent, formal methods to prove behavior, and tests to demonstrate the error. The numbers are still the vendor's own. But the question it raises is useful today: which bugs will your AI review pipeline, by design, never find?

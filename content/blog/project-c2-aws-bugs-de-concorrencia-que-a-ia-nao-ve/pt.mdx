@@ -1,0 +1,55 @@
+---
+title: "Project C2 da AWS: os bugs de concorrência que a revisão por IA não enxerga"
+description: "A AWS apresentou o Project C2, que une agentes de IA a raciocínio automatizado e achou mais de 800 bugs em 22 projetos open source. O que isso muda na verificação de código em produção."
+date: "2026-12-01T08:45:00-03:00"
+tags: ["Agentes", "Verificação", "AWS", "Qualidade de código", "IA em produção"]
+sources:
+  - title: "About Amazon — Project C2: new AWS technique spots the rare bugs the most advanced models miss"
+    url: "https://www.aboutamazon.com/news/aws/aws-project-c2-finds-bugs-ai-models-miss"
+  - title: "The Next Web — AWS launches Project C2 to catch software bugs that AI models miss"
+    url: "https://thenextweb.com/news/aws-project-c2-ai-bug-finder"
+  - title: "ITdaily — AWS finds more than 800 bugs in 22 open source projects with Project C2"
+    url: "https://itdaily.com/news/software/aws-project-c2-bugs-automated-reasoning/"
+  - title: "Verdict — AWS rolls out agentic AI tools and bug detection at re:Invent"
+    url: "https://www.verdict.co.uk/aws-agentic-ai-bug-detection-reinvent/"
+---
+
+Na abertura do re:Invent, em 30 de novembro, a AWS apresentou o Project C2 (de "Code Confidence"). A ferramenta junta modelos de linguagem com raciocínio automatizado, a área que usa lógica matemática para provar se um sistema faz o que deveria. Segundo a empresa, ela encontrou mais de 800 bugs em 22 projetos open source populares. E não eram bugs quaisquer: eram justamente os que a revisão feita por IA costuma deixar passar.
+
+## O que aconteceu
+
+O alvo do Project C2 são falhas que aparecem só em certas ordens de execução: condições de corrida, violações de segurança entre threads, erros de concorrência em código multithread e distribuído, e bugs do tipo TOCTOU (quando o estado muda entre a verificação e o uso). A AWS diz que esses defeitos se concentram nos caminhos de erro e de recuperação de falhas, a parte do código que menos roda em teste.
+
+O fluxo descrito pela AWS tem quatro passos:
+
+- O agente lê o código e a documentação para inferir o que o sistema deveria fazer.
+- Em seguida, tenta provar que a implementação cumpre essa intenção, usando ferramentas como o provador de teoremas Lean.
+- Quando a prova falha, ou a interpretação estava errada (e o agente a refina), ou há um bug real.
+- Para um bug real, ele gera um teste que reproduz a falha, estima a gravidade e propõe uma correção testada.
+
+Nos 22 projetos, cada bug reportado aos mantenedores foi acompanhado de reprodução e patch. Um exemplo citado pela AWS: nove bugs de segurança entre threads em uma biblioteca de profiling em Rust, um deles capaz de derrubar a thread de relatórios e perder dados. A AWS também diz usar a abordagem internamente em serviços como Aurora, DynamoDB e EBS.
+
+O acesso, por enquanto, é limitado a um grupo pequeno de clientes, com expansão prevista. Não há preço público nem lista de linguagens suportadas.
+
+## Por que importa
+
+Dois cuidados antes da análise. Primeiro, os números são da própria AWS e ainda não têm verificação independente: as fontes não dizem quantos bugs os mantenedores confirmaram ou corrigiram. Segundo, a afirmação de que modelos de ponta não acham esses bugs é qualitativa. Não há benchmark publicado comparando os dois.
+
+Mesmo assim, o anúncio aponta para algo que vale para qualquer time que usa IA para escrever e revisar código. Revisão por LLM é boa em ler código e reconhecer padrões. Bugs de concorrência não estão em uma linha suspeita: estão na combinação de ordens possíveis de execução. A AWS lembra que um único round de Paxos com três máquinas já tem mais de 90 mil ordenações. Nenhum leitor, humano ou modelo, percorre isso de cabeça, e nenhum teste comum cobre esse espaço.
+
+Por isso a arquitetura do C2 é mais interessante que o número de bugs. O modelo de linguagem faz o que faz bem: interpretar intenção, documentação e contexto. A parte formal faz o que o modelo não garante: checar todas as possibilidades e dizer, com prova, se a implementação bate com a intenção. E o resultado vem com um teste que reproduz o problema, o que torna o achado verificável por quem vai corrigir.
+
+Para quem lidera IA em produção, a lição é que "mais IA revisando" não resolve tudo. À medida que agentes produzem mais código, a pergunta deixa de ser "alguém leu isso?" e passa a ser "que tipo de erro cada camada de verificação consegue pegar?". Revisão humana, revisão por LLM, testes, fuzzing e métodos formais cobrem buracos diferentes.
+
+## O que fazer na prática
+
+- **Mapeie onde a concorrência mora no seu sistema.** Filas, workers, locks, caches compartilhados, retries e leases. É ali que revisão por IA e testes unitários tendem a falhar.
+- **Separe o tipo de bug do tipo de verificação.** Para cada classe crítica (dados perdidos, cobrança duplicada, corrida em estado compartilhado), defina qual camada é responsável por pegá-la. Se a resposta for "o revisor de IA", desconfie.
+- **Exija reprodução, não opinião.** Seja de um agente, de uma ferramenta formal ou de uma pessoa, aceite achados de concorrência com um teste que reproduz o problema. Isso corta falso positivo e acelera a correção.
+- **Teste os caminhos de erro de propósito.** Injete falhas em fsync, timeouts, perda de lease e retries. É onde a AWS diz que os bugs se concentram.
+- **Avalie o C2 como piloto, não como promessa.** Se tiver acesso, rode em um componente crítico já conhecido e compare com o histórico de incidentes. Meça quantos achados são reais, quanto tempo a triagem consome e se os patches passam na sua revisão.
+- **Não troque revisão humana por prova.** Uma prova só vale para a intenção que foi inferida. Alguém do time precisa conferir se essa intenção é a certa.
+
+## Em resumo
+
+O Project C2 é um sinal de para onde a verificação de código está indo: modelos de linguagem para entender a intenção, métodos formais para provar o comportamento e testes para demonstrar o erro. Os números ainda são do fabricante. Mas a pergunta que ele levanta já serve hoje: quais bugs a sua esteira de revisão com IA, por construção, nunca vai encontrar?

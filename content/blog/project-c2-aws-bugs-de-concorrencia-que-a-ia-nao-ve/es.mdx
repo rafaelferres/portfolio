@@ -1,0 +1,55 @@
+---
+title: "Project C2 de AWS: los bugs de concurrencia que la revisión con IA no ve"
+description: "AWS presentó Project C2, que une agentes de IA con razonamiento automatizado y encontró más de 800 bugs en 22 proyectos open source. Qué cambia en la verificación de código en producción."
+date: "2026-12-01T08:45:00-03:00"
+tags: ["Agentes", "Verificación", "AWS", "Calidad de código", "IA en producción"]
+sources:
+  - title: "About Amazon — Project C2: new AWS technique spots the rare bugs the most advanced models miss"
+    url: "https://www.aboutamazon.com/news/aws/aws-project-c2-finds-bugs-ai-models-miss"
+  - title: "The Next Web — AWS launches Project C2 to catch software bugs that AI models miss"
+    url: "https://thenextweb.com/news/aws-project-c2-ai-bug-finder"
+  - title: "ITdaily — AWS finds more than 800 bugs in 22 open source projects with Project C2"
+    url: "https://itdaily.com/news/software/aws-project-c2-bugs-automated-reasoning/"
+  - title: "Verdict — AWS rolls out agentic AI tools and bug detection at re:Invent"
+    url: "https://www.verdict.co.uk/aws-agentic-ai-bug-detection-reinvent/"
+---
+
+En la apertura de re:Invent, el 30 de noviembre, AWS presentó Project C2 (de "Code Confidence"). La herramienta combina modelos de lenguaje con razonamiento automatizado, el área que usa lógica matemática para probar si un sistema hace lo que debería. Según la empresa, encontró más de 800 bugs en 22 proyectos open source populares. Y no eran bugs cualesquiera: eran justamente los que la revisión hecha por IA suele dejar pasar.
+
+## Qué pasó
+
+El objetivo de Project C2 son fallas que solo aparecen con ciertos órdenes de ejecución: condiciones de carrera, violaciones de seguridad entre hilos, errores de concurrencia en código multihilo y distribuido, y bugs del tipo TOCTOU (cuando el estado cambia entre la verificación y el uso). AWS dice que estos defectos se concentran en los caminos de manejo de errores y de recuperación de fallas, la parte del código que menos se ejecuta en las pruebas.
+
+El flujo que describe AWS tiene cuatro pasos:
+
+- El agente lee el código y la documentación para inferir qué debería hacer el sistema.
+- Luego intenta probar que la implementación cumple esa intención, con herramientas como el demostrador de teoremas Lean.
+- Cuando la prueba falla, o la interpretación era incorrecta (y el agente la refina), o hay un bug real.
+- Ante un bug real, genera una prueba que reproduce la falla, estima la gravedad y propone una corrección probada.
+
+En los 22 proyectos, cada bug reportado a los mantenedores fue acompañado de una reproducción y un parche. Un ejemplo citado por AWS: nueve bugs de seguridad entre hilos en una biblioteca de profiling en Rust, uno de ellos capaz de tumbar el hilo de reportes y perder datos. AWS también dice que usa el enfoque internamente en servicios como Aurora, DynamoDB y EBS.
+
+Por ahora, el acceso está limitado a un grupo pequeño de clientes, con una expansión prevista. No hay precio público ni lista de lenguajes soportados.
+
+## Por qué importa
+
+Dos advertencias antes del análisis. Primero, las cifras son de la propia AWS y todavía no tienen verificación independiente: las fuentes no dicen cuántos bugs confirmaron o corrigieron los mantenedores. Segundo, la afirmación de que los modelos de punta no encuentran estos bugs es cualitativa. No hay un benchmark publicado que compare ambos.
+
+Aun así, el anuncio apunta a algo que vale para cualquier equipo que usa IA para escribir y revisar código. La revisión con LLM es buena para leer código y reconocer patrones. Los bugs de concurrencia no están en una línea sospechosa: están en la combinación de órdenes de ejecución posibles. AWS recuerda que una sola ronda de Paxos con tres máquinas ya tiene más de 90 mil ordenamientos. Ningún lector, humano o modelo, recorre eso de memoria, y ninguna prueba común cubre ese espacio.
+
+Por eso la arquitectura de C2 es más interesante que la cantidad de bugs. El modelo de lenguaje hace lo que hace bien: interpretar la intención, la documentación y el contexto. La parte formal hace lo que el modelo no garantiza: revisar todas las posibilidades y decir, con una prueba, si la implementación coincide con la intención. Y el resultado viene con un test que reproduce el problema, lo que hace que el hallazgo sea verificable por quien lo va a corregir.
+
+Para quien lidera IA en producción, la lección es que "más IA revisando" no lo resuelve todo. A medida que los agentes producen más código, la pregunta deja de ser "¿alguien leyó esto?" y pasa a ser "¿qué tipo de error puede atrapar cada capa de verificación?". La revisión humana, la revisión con LLM, las pruebas, el fuzzing y los métodos formales cubren huecos distintos.
+
+## Qué hacer en la práctica
+
+- **Mapea dónde vive la concurrencia en tu sistema.** Colas, workers, locks, cachés compartidas, reintentos y leases. Ahí es donde la revisión con IA y las pruebas unitarias tienden a fallar.
+- **Relaciona el tipo de bug con el tipo de verificación.** Para cada clase crítica (datos perdidos, cobros duplicados, carreras sobre estado compartido), define qué capa es responsable de detectarla. Si la respuesta es "el revisor de IA", desconfía.
+- **Exige reproducción, no opinión.** Venga de un agente, de una herramienta formal o de una persona, acepta hallazgos de concurrencia solo con un test que reproduzca el problema. Eso reduce falsos positivos y acelera la corrección.
+- **Prueba los caminos de error a propósito.** Inyecta fallas en fsync, timeouts, pérdida de lease y reintentos. Es donde AWS dice que se concentran los bugs.
+- **Evalúa C2 como piloto, no como promesa.** Si tienes acceso, pruébalo en un componente crítico que ya conozcas y compáralo con tu historial de incidentes. Mide cuántos hallazgos son reales, cuánto tiempo consume el triaje y si los parches pasan tu revisión.
+- **No cambies la revisión humana por una prueba.** Una prueba solo vale para la intención que se infirió. Alguien del equipo tiene que confirmar que esa intención es la correcta.
+
+## En resumen
+
+Project C2 es una señal de hacia dónde va la verificación de código: modelos de lenguaje para entender la intención, métodos formales para probar el comportamiento y tests para demostrar el error. Las cifras todavía son del fabricante. Pero la pregunta que plantea ya sirve hoy: ¿qué bugs tu cadena de revisión con IA, por diseño, nunca va a encontrar?
