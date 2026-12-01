@@ -1,0 +1,57 @@
+---
+title: "Cursor is now Grok Build: your AI coding tool is also a vendor"
+description: "SpaceX renamed Cursor to Grok Build, and starting December 7, Slack and GitHub integrations switch from @Cursor to @Build. What this teaches about vendor risk in AI tools."
+date: "2026-12-01T18:40:00-03:00"
+tags: ["Agents", "Coding tools", "Vendor risk", "Governance", "AI in production"]
+sources:
+  - title: "Cursor Forum — Cursor is now Grok Build (official announcement)"
+    url: "https://forum.cursor.com/t/cursor-is-now-grok-build/179623"
+  - title: "OpenAI — Our decision on Cursor following its acquisition by SpaceX"
+    url: "https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/"
+  - title: "Engadget — Cursor has been officially Grok-ified"
+    url: "https://www.engadget.com/2331630/cursor-has-been-officially-grok-ified/"
+  - title: "The Next Web — SpaceX has closed its $60bn Cursor deal"
+    url: "https://thenextweb.com/news/spacex-cursor-acquisition-completed-gpu-fleet"
+---
+
+On November 30, Cursor announced on its official forum that it is retiring the brand: its AI coding products are now called Grok Build, and the editor becomes the "Grok Build desktop app." For people who use the tool every day, the announcement promises that almost nothing changes. For anyone leading AI in production, the news matters more for what it reveals: the coding assistant your team adopted is a vendor like any other, with an owner, contracts and dependencies that can change from one week to the next.
+
+## What happened
+
+SpaceX closed its acquisition of Cursor on August 14, for $60 billion. Now comes the rebrand. According to the official announcement and Engadget's coverage:
+
+- the editor becomes the Grok Build desktop app, and the Grok Build terminal tool now runs Cursor's agent harness;
+- the agents window was rewritten and, according to the company, is three times more responsive; it is in open beta, with a broader rollout over the coming weeks;
+- the terminal supports third-party models, such as Anthropic's and Google's, as well as open models;
+- there are commands to import Claude Code settings and resume previous Claude Code and Codex sessions.
+
+The operational point is a date: **starting December 7**, anyone who triggers the agent in Slack, GitHub, Linear, Jira and other apps needs to replace the `@Cursor` mention with `@Build`. Command-line and API automations that call `agent` keep working unchanged, according to the announcement.
+
+There is earlier context that matters. On August 28, OpenAI announced it would stop supplying its models to Cursor after the acquisition, using a change-of-control clause in the contract, with a cutoff planned for November 12. In a November 12 update, OpenAI said it had temporarily extended access and gave no new date.
+
+## Why it matters
+
+Three lessons stand out, and none of them depends on whether you like the new name.
+
+**AI tools have a supply chain.** A coding assistant is not just an editor: it depends on who supplies the models, who runs the infrastructure and who owns the company. One acquisition was enough for a major model provider to announce its exit. Teams that relied on those models inside the tool spent months not knowing whether they would keep access, and they still don't know for how long.
+
+**Integrations break for non-technical reasons.** Switching from `@Cursor` to `@Build` looks minor. But mentions in channels, issue templates, runbooks and scripts that comment on pull requests were written with the old name. Nothing in your product's code changed, and yet part of the workflow may stop responding on December 7.
+
+**What changes in data and contracts hasn't been said yet.** The forum announcement is about product. It doesn't cover pricing, enterprise terms, data handling or privacy. That doesn't mean anything changed, but it does mean the question needs to be asked, in writing, to whoever manages your account.
+
+One caveat: the performance gains cited (three times more responsive) are the vendor's own numbers, not yet independently verified.
+
+## What to do in practice
+
+If your team uses Cursor, or any AI coding tool, this is a good week to review the dependency:
+
+1. **Search for `@Cursor` before December 7.** Check Slack channels with automations, issue and PR templates, GitHub Actions, internal docs and runbooks. Replace it with `@Build` and test one flow end to end.
+2. **Confirm which automations use the CLI or API.** According to the announcement, calls to `agent` keep working. Even so, run the jobs that depend on them and check that nothing broke.
+3. **Map which models your team uses inside the tool.** If part of the work depends on OpenAI models in Cursor, treat that access as temporary and test the available alternatives now, on your real tasks.
+4. **Ask the vendor for written answers.** Pricing, enterprise terms, data retention and use, processing region. A change of ownership is a good trigger to reopen the risk assessment done at procurement.
+5. **Lower the cost of switching tools.** Keep agent rules, prompts and instructions in versioned files in the repository, not only in a product's settings. That way, migrating takes days, not months.
+6. **Add developer tools to your AI vendor inventory.** Many companies track the models used in their product closely and the ones used by their engineers loosely. Both send company code and data to third parties.
+
+## In short
+
+Cursor became Grok Build, and the most urgent concrete change is replacing `@Cursor` with `@Build` in integrations by December 7. The bigger lesson is different: AI coding tools change owners, models and terms at a pace that traditional software contracts don't keep up with. Anyone leading AI in production needs to treat these tools as critical vendors, with an inventory, an exit plan and questions asked in writing.

@@ -1,0 +1,57 @@
+---
+title: "Cursor agora é Grok Build: sua ferramenta de código com IA também é um fornecedor"
+description: "A SpaceX rebatizou o Cursor de Grok Build e, a partir de 7 de dezembro, integrações em Slack e GitHub mudam de @Cursor para @Build. O que isso ensina sobre risco de fornecedor em ferramentas de IA."
+date: "2026-12-01T18:40:00-03:00"
+tags: ["Agentes", "Ferramentas de código", "Risco de fornecedor", "Governança", "IA em produção"]
+sources:
+  - title: "Fórum do Cursor — Cursor is now Grok Build (anúncio oficial)"
+    url: "https://forum.cursor.com/t/cursor-is-now-grok-build/179623"
+  - title: "OpenAI — Our decision on Cursor following its acquisition by SpaceX"
+    url: "https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/"
+  - title: "Engadget — Cursor has been officially Grok-ified"
+    url: "https://www.engadget.com/2331630/cursor-has-been-officially-grok-ified/"
+  - title: "The Next Web — SpaceX has closed its $60bn Cursor deal"
+    url: "https://thenextweb.com/news/spacex-cursor-acquisition-completed-gpu-fleet"
+---
+
+Em 30 de novembro, o Cursor anunciou no seu fórum oficial que deixa de existir como marca: os produtos de código com IA passam a se chamar Grok Build, e o editor vira o "Grok Build desktop app". Para quem usa a ferramenta no dia a dia, o anúncio promete que quase nada muda. Para quem lidera IA em produção, a notícia vale mais pelo que revela: o assistente de código que o time adotou é um fornecedor como outro qualquer, com dono, contratos e dependências que podem mudar de uma semana para outra.
+
+## O que aconteceu
+
+A SpaceX concluiu a compra do Cursor em 14 de agosto, por US$ 60 bilhões. Agora veio a mudança de marca. Segundo o anúncio oficial e a cobertura do Engadget:
+
+- o editor passa a ser o app desktop do Grok Build, e a ferramenta de terminal do Grok Build passa a rodar o harness de agentes do Cursor;
+- a janela de agentes foi reescrita e, segundo a empresa, ficou três vezes mais responsiva; ela está em beta aberto, com liberação mais ampla nas próximas semanas;
+- o terminal aceita modelos de terceiros, como os da Anthropic e do Google, além de modelos abertos;
+- há comandos para importar configurações do Claude Code e retomar sessões anteriores do Claude Code e do Codex.
+
+O ponto operacional é uma data: **a partir de 7 de dezembro**, quem aciona o agente em Slack, GitHub, Linear, Jira e outros apps precisa trocar a menção `@Cursor` por `@Build`. Automações de linha de comando e de API que chamam `agent` continuam funcionando sem mudança, segundo o anúncio.
+
+Há um contexto anterior que importa. Em 28 de agosto, a OpenAI anunciou que encerraria o fornecimento de seus modelos ao Cursor após a aquisição, usando uma cláusula de mudança de controle do contrato, com corte previsto para 12 de novembro. Em atualização de 12 de novembro, a OpenAI informou que estendeu o acesso temporariamente e não deu nova data.
+
+## Por que importa
+
+Três lições aparecem aqui, e nenhuma depende de gostar ou não da nova marca.
+
+**Ferramenta de IA tem cadeia de fornecedores.** Um assistente de código não é só um editor: ele depende de quem fornece os modelos, de quem opera a infraestrutura e de quem é o dono. Uma aquisição bastou para que um dos principais provedores de modelos anunciasse a saída. O time que usava aqueles modelos dentro da ferramenta passou meses sem saber se continuaria tendo acesso, e ainda não sabe até quando.
+
+**Integrações quebram por motivos que não são técnicos.** A troca de `@Cursor` para `@Build` parece pequena. Mas menções em canais, templates de issue, runbooks e scripts que comentam em pull requests foram escritos com o nome antigo. Nada no código do seu produto mudou, e mesmo assim parte do fluxo de trabalho pode parar de responder em 7 de dezembro.
+
+**O que muda em dados e contratos ainda não foi dito.** O anúncio no fórum fala de produto. Ele não trata de preço, termos para empresas, tratamento de dados ou privacidade. Isso não quer dizer que algo mudou, mas quer dizer que a pergunta precisa ser feita, por escrito, a quem atende sua conta.
+
+Vale um cuidado: os ganhos de desempenho citados (três vezes mais responsivo) são números do próprio fabricante, ainda sem verificação independente.
+
+## O que fazer na prática
+
+Se o seu time usa Cursor, ou qualquer ferramenta de código com IA, esta é uma boa semana para revisar a dependência:
+
+1. **Procure `@Cursor` antes de 7 de dezembro.** Busque em canais do Slack com automações, templates de issue e PR, GitHub Actions, documentação interna e runbooks. Troque por `@Build` e teste um fluxo de ponta a ponta.
+2. **Confirme quais automações usam CLI ou API.** Pelo anúncio, chamadas a `agent` seguem funcionando. Mesmo assim, rode os jobs que dependem disso e veja se nada quebrou.
+3. **Mapeie quais modelos o time usa dentro da ferramenta.** Se parte do trabalho depende de modelos da OpenAI no Cursor, trate o acesso como temporário e teste agora as alternativas disponíveis, com as suas tarefas reais.
+4. **Peça ao fornecedor respostas por escrito.** Preço, termos enterprise, retenção e uso de dados, região de processamento. Mudança de dono é um bom gatilho para reabrir a avaliação de risco que foi feita na contratação.
+5. **Reduza o custo de trocar de ferramenta.** Guarde regras, prompts e instruções do agente em arquivos versionados no repositório, não só nas configurações de um produto. Assim, migrar vira trabalho de dias, não de meses.
+6. **Inclua ferramentas de desenvolvedor no inventário de fornecedores de IA.** Muitas empresas controlam bem os modelos usados no produto e mal os usados pelos engenheiros. Os dois passam código e dados da empresa para terceiros.
+
+## Em resumo
+
+O Cursor virou Grok Build, e a mudança concreta mais urgente é trocar `@Cursor` por `@Build` nas integrações até 7 de dezembro. A lição maior é outra: ferramentas de código com IA mudam de dono, de modelos e de termos num ritmo que contratos tradicionais de software não acompanham. Quem lidera IA em produção precisa tratar essas ferramentas como fornecedores críticos, com inventário, plano de saída e perguntas feitas por escrito.

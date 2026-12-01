@@ -1,0 +1,57 @@
+---
+title: "Cursor ahora es Grok Build: tu herramienta de código con IA también es un proveedor"
+description: "SpaceX rebautizó Cursor como Grok Build y, desde el 7 de diciembre, las integraciones en Slack y GitHub pasan de @Cursor a @Build. Lo que esto enseña sobre el riesgo de proveedor en herramientas de IA."
+date: "2026-12-01T18:40:00-03:00"
+tags: ["Agentes", "Herramientas de código", "Riesgo de proveedor", "Gobernanza", "IA en producción"]
+sources:
+  - title: "Foro de Cursor — Cursor is now Grok Build (anuncio oficial)"
+    url: "https://forum.cursor.com/t/cursor-is-now-grok-build/179623"
+  - title: "OpenAI — Our decision on Cursor following its acquisition by SpaceX"
+    url: "https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/"
+  - title: "Engadget — Cursor has been officially Grok-ified"
+    url: "https://www.engadget.com/2331630/cursor-has-been-officially-grok-ified/"
+  - title: "The Next Web — SpaceX has closed its $60bn Cursor deal"
+    url: "https://thenextweb.com/news/spacex-cursor-acquisition-completed-gpu-fleet"
+---
+
+El 30 de noviembre, Cursor anunció en su foro oficial que deja de existir como marca: sus productos de código con IA pasan a llamarse Grok Build, y el editor se convierte en la "Grok Build desktop app". Para quien usa la herramienta a diario, el anuncio promete que casi nada cambia. Para quien lidera IA en producción, la noticia vale más por lo que revela: el asistente de código que adoptó el equipo es un proveedor como cualquier otro, con dueño, contratos y dependencias que pueden cambiar de una semana a otra.
+
+## Qué pasó
+
+SpaceX cerró la compra de Cursor el 14 de agosto, por 60.000 millones de dólares. Ahora llega el cambio de marca. Según el anuncio oficial y la cobertura de Engadget:
+
+- el editor pasa a ser la app de escritorio de Grok Build, y la herramienta de terminal de Grok Build pasa a usar el harness de agentes de Cursor;
+- la ventana de agentes fue reescrita y, según la empresa, es tres veces más ágil; está en beta abierta, con un despliegue más amplio en las próximas semanas;
+- la terminal admite modelos de terceros, como los de Anthropic y Google, además de modelos abiertos;
+- hay comandos para importar la configuración de Claude Code y retomar sesiones anteriores de Claude Code y Codex.
+
+El punto operativo es una fecha: **a partir del 7 de diciembre**, quien invoca al agente en Slack, GitHub, Linear, Jira y otras apps debe cambiar la mención `@Cursor` por `@Build`. Las automatizaciones de línea de comandos y de API que llaman a `agent` siguen funcionando sin cambios, según el anuncio.
+
+Hay un contexto previo que importa. El 28 de agosto, OpenAI anunció que dejaría de suministrar sus modelos a Cursor tras la adquisición, usando una cláusula de cambio de control del contrato, con corte previsto para el 12 de noviembre. En una actualización del 12 de noviembre, OpenAI informó que extendió el acceso de forma temporal y no dio nueva fecha.
+
+## Por qué importa
+
+Aparecen tres lecciones, y ninguna depende de que te guste o no la nueva marca.
+
+**Las herramientas de IA tienen cadena de proveedores.** Un asistente de código no es solo un editor: depende de quién provee los modelos, de quién opera la infraestructura y de quién es el dueño. Bastó una adquisición para que uno de los principales proveedores de modelos anunciara su salida. Los equipos que usaban esos modelos dentro de la herramienta pasaron meses sin saber si seguirían teniendo acceso, y todavía no saben hasta cuándo.
+
+**Las integraciones se rompen por motivos que no son técnicos.** Cambiar `@Cursor` por `@Build` parece poca cosa. Pero las menciones en canales, plantillas de issues, runbooks y scripts que comentan en pull requests se escribieron con el nombre antiguo. Nada cambió en el código de tu producto y, aun así, parte del flujo de trabajo puede dejar de responder el 7 de diciembre.
+
+**Lo que cambia en datos y contratos todavía no se dijo.** El anuncio del foro habla de producto. No trata precios, términos empresariales, tratamiento de datos ni privacidad. Eso no significa que algo haya cambiado, pero sí que la pregunta debe hacerse, por escrito, a quien gestiona tu cuenta.
+
+Una salvedad: las mejoras de rendimiento citadas (tres veces más ágil) son cifras del propio fabricante, aún sin verificación independiente.
+
+## Qué hacer en la práctica
+
+Si tu equipo usa Cursor, o cualquier herramienta de código con IA, esta es una buena semana para revisar la dependencia:
+
+1. **Busca `@Cursor` antes del 7 de diciembre.** Revisa canales de Slack con automatizaciones, plantillas de issues y PR, GitHub Actions, documentación interna y runbooks. Cámbialo por `@Build` y prueba un flujo de punta a punta.
+2. **Confirma qué automatizaciones usan la CLI o la API.** Según el anuncio, las llamadas a `agent` siguen funcionando. Aun así, ejecuta los jobs que dependen de ellas y verifica que nada se rompió.
+3. **Mapea qué modelos usa el equipo dentro de la herramienta.** Si parte del trabajo depende de modelos de OpenAI en Cursor, trata ese acceso como temporal y prueba ya las alternativas disponibles, con tus tareas reales.
+4. **Pide respuestas por escrito al proveedor.** Precios, términos empresariales, retención y uso de datos, región de procesamiento. Un cambio de dueño es un buen motivo para reabrir la evaluación de riesgo hecha en la contratación.
+5. **Reduce el costo de cambiar de herramienta.** Guarda reglas, prompts e instrucciones del agente en archivos versionados en el repositorio, no solo en la configuración de un producto. Así, migrar lleva días, no meses.
+6. **Incluye las herramientas de desarrollo en el inventario de proveedores de IA.** Muchas empresas controlan bien los modelos que usa su producto y mal los que usan sus ingenieros. Ambos envían código y datos de la empresa a terceros.
+
+## En resumen
+
+Cursor se convirtió en Grok Build, y el cambio concreto más urgente es reemplazar `@Cursor` por `@Build` en las integraciones antes del 7 de diciembre. La lección mayor es otra: las herramientas de código con IA cambian de dueño, de modelos y de términos a un ritmo que los contratos tradicionales de software no acompañan. Quien lidera IA en producción necesita tratarlas como proveedores críticos, con inventario, plan de salida y preguntas hechas por escrito.
