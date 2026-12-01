@@ -1,0 +1,60 @@
+---
+title: "Amazon WorkSpaces gets an agent: the virtual desktop becomes where AI is governed"
+description: "AWS put an AI agent inside each user's WorkSpace, with models per role, approved tools and a sandbox. What this changes for anyone who has to govern agents in production."
+date: "2026-12-01T11:40:00-03:00"
+tags: ["Agents", "AWS", "Governance", "Identity", "AI in production"]
+sources:
+  - title: "AWS What's New — Amazon WorkSpaces now lets people and AI agents collaborate side by side, securely, from first login (Preview)"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-agentic-preview/"
+  - title: "AWS What's New — Set up, connect, and govern AI agents faster with Amazon WorkSpaces"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-AI-agents-connect-govern/"
+  - title: "AWS Docs — Agent identity (Amazon WorkSpaces Applications)"
+    url: "https://docs.aws.amazon.com/appstream2/latest/developerguide/agent-access-agent-identity.html"
+  - title: "SiliconANGLE — AWS re:Invent 2026: The cloud desktop becomes the control point for AI agents"
+    url: "https://siliconangle.com/2026/11/30/aws-reinvent-2026-the-cloud-desktop-becomes-the-control-point-for-ai-agents/"
+---
+
+On November 29, just before re:Invent, AWS announced a preview change to Amazon WorkSpaces, its virtual desktop service: every user now gets an AI agent inside their own WorkSpace, configured for their role and bound by company policy. It sounds like IT infrastructure news, but it touches a question that people leading AI in production still haven't answered well: where, exactly, do we govern what an agent is allowed to do?
+
+## What happened
+
+According to the official announcement, the agent works through chat, a terminal or the full desktop, and runs in a sandbox inside the user's WorkSpace. In the console, administrators:
+
+- choose which Amazon Bedrock models each persona can use;
+- connect the agent to approved tools such as GitHub and Asana;
+- publish company standards as reusable skills and workflows;
+- set policies for the agent's access to the internet, files and tools, and decide which folders it can see.
+
+AWS says the model and connector credentials are not stored on the WorkSpace, and that model usage logs can be sent to CloudWatch, S3 or Data Firehose. The preview is only in US East (Ohio), requests are processed in US Regions through cross-Region inference, and there is no extra charge during the preview beyond standard WorkSpaces and Bedrock rates.
+
+This builds on an earlier announcement, from November 16, aimed at agents that operate desktops. Agents can now sign in through any OIDC-compatible identity provider, in addition to SAML. There is also on-behalf-of sign-in: the agent works as the signed-in user, with that user's directory identity, permissions and Group Policies. The same release added session replay, which turns screenshots into a video paired with a plain-language transcript of the agent's actions, stored in the customer's own S3 bucket and encrypted with the customer's keys.
+
+SiliconANGLE's analysis sums up the bet: the cloud desktop becomes the control point for agents. Microsoft has been making a similar move with Windows 365 for Agents.
+
+## Why it matters
+
+Most conversations about enterprise agents focus on the model or the framework. In practice, what stalls a pilot is something else: who the agent is to the company's systems, what it can touch, and how to prove afterwards what it did. AWS's answer reuses structures IT already runs: the directory, Group Policy, the desktop image, the audit bucket.
+
+That has an upside and a part that needs care.
+
+The upside is that governance stops being a side project. Picking models per role, limiting folders and listing approved tools are decisions that today live scattered across each team's config files. Centralizing them where the desktop is already controlled lowers the friction of getting the agent off the developer's laptop.
+
+The part that needs care is on-behalf-of. If the agent inherits everything the user can do, the blast radius of an agent mistake is the user's blast radius. For an analyst with broad access, that is a lot. AWS's own documentation on agent identity includes two warnings worth reading slowly: AWS trusts the claims your identity provider signs and cannot check that your mapping is correct, and disabling a user does not invalidate temporary credentials STS has already issued. The same page notes that, in this model, tool calls are data events, which CloudTrail does not log by default.
+
+It is also worth noting what the announcements leave out. The preview text mentions "model usage logs" without saying whether prompts and responses are recorded. Neither announcement says whether session replay masks sensitive data shown on screen. Those questions need answers before customer data goes into the loop.
+
+## What to do in practice
+
+What I would do before opening a pilot like this:
+
+1. **Separate agent identity from user identity when the risk calls for it.** On-behalf-of is convenient, but for tasks touching sensitive data, a profile narrower than the user's own is worth it.
+2. **Review permissions before giving everyone an agent.** Accumulated permissions nobody uses become real capability once an agent starts acting with them.
+3. **Turn on the trail that is off by default.** Enable CloudTrail data events where it makes sense, and confirm in writing what the model logs actually keep.
+4. **Treat replays as sensitive data.** A screen recording holds everything that crossed the screen. Set retention and access and, if there is no masking, decide who may watch.
+5. **Have a revocation plan that works in minutes.** Know how to cut an agent's sessions and temporary credentials, not just disable the account.
+6. **Start with one persona and one tool.** One team, one set of models, one approved connector. Measure what the agent actually did before expanding.
+7. **Remember data residency.** The preview processes requests in US Regions. For data covered by privacy laws such as Brazil's LGPD, legal needs to review this before the pilot.
+
+## In short
+
+AWS is bringing the agent into the virtual desktop and using the same control tools IT already knows. It is a pragmatic way to move agents out of experiment mode. But inheriting the user's identity also inherits the user's excess permissions, and the announcements still leave important audit questions open. Whoever tests it should start with identity and logging, not with picking the model.

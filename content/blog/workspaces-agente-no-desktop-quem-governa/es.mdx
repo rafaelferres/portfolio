@@ -1,0 +1,60 @@
+---
+title: "Amazon WorkSpaces con agente: el escritorio virtual se convierte en el lugar donde se gobierna la IA"
+description: "AWS puso un agente de IA dentro del WorkSpace de cada usuario, con modelos por perfil, herramientas aprobadas y sandbox. Qué cambia para quien debe gobernar agentes en producción."
+date: "2026-12-01T11:40:00-03:00"
+tags: ["Agentes", "AWS", "Gobernanza", "Identidad", "IA en producción"]
+sources:
+  - title: "AWS What's New — Amazon WorkSpaces now lets people and AI agents collaborate side by side, securely, from first login (Preview)"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-agentic-preview/"
+  - title: "AWS What's New — Set up, connect, and govern AI agents faster with Amazon WorkSpaces"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-workspaces-AI-agents-connect-govern/"
+  - title: "AWS Docs — Agent identity (Amazon WorkSpaces Applications)"
+    url: "https://docs.aws.amazon.com/appstream2/latest/developerguide/agent-access-agent-identity.html"
+  - title: "SiliconANGLE — AWS re:Invent 2026: The cloud desktop becomes the control point for AI agents"
+    url: "https://siliconangle.com/2026/11/30/aws-reinvent-2026-the-cloud-desktop-becomes-the-control-point-for-ai-agents/"
+---
+
+El 29 de noviembre, en la víspera de re:Invent, AWS anunció en preview un cambio en Amazon WorkSpaces, su servicio de escritorio virtual: cada usuario pasa a tener un agente de IA dentro de su propio WorkSpace, configurado para su función y sujeto a las políticas de la empresa. Parece una noticia de infraestructura de TI, pero toca una pregunta que quienes lideran IA en producción todavía no han respondido bien: ¿dónde, exactamente, gobernamos lo que un agente puede hacer?
+
+## Qué pasó
+
+Según el anuncio oficial, el agente funciona por chat, por terminal o usando el escritorio completo, y se ejecuta en un sandbox dentro del WorkSpace del usuario. En la consola, el administrador:
+
+- elige qué modelos de Amazon Bedrock puede usar cada perfil (persona);
+- conecta el agente a herramientas aprobadas, como GitHub y Asana;
+- publica los estándares de la empresa como *skills* y flujos reutilizables;
+- define por política el acceso del agente a internet, a archivos y a herramientas, y qué carpetas puede ver.
+
+AWS dice que las credenciales de los modelos y de los conectores no se guardan en el WorkSpace, y que los logs de uso de modelos pueden enviarse a CloudWatch, S3 o Data Firehose. El preview solo está en la región US East (Ohio), las solicitudes se procesan en regiones de EE. UU. mediante inferencia entre regiones y no hay cargo adicional durante el preview, más allá de las tarifas normales de WorkSpaces y Bedrock.
+
+Esto se suma a otro anuncio, del 16 de noviembre, dirigido a agentes que operan escritorios. Los agentes ahora pueden iniciar sesión con cualquier proveedor de identidad compatible con OIDC, además de SAML. Y está el inicio de sesión *on-behalf-of*: el agente trabaja como el usuario conectado, con su identidad de directorio, sus permisos y sus Group Policies. La misma entrega trajo el *session replay*, que convierte capturas de pantalla en un video con una transcripción en lenguaje sencillo de las acciones del agente, guardados en el bucket S3 del cliente y cifrados con sus propias claves.
+
+El análisis de SiliconANGLE resume bien la apuesta: el escritorio en la nube se convierte en el punto de control de los agentes. Microsoft viene haciendo un movimiento parecido con Windows 365 for Agents.
+
+## Por qué importa
+
+La mayoría de las conversaciones sobre agentes corporativos se centra en el modelo o en el framework. En la práctica, lo que más frena un piloto es otra cosa: quién es el agente para los sistemas de la empresa, qué puede tocar y cómo demostrar después lo que hizo. La propuesta de AWS responde a eso reutilizando estructuras que el equipo de TI ya opera: el directorio, las Group Policies, la imagen de escritorio, el bucket de auditoría.
+
+Eso tiene un lado bueno y otro que exige atención.
+
+El lado bueno es que la gobernanza deja de ser un proyecto paralelo. Elegir modelos por perfil, limitar carpetas y listar herramientas aprobadas son decisiones que hoy quedan dispersas en los archivos de configuración de cada equipo. Centralizarlas donde ya se controla el escritorio reduce la fricción para sacar al agente de la laptop del desarrollador.
+
+El lado que exige atención es el *on-behalf-of*. Si el agente hereda todo lo que el usuario puede hacer, el radio de daño de un error del agente es el radio de daño del usuario. Para un analista con acceso amplio, eso es mucho. La propia documentación de AWS sobre identidad de agentes trae dos advertencias que conviene leer con calma: AWS confía en los *claims* que firma tu proveedor de identidad y no puede comprobar que el mapeo sea correcto, y desactivar a un usuario no invalida las credenciales temporales que STS ya emitió. La misma página recuerda que, en este modelo, las llamadas a herramientas son eventos de datos, que CloudTrail no registra por defecto.
+
+También vale notar lo que los anuncios no dicen. El texto del preview habla de "logs de uso de modelos", sin detallar si se registran los prompts y las respuestas. Y ninguno de los dos anuncios dice si el *session replay* enmascara los datos sensibles que aparecen en pantalla. Son preguntas que necesitan respuesta antes de meter datos de clientes en el circuito.
+
+## Qué hacer en la práctica
+
+Lo que yo haría antes de abrir un piloto de este tipo:
+
+1. **Separar la identidad del agente de la del usuario cuando el riesgo lo pida.** *On-behalf-of* es cómodo, pero para tareas con acceso a datos sensibles conviene un perfil más restringido que el del propio usuario.
+2. **Revisar permisos antes de darle un agente a cada persona.** Los permisos acumulados que nadie usa se vuelven capacidad real cuando un agente empieza a actuar con ellos.
+3. **Activar el registro que no viene activado.** Habilitar eventos de datos en CloudTrail donde tenga sentido y confirmar por escrito qué guardan los logs de modelos.
+4. **Tratar el replay como dato sensible.** Un video de pantalla contiene todo lo que pasó por ella. Define retención y acceso y, si no hay enmascaramiento, quién puede verlo.
+5. **Tener un plan de revocación que funcione en minutos.** Saber cómo cortar las sesiones y credenciales temporales de un agente, no solo desactivar la cuenta.
+6. **Empezar con un perfil y una herramienta.** Un equipo, un conjunto de modelos, un conector aprobado. Medir lo que el agente hizo de verdad antes de ampliar.
+7. **Recordar la residencia de datos.** El preview procesa solicitudes en regiones de EE. UU. Para datos sujetos a leyes de privacidad como la LGPD brasileña, el área legal debe revisarlo antes del piloto.
+
+## En resumen
+
+AWS está llevando el agente al escritorio virtual y usando las mismas herramientas de control que TI ya conoce. Es un camino pragmático para sacar a los agentes del modo experimento. Pero heredar la identidad del usuario también hereda sus excesos de permisos, y los anuncios aún dejan abiertas cuestiones de auditoría importantes. Quien lo pruebe debería empezar por las preguntas de identidad y de logs, no por la elección del modelo.
