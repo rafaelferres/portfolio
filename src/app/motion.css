@@ -236,3 +236,15 @@ html:not(.rf-seen) .assembly [data-count].in{transition-delay:1.25s}
 .band--lime .band__label{color:#0b0b0a}
 .band--lime .co small{opacity:1;color:#2a0e10}
 .svc-cta__text{opacity:1;color:#2a0e10}
+
+/* Blog pagination */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:40px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.pager__nums{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.pager__nums a,.pager__gap{display:grid;place-items:center;min-width:44px;height:44px;padding:0 8px;border:1px solid var(--line);color:var(--muted);transition:border-color .2s,color .2s,background .2s}
+.pager__gap{border-color:transparent}
+.pager__nums a:hover{border-color:var(--accent);color:var(--accent)}
+.pager__nums a.is-current{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pager__step{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;transition:color .2s}
+.pager__step:hover{color:var(--accent)}
+.pager__step.is-off{opacity:.3}
+@media (max-width:760px){.pager{flex-wrap:wrap;justify-content:center}.pager__nums{order:-1;width:100%;justify-content:center}}

@@ -711,7 +711,12 @@
     "published": "Published on",
     "cta": "Need AI consulting?",
     "ctaButton": "Book a call",
-    "rss": "RSS"
+    "rss": "RSS",
+    "newer": "Newer",
+    "older": "Older",
+    "page": "Page",
+    "of": "of",
+    "pagination": "Blog pagination"
   },
   "services": {
     "label": "Services",

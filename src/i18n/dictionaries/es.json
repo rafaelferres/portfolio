@@ -711,7 +711,12 @@
     "published": "Publicado el",
     "cta": "¿Necesitas consultoría en IA?",
     "ctaButton": "Agendar conversación",
-    "rss": "RSS"
+    "rss": "RSS",
+    "newer": "Más recientes",
+    "older": "Más antiguos",
+    "page": "Página",
+    "of": "de",
+    "pagination": "Paginación del blog"
   },
   "services": {
     "label": "Servicios",
