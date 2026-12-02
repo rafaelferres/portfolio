@@ -1,0 +1,60 @@
+---
+title: "AWS Greenlight: a regra do agente sai do prompt e vira política verificável"
+description: "A AWS lançou em preview o Greenlight, que transforma regras de negócio em políticas verificadas por raciocínio automatizado e aplicadas fora do modelo, na chamada de ferramenta. O que muda na governança de agentes."
+date: "2026-12-02T08:40:00-03:00"
+tags: ["Agentes", "Governança", "AWS", "Segurança", "IA em produção"]
+sources:
+  - title: "AWS Docs — What is AWS Greenlight for Agents?"
+    url: "https://docs.aws.amazon.com/greenlight/latest/userguide/what-is-greenlight.html"
+  - title: "AWS — Greenlight FAQs"
+    url: "https://aws.amazon.com/greenlight/faqs/"
+  - title: "AWS News Blog — AWS builds for more ambitious agents"
+    url: "https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/"
+  - title: "The Register — AWS presents a new way to rein in rogue agents"
+    url: "https://www.theregister.com/ai-and-ml/2026/12/01/aws-presents-a-new-way-to-rein-in-rogue-agents/5313531"
+---
+
+No re:Invent, em 1º de dezembro, a AWS colocou em preview o Greenlight for Agents. A proposta é simples de dizer e difícil de fazer: pegar regras de negócio, como "reembolso acima de US$ 500 precisa de aprovação do gerente", transformá-las em políticas formais, provar que elas fazem o que se pretendia e aplicá-las fora do modelo, no momento em que o agente chama uma ferramenta.
+
+## O que aconteceu
+
+Segundo a documentação, o Greenlight parte de procedimentos escritos ou de descrições em linguagem natural e também aprende com chamadas que o agente já fez. Quando dois documentos se contradizem, ele mostra os trechos lado a lado e pede que uma pessoa decida.
+
+As políticas são escritas em Dogwood, uma linguagem open source que estende o Cedar, a linguagem de autorização da AWS. A diferença que importa: uma regra pode depender do que aconteceu antes na mesma sessão. Por exemplo, negar a troca de senha se a identidade do usuário ainda não foi verificada.
+
+Antes de ligar qualquer coisa, o Greenlight pode rodar cinco tipos de checagem:
+
+- **Validação:** confere se a política cita ferramentas e campos que existem.
+- **Simulação:** reaplica chamadas gravadas e mostra quais teriam sido negadas.
+- **Análise:** acha políticas redundantes e ferramentas que nenhuma chamada alcança.
+- **Propriedades:** um solver procura, entre todas as sequências possíveis de chamadas, alguma que quebre a regra.
+- **Casos de teste:** uma sessão permitida e uma proibida, para regras que dependem de histórico.
+
+A aplicação não acontece no Greenlight. Ela fica no motor de políticas do AgentCore Gateway ou no Strands Box, um sandbox open source. Por isso, segundo a AWS, o agente continua funcionando mesmo se o serviço Greenlight ficar fora do ar. No gateway há dois modos: só registrar o que seria negado ou negar de fato. Nada muda até alguém aprovar o conjunto de políticas, e cada versão aprovada pode ser restaurada.
+
+O Greenlight é instalado como extensão no Kiro, no Claude Code ou no Codex. A AWS não publicou preço nem a lista de regiões.
+
+## Por que importa
+
+Hoje, muita regra de agente mora no system prompt. A própria FAQ da AWS diz o óbvio que costuma ser esquecido: o prompt orienta o modelo, mas não é aplicação determinística. Um agente que recebeu "nunca reembolse acima de US$ 500 sem aprovação" pode obedecer quase sempre e falhar justo na vez que importa, por injeção de prompt, por ambiguidade ou por simples erro.
+
+O Greenlight leva para agentes uma ideia que já funciona em IAM: a regra fica fora de quem executa a ação. O modelo decide o que tentar; a política decide o que passa. E, como a regra vira código versionado, ela pode ser revisada, testada e auditada como qualquer outra mudança.
+
+O segundo ponto é a verificação. Testes cobrem os casos em que alguém pensou. Uma checagem de propriedade procura qualquer sequência que viole a regra, inclusive as que ninguém imaginou. Isso é especialmente útil para regras com ordem ("só depois de", "nunca antes de"), que são as que mais escapam em testes manuais.
+
+Dois cuidados. Primeiro, "verificado" tem limite: a documentação diz que cada resultado lista as premissas em que se apoia, e há resultados como "inconclusivo" ou "vale só para estas grafias". Uma prova vale para a regra que foi escrita, não para a intenção que ficou na cabeça de alguém. Segundo, o produto está em preview, sem preço, e os relatos públicos vêm da AWS. Ainda não há avaliação independente nem cliente citado.
+
+## O que fazer na prática
+
+Mesmo quem não usa AWS pode aplicar a lógica:
+
+- **Liste as regras que hoje só existem no prompt.** Separe as que, se quebradas, causam dano real: dinheiro, dados de cliente, ações irreversíveis. Essas precisam de aplicação fora do modelo.
+- **Aplique na chamada de ferramenta.** Coloque um gateway ou proxy entre o agente e as ferramentas, com política explícita. É o ponto onde a ação acontece, e o único que o modelo não consegue reescrever.
+- **Modele regras de sequência.** Muitas regras de negócio dependem de ordem: verificar identidade antes de trocar senha, aprovar antes de pagar. Garanta que sua política enxerga o histórico da sessão.
+- **Comece em modo de observação.** Rode as políticas em modo de registro sobre tráfego real ou gravado e veja o que seria bloqueado antes de bloquear.
+- **Trate política como código.** Versão, revisão, rollback e dono definido. Quem aprova uma política de agente deve ser alguém que responde pelo processo de negócio, não só o time técnico.
+- **Leia as premissas das provas.** Se for testar o Greenlight, cobre do time não só o "verificado", mas em quais condições ele vale.
+
+## Em resumo
+
+O Greenlight ainda é preview e precisa ser testado fora do palco. Mas a direção é a certa: regras importantes de agentes não deveriam depender de o modelo lembrar delas. Devem estar escritas fora dele, verificadas antes de entrar em produção e aplicadas no ponto em que o agente age. A pergunta para qualquer time é direta: quais das suas regras hoje são só uma frase no prompt?

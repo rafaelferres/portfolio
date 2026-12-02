@@ -1,0 +1,60 @@
+---
+title: "AWS Greenlight: agent rules move out of the prompt and become verifiable policy"
+description: "AWS launched Greenlight in preview. It turns business rules into policies checked by automated reasoning and enforced outside the model, at the tool call. What it changes for agent governance."
+date: "2026-12-02T08:40:00-03:00"
+tags: ["Agents", "Governance", "AWS", "Security", "AI in production"]
+sources:
+  - title: "AWS Docs — What is AWS Greenlight for Agents?"
+    url: "https://docs.aws.amazon.com/greenlight/latest/userguide/what-is-greenlight.html"
+  - title: "AWS — Greenlight FAQs"
+    url: "https://aws.amazon.com/greenlight/faqs/"
+  - title: "AWS News Blog — AWS builds for more ambitious agents"
+    url: "https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/"
+  - title: "The Register — AWS presents a new way to rein in rogue agents"
+    url: "https://www.theregister.com/ai-and-ml/2026/12/01/aws-presents-a-new-way-to-rein-in-rogue-agents/5313531"
+---
+
+At re:Invent, on December 1, AWS put Greenlight for Agents into preview. The idea is easy to state and hard to pull off: take business rules such as "refunds over US$500 need manager approval", turn them into formal policies, prove they do what was intended, and enforce them outside the model, at the moment the agent calls a tool.
+
+## What happened
+
+According to the documentation, Greenlight starts from written procedures or plain-language descriptions, and it also learns from calls the agent has already made. When two documents contradict each other, it shows the passages side by side and asks a person to decide.
+
+Policies are written in Dogwood, an open source language that extends Cedar, AWS's authorization language. The difference that matters: a rule can depend on what happened earlier in the same session. For example, deny a password reset if the user's identity has not been verified yet.
+
+Before anything is switched on, Greenlight can run five kinds of checks:
+
+- **Validation:** confirms the policy refers to tools and fields that actually exist.
+- **Simulation:** replays recorded calls and shows which ones would have been denied.
+- **Analysis:** finds redundant policies and tools that no call can reach.
+- **Properties:** a solver searches every possible sequence of calls for one that breaks the rule.
+- **Test cases:** one allowed session and one violating session, for rules that depend on history.
+
+Enforcement does not happen in Greenlight. It lives in the policy engine of AgentCore Gateway or in Strands Box, an open source sandbox. That is why, according to AWS, the agent keeps working even if the Greenlight service is down. The gateway has two modes: only log what would be denied, or actually deny it. Nothing changes until someone approves the policy set, and every approved version can be restored.
+
+Greenlight installs as an extension in Kiro, Claude Code or Codex. AWS has not published pricing or the list of supported regions.
+
+## Why it matters
+
+Today, many agent rules live in the system prompt. AWS's own FAQ states the obvious point that often gets forgotten: the prompt guides the model, but it is not deterministic enforcement. An agent told "never refund over US$500 without approval" may comply almost every time and fail exactly when it matters, because of prompt injection, ambiguity or a plain mistake.
+
+Greenlight brings to agents an idea that already works in IAM: the rule sits outside whoever performs the action. The model decides what to try; the policy decides what goes through. And because the rule becomes versioned code, it can be reviewed, tested and audited like any other change.
+
+The second point is verification. Tests cover the cases someone thought of. A property check looks for any sequence that violates the rule, including the ones nobody imagined. That is especially useful for ordering rules ("only after", "never before"), which are the ones that most often slip through manual testing.
+
+Two caveats. First, "verified" has limits: the documentation says each result lists the assumptions it relies on, and there are results such as "inconclusive" or "holds only for these spellings". A proof covers the rule as written, not the intent someone had in mind. Second, the product is in preview, with no pricing, and the public accounts come from AWS. There is no independent evaluation or named customer yet.
+
+## What to do in practice
+
+Even teams that don't use AWS can apply the logic:
+
+- **List the rules that today exist only in the prompt.** Separate the ones that cause real harm if broken: money, customer data, irreversible actions. Those need enforcement outside the model.
+- **Enforce at the tool call.** Put a gateway or proxy between the agent and its tools, with an explicit policy. That is where the action happens, and the one point the model cannot rewrite.
+- **Model sequence rules.** Many business rules depend on order: verify identity before resetting a password, approve before paying. Make sure your policy can see the session history.
+- **Start in observation mode.** Run policies in log-only mode over real or recorded traffic and see what would be blocked before you block it.
+- **Treat policy as code.** Versioning, review, rollback and a clear owner. Whoever approves an agent policy should be someone accountable for the business process, not only the technical team.
+- **Read the assumptions behind the proofs.** If you try Greenlight, ask the team not just for "verified" but for the conditions under which it holds.
+
+## In short
+
+Greenlight is still a preview and needs to be tested away from the stage. But the direction is right: important agent rules shouldn't depend on the model remembering them. They should be written outside it, verified before reaching production, and enforced at the point where the agent acts. The question for any team is simple: which of your rules are, today, just a sentence in the prompt?
