@@ -1,0 +1,53 @@
+---
+title: "DR Tulu 2: a 4B research agent trained in simulation, not on the live web"
+description: "Ai2 released DR Tulu 2, a 4-billion-parameter research agent trained on simulated search. Search during training cost $17.52, versus $4,548 on the live web. What it means for agents over internal documents."
+date: "2026-12-02T18:40:00-03:00"
+tags: ["Agents", "Open models", "Research", "Training", "AI in production"]
+sources:
+  - title: "Ai2 — Introducing DR Tulu 2: An open deep research agent trained in diverse simulated environments"
+    url: "https://allenai.org/blog/dr-tulu2"
+  - title: "FOSSWire — Ai2 releases DR Tulu 2, a 4B open deep research agent trained in simulated search environments"
+    url: "https://fosswire.org/news/ai2-releases-dr-tulu-2-a-4b-open-deep-research-agent-trained"
+  - title: "i10X — DR Tulu 2: Ai2's Open Deep Research Agent"
+    url: "https://i10x.ai/news/ai2-dr-tulu-2-open-4b-deep-research-agent-benchmarks-training-cost"
+---
+
+On December 1, Ai2 (the Allen Institute for AI) released DR Tulu 2, a deep research agent with only 4 billion parameters. The model searches, reads documents and writes answers with sources. Ai2 published the weights, the training code, the data and the framework used to train it.
+
+The size stands out, but the more useful part for anyone running AI in production is something else: the agent was trained in a simulated search environment built from a document collection, not on the live web. According to Ai2, that cut the search cost of one experiment from $4,548 to $17.52, with no loss in quality once the agent moved to the real web.
+
+## What happened
+
+The figures below come from Ai2 itself and are confirmed in coverage by FOSSWire and i10X. There is no independent verification yet.
+
+- **Model:** DR-Tulu2-4B, trained from Qwen3.5-4B with reinforcement learning only, without distillation from a larger model.
+- **Reach:** a 128,000-token context window and up to 150 tool calls per attempt.
+- **Results:** the best open research agent on 9 of 10 benchmarks. Across all ten, it averaged 49.3 points, versus 50.2 for Qwen3.5-397B, a model roughly a hundred times larger. It was 9.7 points ahead of Tongyi DeepResearch with a page summarizer, on average.
+- **Cost and time:** in simulation, the average wait for search dropped from 186 seconds to 0.8 seconds per rollout.
+
+The framework is called DR-Anything. It takes a document collection and a few "seeds" (names, facts or documents of interest). From there, an agent writes questions with either a reference answer or a grading rubric. The system also simulates the searches the agent would run and adds the pages those searches would return to the collection. Search uses BM25, a deliberately simple retriever. Ai2's bet is that a weaker search engine forces the agent to research better.
+
+The finding that holds the thesis together: agents trained in simulation scored 38.2 points on the live web, versus 35.4 for agents trained directly on the web, across three benchmarks. Ai2 also says about 100 questions were enough to improve performance on a new task.
+
+## Why it matters
+
+**The cost of training agents is in the environment, not just the GPUs.** Training an agent with real search generates millions of paid queries and network wait time. Anyone who has considered tuning an agent for their own domain hits this early. A simulated, reproducible environment changes the math and also makes experiments easier to repeat.
+
+**The enterprise use case is obvious.** Most of a company's hard questions are not on the open web. They live in contracts, financial reports, technical documentation and internal policies. DR-Anything was designed to start from a document collection. Ai2 built general web, finance and science environments, but the recipe is the same for an internal archive.
+
+**A small model changes where the agent runs.** A 4B model fits on a modest GPU. For sensitive data, running a research agent inside your own infrastructure stops being an expensive project.
+
+**But there are caveats.** Transfer from simulation to the real world was measured on only three benchmarks. Several comparisons rely on Ai2's own evaluations of third-party systems. And frontier closed models are still well ahead in the published tables. A 4B agent is a cost and control option, not an automatic replacement for the best model available.
+
+## What to do in practice
+
+1. **Start with evaluation, not training.** The most reusable piece of DR-Anything is generating rubric-graded questions from documents. Use the same idea to build an evaluation set over your own archive before deciding on any model tuning.
+2. **Separate the environment from the agent.** Keep a frozen index of your documents for testing. That way, a change in prompt, model or tool can be compared under the same conditions, with no API cost and without the variance of live search.
+3. **Measure tool costs, not just tokens.** In research agents, searches and page reads weigh on budget and latency. Include them in your cost per task.
+4. **Try a small model on the most repetitive case.** Pick a well-scoped internal research task and compare a small agent running on your infrastructure with the model you use today. Decide based on your own evaluation numbers, not the vendor's.
+5. **Validate transfer in your domain.** If you train in simulation, set aside real questions with real searches to confirm the gain holds outside the simulated environment.
+6. **Review license and safety before use.** Check the terms for the model, code and data, and test how the agent handles improper requests before exposing it to users.
+
+## In short
+
+DR Tulu 2 shows that a small research agent, trained cheaply on simulated search, gets close to much larger models in the vendor's own tests. For anyone leading AI in production, the bigger lesson is the method: turning a document collection into a training and evaluation environment. That applies even if you never train a model. Having rubric-graded questions and a frozen index of your own archive already improves how you choose and test agents.

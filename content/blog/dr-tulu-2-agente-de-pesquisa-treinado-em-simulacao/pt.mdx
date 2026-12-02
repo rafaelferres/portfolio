@@ -1,0 +1,53 @@
+---
+title: "DR Tulu 2: um agente de pesquisa de 4B treinado em simulação, não na web real"
+description: "A Ai2 abriu o DR Tulu 2, agente de pesquisa com 4 bilhões de parâmetros treinado em buscas simuladas. A busca no treino custou US$ 17,52, contra US$ 4.548 na web real. O que isso muda para agentes sobre documentos internos."
+date: "2026-12-02T18:40:00-03:00"
+tags: ["Agentes", "Modelos abertos", "Pesquisa", "Treinamento", "IA em produção"]
+sources:
+  - title: "Ai2 — Introducing DR Tulu 2: An open deep research agent trained in diverse simulated environments"
+    url: "https://allenai.org/blog/dr-tulu2"
+  - title: "FOSSWire — Ai2 releases DR Tulu 2, a 4B open deep research agent trained in simulated search environments"
+    url: "https://fosswire.org/news/ai2-releases-dr-tulu-2-a-4b-open-deep-research-agent-trained"
+  - title: "i10X — DR Tulu 2: Ai2's Open Deep Research Agent"
+    url: "https://i10x.ai/news/ai2-dr-tulu-2-open-4b-deep-research-agent-benchmarks-training-cost"
+---
+
+Em 1º de dezembro, a Ai2 (Allen Institute for AI) lançou o DR Tulu 2, um agente de "deep research" com apenas 4 bilhões de parâmetros. O modelo busca, lê documentos e monta respostas com fontes. A Ai2 publicou os pesos, o código de treino, os dados e o framework usado para treiná-lo.
+
+O tamanho chama atenção, mas a parte mais útil para quem lidera IA em produção é outra: o agente foi treinado em um ambiente de busca simulado, montado a partir de uma coleção de documentos, e não na web real. Segundo a Ai2, isso derrubou o custo de busca de um experimento de US$ 4.548 para US$ 17,52, sem perder qualidade quando o agente foi para a web de verdade.
+
+## O que aconteceu
+
+Os números abaixo são da própria Ai2, confirmados na cobertura da FOSSWire e da i10X. Ainda não há verificação independente.
+
+- **Modelo:** DR-Tulu2-4B, treinado a partir do Qwen3.5-4B só com aprendizado por reforço, sem destilação de um modelo maior.
+- **Fôlego:** contexto de 128 mil tokens e até 150 chamadas de ferramenta por tentativa.
+- **Resultados:** melhor agente de pesquisa aberto em 9 de 10 benchmarks. Na média dos dez, fez 49,3 pontos, contra 50,2 do Qwen3.5-397B, um modelo cerca de cem vezes maior. Ficou 9,7 pontos à frente do Tongyi DeepResearch com sumarizador de páginas, em média.
+- **Custo e tempo:** em simulação, a espera por busca caiu de 186 segundos para 0,8 segundo por rollout, em média.
+
+O framework se chama DR-Anything. Ele recebe uma coleção de documentos e algumas "sementes" (nomes, fatos ou documentos de interesse). A partir disso, um agente gera perguntas com resposta de referência ou com uma rubrica de avaliação. O sistema também simula as buscas que o agente faria e acrescenta à coleção as páginas que essas buscas trariam. A busca usa BM25, um buscador propositalmente simples. A aposta da Ai2 é que um buscador mais fraco obriga o agente a pesquisar melhor.
+
+O ponto que sustenta a tese: agentes treinados em simulação fizeram 38,2 pontos na web real, contra 35,4 dos treinados direto na web, em três benchmarks. A Ai2 também diz que cerca de 100 perguntas já bastaram para melhorar o desempenho em uma tarefa nova.
+
+## Por que importa
+
+**O custo de treinar agentes está no ambiente, não só na GPU.** Um treino de agente com busca real gera milhões de consultas pagas e espera de rede. Quem já pensou em ajustar um agente para o próprio domínio esbarra nisso cedo. Um ambiente simulado e reproduzível muda a conta e também facilita repetir experimentos.
+
+**O caso de uso corporativo é óbvio.** A maior parte das perguntas difíceis de uma empresa não está na web aberta. Está em contratos, relatórios financeiros, documentação técnica e políticas internas. O DR-Anything foi desenhado justamente para partir de uma coleção de documentos. A Ai2 treinou ambientes de web geral, finanças e ciência, mas a receita é a mesma para um acervo interno.
+
+**Modelo pequeno muda onde o agente roda.** Um modelo de 4B cabe em uma GPU modesta. Para dados sensíveis, rodar o agente de pesquisa dentro da própria infraestrutura deixa de ser um projeto caro.
+
+**Mas há ressalvas.** A transferência da simulação para o mundo real foi medida em só três benchmarks. Várias comparações usam avaliações feitas pela própria Ai2 sobre sistemas de terceiros. E os modelos fechados de ponta continuam bem à frente nas tabelas publicadas. Um agente de 4B é uma opção de custo e de controle, não um substituto automático para o melhor modelo disponível.
+
+## O que fazer na prática
+
+1. **Comece pela avaliação, não pelo treino.** O pedaço mais reaproveitável do DR-Anything é gerar perguntas com rubrica a partir de documentos. Use a mesma ideia para montar um conjunto de avaliação sobre o seu acervo antes de decidir qualquer ajuste de modelo.
+2. **Separe o ambiente do agente.** Tenha um índice congelado dos seus documentos para testes. Assim, uma mudança de prompt, modelo ou ferramenta pode ser comparada em condições iguais, sem custo de API e sem a variação da busca ao vivo.
+3. **Meça o custo das ferramentas, não só dos tokens.** Em agentes de pesquisa, buscas e leituras de página pesam no orçamento e na latência. Inclua isso no custo por tarefa.
+4. **Teste um modelo pequeno no caso mais repetitivo.** Escolha uma tarefa de pesquisa interna bem delimitada e compare um agente pequeno, rodando na sua infraestrutura, com o modelo que você usa hoje. Decida pelos números da sua avaliação, não pelos do fabricante.
+5. **Valide a transferência no seu domínio.** Se treinar em simulação, reserve perguntas reais, com buscas reais, para confirmar que o ganho se mantém fora do ambiente simulado.
+6. **Revise a licença e a segurança antes de usar.** Confira os termos do modelo, do código e dos dados, e teste o comportamento do agente com pedidos indevidos antes de expor a usuários.
+
+## Em resumo
+
+O DR Tulu 2 mostra que um agente de pesquisa pequeno, treinado de forma barata em buscas simuladas, chega perto de modelos muito maiores nos testes do próprio fabricante. Para quem lidera IA em produção, a lição maior é o método: transformar uma coleção de documentos em ambiente de treino e de avaliação. Isso vale mesmo para quem nunca vai treinar um modelo. Ter perguntas com rubrica e um índice congelado do próprio acervo já melhora a forma de escolher e testar agentes.
