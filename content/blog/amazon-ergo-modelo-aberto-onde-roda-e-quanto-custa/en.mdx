@@ -1,0 +1,61 @@
+---
+title: "Amazon Ergo: a cheap open model for coding agents, and the question of where it runs"
+description: "Amazon launched Ergo, a 1.1-trillion-parameter open-weights model priced at $1/$3 per million tokens on Bedrock. What matters for the decision: first-attempt accuracy, processing region and license."
+date: "2026-12-02T11:50:00-03:00"
+tags: ["Open models", "Agents", "AWS", "Costs", "AI in production"]
+sources:
+  - title: "AWS — Amazon Ergo open weight foundation model is now available on Amazon Bedrock"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ergo-open-weight-foundation-model-amazon-bedrock/"
+  - title: "AWS Docs — Amazon Ergo-1.0 (Amazon Bedrock model card)"
+    url: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html"
+  - title: "Hugging Face — Amazon-FMR/Ergo"
+    url: "https://huggingface.co/Amazon-FMR/Ergo"
+  - title: "AWS — Meet Amazon Ergo, the Open Weight LLM for Coding and Agents"
+    url: "https://aws.amazon.com/products/ergo/"
+  - title: "VentureBeat — Amazon debuts open weights AI model Ergo running at up to 2,200 tokens per second on its Trainium chips"
+    url: "https://venturebeat.com/technology/amazon-debuts-open-weights-ai-model-ergo-running-at-up-to-2-200-tokens-per-second-on-its-trainium-chips"
+  - title: "NewsBricks — Amazon launches Ergo, first open-weight AI model"
+    url: "https://www.newsbricks.com/technology/amazon-ergo-first-open-weight-ai-model-features"
+---
+
+At re:Invent on December 1, Amazon launched Ergo, its first in-house open-weights model. It targets software engineering and agent workflows. It is already on Amazon Bedrock, and the weights are on Hugging Face for anyone who wants to run it on their own infrastructure.
+
+For people running AI in production, the news is not "yet another model". It is a cloud provider shipping an open, cheap and fast model that plugs into tools teams already use. That changes the conversation about cost and vendor dependence. But the decision has details the headline leaves out.
+
+## What happened
+
+The basic numbers, according to the Bedrock model card and the Hugging Face page:
+
+- **Size:** 1.1 trillion parameters in total, with 55 billion active per token (mixture-of-experts architecture).
+- **Context:** 1 million input tokens and up to 128,000 output tokens.
+- **Modality:** text only. It cannot read images, screenshots or diagrams.
+- **Price on Bedrock (global inference):** $1 per million input tokens, $3 per million output tokens and $0.03 per million for cache reads.
+- **Speed:** over 400 output tokens per second on Bedrock. A "turbo" mode of up to 2,200 tokens per second is in limited preview, with no price announced yet.
+- **Where it runs:** Bedrock, fine-tuning on SageMaker AI, and weights to run with vLLM and SGLang. AWS says it works with Claude Code, Codex, OpenCode and Kiro.
+
+On quality, AWS says Ergo ranks first among U.S. open models on the seven coding benchmarks it published, and first on four of the seven when compared with all open models. These are vendor numbers: three of those tests are internal, and VentureBeat's coverage notes that most results have not yet been independently verified.
+
+The Hugging Face model card itself is candid about the limits: first-attempt accuracy trails the strongest closed models, the model always reasons (it spends output tokens even on simple requests), and it can produce code that looks right and fails. The recommendation is to let the agent test and verify its own changes, and to review before merging.
+
+## Why it matters
+
+**Price per token is not price per task.** Ergo is cheap per token, but it always reasons and misses more often on the first try than frontier models. If the agent needs three rounds where a closed model would need one, the savings disappear. The right metric is cost and time per completed task, measured on your own tasks.
+
+**Open weights give you an exit.** With the weights on Hugging Face, the same model can run on Bedrock today and on your own infrastructure tomorrow. That lowers the risk of the vendor changing prices, retiring the model or changing the rules. But it is not free: the MXFP4 weights take 626 GB, and whoever hosts the model becomes responsible for runtime safeguards.
+
+**Processing region has become an architecture decision.** On Bedrock, Ergo only runs with cross-Region inference; there is no option to process inside a single Region. The "US" profile keeps data in the United States. The global profile can send a request to any Region where the model is enabled, including Europe and Asia. For a company in Brazil, calling from São Paulo does not mean processing in São Paulo. AWS states zero data retention and zero operator access on Bedrock, but that does not answer where the data travels.
+
+**A custom license needs reading.** Ergo uses the Amazon Ergo Open-Weights License, which is free and allows commercial use, fine-tuning and redistribution, subject to an acceptable use policy. It is not a standard license. Before putting it in a product, legal needs to read the terms.
+
+## What to do in practice
+
+- **Run a cost-per-task test.** Take 30 to 50 real tasks from your team (bugs, refactors, tests) and compare Ergo with your current model inside the same agent and harness. Measure success rate, rounds until tests pass, output tokens and time.
+- **Use Ergo where automatic verification exists.** It was designed for loops with tests. Tasks with a test suite, linter and CI make first-attempt accuracy matter less. Tasks without verification still call for the strongest model or human review.
+- **Think routing, not replacement.** Simple, verifiable tasks go to the cheap model; long or ambiguous tasks stay with the frontier one. The real gain usually comes from the split.
+- **Choose the inference profile with your data team.** Decide between "US" and global based on the classification of the data the agent will read, and record the choice. Do not let the default decide for you.
+- **Remember what it does not do.** With no image input, flows that depend on screenshots or mockups need another model.
+- **If you self-host, budget the whole stack.** GPUs, storage, observability and guardrails all count. Compare with the managed price before deciding.
+
+## In short
+
+Ergo puts a large, cheap open model in a cloud provider's catalog, with a path to run it elsewhere. That is good news for anyone trying to cut cost and dependence. But the benchmarks come from the vendor, first-attempt accuracy trails the best closed models, and the processing region calls for a deliberate decision. Treat Ergo as a candidate for one lane of your routing, validate it on your own tasks, and decide with your own numbers.

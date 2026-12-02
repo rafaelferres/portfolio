@@ -1,0 +1,61 @@
+---
+title: "Amazon Ergo: o modelo aberto barato para agentes de código e a pergunta de onde ele roda"
+description: "A Amazon lançou o Ergo, modelo de pesos abertos com 1,1 trilhão de parâmetros, a US$ 1/US$ 3 por milhão de tokens no Bedrock. O que pesa na decisão: acerto na primeira tentativa, região de processamento e licença."
+date: "2026-12-02T11:50:00-03:00"
+tags: ["Modelos abertos", "Agentes", "AWS", "Custos", "IA em produção"]
+sources:
+  - title: "AWS — Amazon Ergo open weight foundation model is now available on Amazon Bedrock"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ergo-open-weight-foundation-model-amazon-bedrock/"
+  - title: "AWS Docs — Amazon Ergo-1.0 (Amazon Bedrock model card)"
+    url: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html"
+  - title: "Hugging Face — Amazon-FMR/Ergo"
+    url: "https://huggingface.co/Amazon-FMR/Ergo"
+  - title: "AWS — Meet Amazon Ergo, the Open Weight LLM for Coding and Agents"
+    url: "https://aws.amazon.com/products/ergo/"
+  - title: "VentureBeat — Amazon debuts open weights AI model Ergo running at up to 2,200 tokens per second on its Trainium chips"
+    url: "https://venturebeat.com/technology/amazon-debuts-open-weights-ai-model-ergo-running-at-up-to-2-200-tokens-per-second-on-its-trainium-chips"
+  - title: "NewsBricks — Amazon launches Ergo, first open-weight AI model"
+    url: "https://www.newsbricks.com/technology/amazon-ergo-first-open-weight-ai-model-features"
+---
+
+No re:Invent, em 1º de dezembro, a Amazon lançou o Ergo, seu primeiro modelo de pesos abertos feito internamente. O foco é engenharia de software e fluxos de agentes. Ele já está no Amazon Bedrock e os pesos estão no Hugging Face, para quem quiser rodar na própria infraestrutura.
+
+Para quem lidera IA em produção, a notícia não é "mais um modelo". É um fornecedor de nuvem entrando com um modelo aberto, barato e rápido, que pode ser plugado em ferramentas que o time já usa. Isso muda a conversa sobre custo e sobre dependência de fornecedor. Mas a decisão tem detalhes que não aparecem na manchete.
+
+## O que aconteceu
+
+Os números básicos, segundo o model card do Bedrock e a página no Hugging Face:
+
+- **Tamanho:** 1,1 trilhão de parâmetros no total, com 55 bilhões ativos por token (arquitetura mixture-of-experts).
+- **Contexto:** 1 milhão de tokens de entrada e até 128 mil de saída.
+- **Modalidade:** só texto. Não lê imagens, prints de tela ou diagramas.
+- **Preço no Bedrock (inferência global):** US$ 1 por milhão de tokens de entrada, US$ 3 por milhão de saída e US$ 0,03 por milhão em leitura de cache.
+- **Velocidade:** mais de 400 tokens de saída por segundo no Bedrock. Um modo "turbo" de até 2.200 tokens por segundo está em preview limitado, ainda sem preço anunciado.
+- **Onde roda:** Bedrock, fine-tuning no SageMaker AI e pesos para rodar com vLLM e SGLang. A AWS diz que ele funciona com Claude Code, Codex, OpenCode e Kiro.
+
+Sobre qualidade, a AWS afirma que o Ergo é o primeiro entre os modelos abertos dos EUA nos sete benchmarks de código que divulgou, e o primeiro em quatro dos sete quando comparado a todos os modelos abertos. São números do fabricante: três desses testes são internos, e a cobertura do VentureBeat lembra que a maior parte dos resultados ainda não tem verificação independente.
+
+O próprio model card no Hugging Face é honesto sobre os limites: o acerto na primeira tentativa fica atrás dos modelos fechados mais fortes, o modelo sempre raciocina (gasta tokens de saída até em pedidos simples) e pode gerar código que parece certo e falha. A recomendação é deixar o agente testar e verificar as próprias mudanças, e revisar antes do merge.
+
+## Por que importa
+
+**Preço por token não é preço por tarefa.** O Ergo é barato por token, mas raciocina sempre e erra mais na primeira tentativa que os modelos de ponta. Se o agente precisa de três voltas onde um modelo fechado precisaria de uma, a economia some. A conta certa é custo e tempo por tarefa concluída, medidos nas suas tarefas.
+
+**Pesos abertos dão uma saída.** Com os pesos no Hugging Face, o mesmo modelo pode rodar no Bedrock hoje e na sua própria infraestrutura amanhã. Isso reduz o risco de o fornecedor mudar preço, aposentar o modelo ou mudar as regras. Mas não é de graça: os pesos em MXFP4 ocupam 626 GB, e quem hospeda passa a responder pelas proteções em tempo de execução.
+
+**Região de processamento virou decisão de arquitetura.** No Bedrock, o Ergo só roda com inferência entre regiões; não há opção de processar dentro de uma única região. O perfil "US" mantém os dados nos EUA. O perfil global pode mandar a requisição para qualquer região onde o modelo esteja habilitado, inclusive Europa e Ásia. Para uma empresa no Brasil, chamar a partir de São Paulo não significa processar em São Paulo. A AWS informa retenção zero de dados e zero acesso de operadores no Bedrock, mas isso não responde onde o dado trafega.
+
+**Licença própria pede leitura.** O Ergo usa a Amazon Ergo Open-Weights License, gratuita, que permite uso comercial, fine-tuning e redistribuição, sujeita a uma política de uso aceitável. Não é uma licença padrão. Antes de colocar em produto, o jurídico precisa ler as condições.
+
+## O que fazer na prática
+
+- **Rode um teste de custo por tarefa.** Pegue 30 a 50 tarefas reais do seu time (bugs, refatorações, testes) e compare Ergo e o modelo atual dentro do mesmo agente, com o mesmo harness. Meça taxa de sucesso, voltas até passar nos testes, tokens de saída e tempo.
+- **Use o Ergo onde existe verificação automática.** Ele foi pensado para loops com testes. Tarefas com suíte de testes, linter e CI fazem a nota de primeira tentativa importar menos. Tarefas sem verificação continuam pedindo o modelo mais forte ou revisão humana.
+- **Considere roteamento, não substituição.** Tarefas simples e verificáveis vão para o modelo barato; tarefas longas ou ambíguas ficam com o de ponta. O ganho real costuma estar na divisão.
+- **Defina o perfil de inferência com o time de dados.** Decida entre "US" e global com base na classificação dos dados que o agente vai ler, e registre a escolha. Não deixe o padrão decidir por você.
+- **Não esqueça o que ele não faz.** Sem leitura de imagem, fluxos que dependem de prints de tela ou mockups precisam de outro modelo.
+- **Se for hospedar, orce a infraestrutura inteira.** GPU, armazenamento, observabilidade e guardrails entram na conta. Compare com o preço gerenciado antes de decidir.
+
+## Em resumo
+
+O Ergo coloca um modelo aberto, grande e barato no catálogo de um fornecedor de nuvem, com caminho para rodar fora dele. É uma boa notícia para quem quer reduzir custo e dependência. Mas os benchmarks são do fabricante, o acerto na primeira tentativa fica atrás dos melhores modelos fechados e a região de processamento exige uma decisão consciente. Trate o Ergo como candidato a uma faixa do seu roteamento, valide nas suas tarefas e decida com números seus.
