@@ -1,0 +1,58 @@
+---
+title: "Claude inside your data center: what AWS AI Factories changes and what we still don't know"
+description: "AWS and Anthropic brought Claude inference into the customer's data center via AI Factories, and launched Claude Managed Agents on Bedrock in preview. What it solves and what to ask before signing."
+date: "2026-12-03T11:40:00-03:00"
+tags: ["Data sovereignty", "Amazon Bedrock", "Anthropic", "AI infrastructure", "Agents"]
+sources:
+  - title: "About Amazon — AWS and Anthropic bring Claude on-premises via AI Factories"
+    url: "https://www.aboutamazon.com/news/aws/aws-anthropic-claude-on-premises-managed-agents"
+  - title: "AWS What's New — AWS AI Factories now bring Anthropic and OpenAI models to customers' own data centers"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/12/ai-factories-frontiermodels-on-premises/"
+  - title: "The Register — AWS will let you run Claude on-prem so you don't have to trust Anthropic with your data"
+    url: "https://www.theregister.com/ai-and-ml/2026/12/02/aws-will-let-you-run-claude-on-prem-so-you-dont-have-to-trust-anthropic-with-your-data/5314063"
+  - title: "Techzine Global — AWS takes Claude on-premises for the first time"
+    url: "https://techzine.eu/news/infrastructure/146246/aws-takes-claude-on-premises-for-the-first-time"
+  - title: "Claude Help Center — Data retention practices for Mythos-class models"
+    url: "https://support.claude.com/articles/15425996-data-retention-practices-for-mythos-class-models"
+---
+
+At re:Invent on December 2, AWS and Anthropic announced that Claude models can now run **inside the customer's own data center**, through AWS AI Factories and with the same Amazon Bedrock APIs. According to Amazon, this is the first time Claude inference runs inside customers' data centers. In the same announcement, AWS also put **Claude Managed Agents for Amazon Bedrock** into preview. And AWS's official What's New page says OpenAI models are coming to AI Factories as well.
+
+For anyone leading AI in regulated companies, this changes a conversation that used to stall at "the data can't leave the building." But the announcement leaves important questions unanswered.
+
+## What happened
+
+AI Factories was introduced at re:Invent 2025. It is AI infrastructure that AWS installs and operates inside the customer's data center. The customer provides the physical space and power. AWS provides accelerators (Trainium and NVIDIA GPUs), networking, storage and services, run to the same standards as an AWS Region and backed by SLAs.
+
+What's new this week, according to Amazon:
+
+- **Models:** Claude Opus, Sonnet, Haiku and Fable, accessed through Bedrock inside the AI Factory. Claude Code, Claude Cowork and the Claude chat experience can be configured to use these models with local inference.
+- **Data:** prompts and responses are processed inside the customer's perimeter. AWS says Nitro v7 provides "Zero Operator Access" on the accelerators, meaning neither AWS operators nor model providers can access the content. The content is also not used to train models.
+- **Dedicated capacity:** each AI Factory is dedicated to the customer or to a community the customer chooses, such as agencies in a national sovereign AI program.
+- **Managed Agents:** Anthropic's agent harness becomes a managed service on Bedrock, with memory across sessions and access control through IAM. Bedrock runs the agent and stores memory and history, while tools and code run in the customer's AWS account. It is in preview.
+
+Two of the customers mentioned are Brazilian. Forlex, a legal tech company, points to law firms' confidentiality obligations and data protection rules. Petrobras says it is assessing technical and economic feasibility for HPC workloads. Both, along with Turkish bank Akbank, are presented as companies evaluating or planning to adopt the offering, not as production deployments.
+
+## Why it matters
+
+**The argument shifts from contract to architecture.** The Register puts it well: a zero data retention agreement is a promise, while local inference is a technical barrier. For a legal team or a regulator, "the data never left the building" is easier to defend than "the vendor committed not to keep it."
+
+**This resonates in Brazil.** Banks, healthcare, energy, the public sector and law firms deal with LGPD (Brazil's data protection law), professional secrecy and sector rules. Many generative AI projects in these sectors stop at the risk assessment, not at the technology. Having a frontier model running locally with the same API as the cloud removes one of the most common objections.
+
+**But on-premises is neither free nor simple.** So far, the announcements include no pricing, minimum deployment size, timelines or list of supported countries. AWS itself says model availability varies by geography. Local capacity is also finite: the usage spike the cloud absorbs without you noticing becomes your own planning problem.
+
+**There is an open safety question.** In the cloud, according to Anthropic, Claude Fable and Mythos-class models retain prompts and responses for 30 days to detect misuse that only shows up across many requests. The announcements don't explain how that monitoring works when prompts and responses never leave the customer's data center. Ask before you sign, because it defines which responsibilities land on your team.
+
+## What to do in practice
+
+- **List the use cases blocked by data residency.** If the list is short, the cloud model with controls such as zero retention or your own keys may be enough and cheaper. AI Factories makes sense when the list is long and high value.
+- **Ask for the numbers before the enthusiasm:** total cost (including space and power, which are yours), contracted capacity, deployment time, SLA, and which models and versions will be available in your country.
+- **Ask about model updates.** When a new Claude version ships, how long until it reaches your AI Factory? Watch for a lag between cloud and on-premises.
+- **Clarify safety monitoring.** Who detects misuse, who gets notified and what your team has to operate. Document it in your governance model.
+- **Keep the application portable.** Since the API is Bedrock's, design the application to switch between a cloud Region and the AI Factory through configuration. That helps with testing, contingency and negotiation.
+- **Treat Managed Agents as a preview.** Test it on internal use cases, review IAM permissions as rigorously as any service account, and don't put critical processes on it until general availability.
+- **Bring in legal, security and facilities early.** On-premises also means power, cooling and floor space, not just a software line item.
+
+## In short
+
+Bringing Claude into the data center removes a real blocker for regulated companies, including in Brazil, and swapping a "contractual promise" for a "technical barrier" is the strongest point of the announcement. But pricing, timelines, geographic coverage and clarity on safety monitoring are still missing. For AI leaders, the right move now is to map the use cases blocked by data sovereignty and ask the vendor the hard questions before clearing space in the data center.
