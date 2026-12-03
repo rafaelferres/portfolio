@@ -1,0 +1,69 @@
+---
+title: "Bedrock Gateway: el tope de gasto por usuario y el enrutamiento de modelos salen del código de la aplicación"
+description: "AWS abrió en preview Bedrock Gateway, con límites de gasto en dólares por usuario, grupo o rol, y smart routing, que elige el modelo en cada solicitud. Qué cambia en el control de costos de IA."
+date: "2026-12-03T08:50:00-03:00"
+tags: ["Costo de IA", "Gobernanza", "AWS", "Enrutamiento de modelos", "IA en producción"]
+sources:
+  - title: "AWS What's New — Amazon Bedrock Gateway and smart routing are now available in gated preview"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-gateway-smart-routing-gated-preview/"
+  - title: "AWS — Amazon Bedrock Gateway (preview)"
+    url: "https://aws.amazon.com/bedrock/gateway/"
+  - title: "AWS — Amazon Bedrock smart routing (preview)"
+    url: "https://aws.amazon.com/bedrock/smart-routing/"
+  - title: "AWS News Blog — AWS builds for more ambitious agents"
+    url: "https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/"
+  - title: "ITPro — AWS eyes AI cost savings with new cost controls and smart model routing in Amazon Bedrock"
+    url: "https://www.itpro.com/artificial-intelligence/generative-ai/aws-eyes-ai-cost-savings-with-new-cost-controls-and-smart-model-routing-in-amazon-bedrock"
+  - title: "DevelopersIO (Classmethod) — Amazon Bedrock Gateway and Smart Routing now available in limited preview"
+    url: "https://dev.classmethod.jp/en/articles/amazon-bedrock-gateway-smart-routing-gated-preview/"
+---
+
+En re:Invent, el 1 de diciembre, AWS puso en preview cerrada dos funciones que atacan el mismo problema: una factura de inferencia que crece más rápido que el control sobre ella. Bedrock Gateway pone límites de gasto en dólares por usuario, grupo o rol. Smart routing elige, en cada solicitud, qué modelo de una misma familia debe responder.
+
+Ninguna de las dos ideas es nueva. Lo nuevo es que se convierten en una capa gestionada, fuera del código de cada aplicación.
+
+## Qué pasó
+
+**Bedrock Gateway** es un punto único entre las aplicaciones (o las herramientas de código) y los modelos. Según la página del producto y el anuncio de AWS:
+
+- Se conecta a IAM o a un proveedor de identidad, como Okta o Microsoft Entra ID, y vincula cada llamada con la aplicación que la hizo. Si la aplicación transmite el inicio de sesión del usuario, la llamada también queda atribuida a esa persona.
+- El administrador define qué usuarios, grupos o aplicaciones pueden usar qué modelos. Cada uno solo ve los modelos habilitados.
+- Hay límites en dólares por día, semana o mes, por usuario, grupo o rol de IAM. Cuando se agota el límite, la solicitud se bloquea antes de llegar al modelo, y cada respuesta informa el saldo restante.
+- Cada llamada se registra en tu propio bucket de S3 con quién llamó, qué modelo y cuánto costó. Se integra con CloudWatch, OpenTelemetry y CloudTrail.
+- Admite modelos de Bedrock y de proveedores externos compatibles, con credenciales propias. Las aplicaciones siguen usando los SDK de Anthropic y de OpenAI y solo cambian el endpoint.
+- Alias como "latest" permiten cambiar el modelo de un equipo modificando la política, sin tocar la aplicación. Un gateway puede compartirse entre varias cuentas de AWS.
+
+**Smart routing** funciona dentro de una familia de modelos compatible, de Anthropic o de OpenAI, según el blog de AWS. El equipo reemplaza el ID del modelo por el ID de un enrutador, y el enrutador decide en cada solicitud, considerando complejidad, estado de la caché y metas de costo y calidad. Hay un modo sombra: el enrutador corre sobre el tráfico real de producción y muestra qué modelo elegiría, por qué y cuánto ahorraría, sin alterar ninguna respuesta.
+
+AWS dice que los primeros resultados muestran calidad comparable con un costo de inferencia entre 40% y 50% menor que usar siempre el modelo más capaz de la familia. En la página del producto, monday.com reporta un costo promedio 57% menor en su benchmark interno. Ambas cifras vienen del fabricante y de su cliente, sin metodología publicada ni verificación independiente.
+
+Las dos funciones están en preview cerrada, con inscripción por formulario. AWS no divulgó precio ni regiones.
+
+## Por qué importa
+
+Quien ya llevó IA a mucha gente conoce el patrón: el piloto cuesta poco, la adopción crece y la factura llega sin decir quién gastó qué. La respuesta habitual es construir un proxy interno para autenticar, contar tokens y cortar excesos. Funciona, pero se vuelve un sistema crítico más que mantener.
+
+El Gateway cambia tres cosas en esa cuenta.
+
+**El límite se vuelve política, no alerta.** Una alerta de presupuesto avisa después. Un bloqueo antes de la llamada impide que un agente en bucle consuma el mes entero en una madrugada. Para los agentes, que hacen varias llamadas por tarea, esto pesa más que para un chat.
+
+**El costo tiene dueño.** Con identidad en cada llamada, se pueden responder preguntas que hoy terminan en una planilla: qué equipo, qué aplicación, qué agente. El blog de AWS menciona además el costo estimado por agente y por sesión para agentes en AgentCore.
+
+**Cambiar de modelo se vuelve una decisión de gobernanza.** Con alias y política central, migrar a un modelo nuevo ya no exige un despliegue en cada servicio. Eso es bueno y riesgoso: alguien puede cambiar el modelo de diez aplicaciones a la vez. Ese cambio necesita dueño y pruebas.
+
+El enrutamiento tiene un pero. Ahorrar entre 40% y 50% frente a "siempre el modelo más caro" es una comparación favorable: quien ya usa modelos más chicos donde puede ahorrará menos. Y el enrutador es una caja negra que decide la calidad por ti. El modo sombra existe justamente porque AWS lo sabe.
+
+## Qué hacer en la práctica
+
+Incluso fuera de AWS, la lógica vale:
+
+- **Pon un gateway entre las aplicaciones y los modelos.** Gestionado o propio, lo importante es tener un único lugar para identidad, límites y registros. Una llamada directa de la aplicación al proveedor es costo sin dueño.
+- **Transmite la identidad del usuario final.** Sin eso, el límite por persona no funciona en aplicaciones compartidas. Defínelo ya como requisito de arquitectura.
+- **Separa el límite del agente del límite de la persona.** Los agentes necesitan un tope por ejecución o sesión, además del tope del equipo. Y decide antes qué pasa cuando se alcanza el límite: error claro, cola o escalamiento.
+- **Prueba el enrutamiento en modo sombra con tu propia evaluación.** Compara las respuestas del modelo barato con las del caro en tareas reales, con tu criterio de calidad. No lo adoptes por el promedio del fabricante.
+- **Mide el costo por tarea completada.** Un modelo barato que se equivoca y obliga a reintentar puede salir más caro. La métrica correcta es el costo por resultado aceptado.
+- **Trata el cambio de alias como un cambio de producción.** Versionado, aprobación y rollback, como cualquier despliegue.
+
+## En resumen
+
+Bedrock Gateway y smart routing siguen en preview cerrada, sin precio y con cifras solo del fabricante. Pero apuntan al diseño correcto: límites de gasto, identidad y elección de modelo como política central, aplicada antes de la llamada, y no como lógica repartida en cada aplicación. La pregunta para cualquier equipo es simple: hoy, si un agente entra en bucle a las tres de la mañana, ¿qué le impide gastar el presupuesto del mes?

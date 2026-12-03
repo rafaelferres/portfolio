@@ -1,0 +1,69 @@
+---
+title: "Bedrock Gateway: per-user spending caps and model routing move out of application code"
+description: "AWS opened a preview of Bedrock Gateway, with dollar spending limits per user, group or role, and smart routing, which picks the model per request. What it changes for AI cost control."
+date: "2026-12-03T08:50:00-03:00"
+tags: ["AI cost", "Governance", "AWS", "Model routing", "AI in production"]
+sources:
+  - title: "AWS What's New — Amazon Bedrock Gateway and smart routing are now available in gated preview"
+    url: "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-gateway-smart-routing-gated-preview/"
+  - title: "AWS — Amazon Bedrock Gateway (preview)"
+    url: "https://aws.amazon.com/bedrock/gateway/"
+  - title: "AWS — Amazon Bedrock smart routing (preview)"
+    url: "https://aws.amazon.com/bedrock/smart-routing/"
+  - title: "AWS News Blog — AWS builds for more ambitious agents"
+    url: "https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/"
+  - title: "ITPro — AWS eyes AI cost savings with new cost controls and smart model routing in Amazon Bedrock"
+    url: "https://www.itpro.com/artificial-intelligence/generative-ai/aws-eyes-ai-cost-savings-with-new-cost-controls-and-smart-model-routing-in-amazon-bedrock"
+  - title: "DevelopersIO (Classmethod) — Amazon Bedrock Gateway and Smart Routing now available in limited preview"
+    url: "https://dev.classmethod.jp/en/articles/amazon-bedrock-gateway-smart-routing-gated-preview/"
+---
+
+At re:Invent, on December 1, AWS put two features into gated preview that tackle the same problem: an inference bill that grows faster than anyone's control over it. Bedrock Gateway sets dollar spending limits per user, group or role. Smart routing picks, for each request, which model within a family should answer.
+
+Neither idea is new. What is new is that both become a managed layer, outside each application's code.
+
+## What happened
+
+**Bedrock Gateway** is a single point between applications (or coding tools) and the models. According to the product page and the AWS announcement:
+
+- It connects to IAM or to an identity provider such as Okta or Microsoft Entra ID, and ties each call to the application that made it. If the application passes along the user's sign-in, the call is also attributed to that person.
+- Administrators define which users, groups or applications can use which models. Each caller only sees the models it is allowed to use.
+- There are dollar limits per day, week or month, per user, group or IAM role. Once a limit is used up, the request is blocked before it reaches the model, and every response reports the remaining budget.
+- Each call is logged to your own S3 bucket with the caller, the model and the cost. It integrates with CloudWatch, OpenTelemetry and CloudTrail.
+- It supports Bedrock models and supported external providers, using your own credentials. Applications keep using the Anthropic and OpenAI SDKs and only change the endpoint.
+- Aliases such as "latest" let you move a team to a new model by changing the policy, without touching the application. One gateway can be shared across several AWS accounts.
+
+**Smart routing** works within a supported Anthropic or OpenAI model family, according to the AWS blog. The team swaps the model ID for a router ID, and the router decides per request, weighing complexity, cache state and cost and quality goals. There is a shadow mode: the router runs on real production traffic and shows which model it would pick, why, and how much it would save, without changing any response.
+
+AWS says early results show comparable quality at 40% to 50% lower inference cost than always using the most capable model in the family. On the product page, monday.com reports an average 57% lower cost on its internal benchmark. Both numbers come from the vendor and its customer, with no published methodology and no independent verification.
+
+Both features are in gated preview, with sign-up through a form. AWS has not disclosed pricing or regions.
+
+## Why it matters
+
+Anyone who has rolled AI out to many people knows the pattern: the pilot is cheap, adoption grows, and the bill arrives without saying who spent what. The usual answer is to build an internal proxy to authenticate, count tokens and cut overruns. It works, but it becomes one more critical system to maintain.
+
+The Gateway changes three things in that equation.
+
+**The limit becomes policy, not an alert.** A budget alert tells you afterwards. A block before the call stops an agent stuck in a loop from burning the whole month overnight. For agents, which make several calls per task, this matters more than for chat.
+
+**Cost gets an owner.** With identity on every call, you can answer questions that today turn into spreadsheets: which team, which application, which agent. The AWS blog also mentions estimated cost per agent and per session for agents on AgentCore.
+
+**Switching models becomes a governance decision.** With aliases and a central policy, moving to a new model no longer requires a deploy in every service. That is both good and risky: someone can change the model behind ten applications at once. That change needs an owner and testing.
+
+Routing comes with a caveat. Saving 40% to 50% against "always the most expensive model" is a flattering comparison: teams that already use smaller models where possible will save less. And the router is a black box making quality decisions for you. Shadow mode exists precisely because AWS knows this.
+
+## What to do in practice
+
+Even outside AWS, the logic holds:
+
+- **Put a gateway between applications and models.** Managed or in-house, the point is to have one place for identity, limits and logs. Direct calls from an application to a provider are cost without an owner.
+- **Pass through the end user's identity.** Without it, per-person limits do not work in shared applications. Make it an architecture requirement now.
+- **Separate agent limits from people limits.** Agents need a cap per run or session, on top of the team cap. And decide in advance what happens when the limit is hit: a clear error, a queue or an escalation.
+- **Test routing in shadow mode with your own evaluation.** Compare the cheaper model's answers with the expensive one's on real tasks, using your quality criteria. Do not adopt it based on the vendor's average.
+- **Measure cost per completed task.** A cheap model that gets it wrong and forces a retry can end up costing more. The right metric is cost per accepted result.
+- **Treat an alias change as a production change.** Versioning, approval and rollback, like any deploy.
+
+## In short
+
+Bedrock Gateway and smart routing are still in gated preview, without pricing and with vendor-only numbers. But they point to the right design: spending limits, identity and model choice as central policy, enforced before the call, rather than logic scattered across every application. The question for any team is simple: today, if an agent goes into a loop at 3 a.m., what stops it from spending the month's budget?
