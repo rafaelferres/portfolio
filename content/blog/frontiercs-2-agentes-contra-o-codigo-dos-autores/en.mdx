@@ -1,0 +1,62 @@
+---
+title: "FrontierCS 2: AI agents try to beat the authors' own code from 48 papers"
+description: "Berkeley deleted the core contribution of 48 papers and asked agents to rewrite it better. The best one passed 28. The test design shows how to evaluate agents in-house."
+date: "2026-12-03T18:37:00-03:00"
+tags: ["Agents", "Evaluation", "Coding agents", "Research", "AI in production"]
+sources:
+  - title: "BAIR Blog — Delete the Paper, Beat the Authors: Introducing FrontierCS 2"
+    url: "https://bair.berkeley.edu/blog/2026/12/02/fcs2/"
+  - title: "arXiv — FrontierCS 2: A Benchmark for Computer Science R&D"
+    url: "https://arxiv.org/pdf/2610.29932"
+  - title: "VibeLeaderboard — Top AI agent beats paper authors' code on 28 of 48 research tasks"
+    url: "https://www.vibeleaderboard.ai/articles/frontiercs-2-agents-beat-paper-authors-28-of-48-tasks"
+  - title: "Emergent — FrontierCS 2: Claude Opus 5.5 Tops 28 of 48 Tasks"
+    url: "https://emergent.sh/news/frontiercs-2-claude-opus-5-5-tops-28-48-tasks"
+---
+
+On December 2, Berkeley researchers published FrontierCS 2, a benchmark built around a blunt question: can an AI agent take the code of a published paper, redo its core part and beat the authors themselves? The best agent did it on 28 of 48 tasks. More interesting than the score is how the test was built. It is a template for any team that has to decide whether to trust an agent with real systems.
+
+## What happened
+
+The FrontierCS team, with researchers from Berkeley, Princeton, Stanford and other universities, assembled 48 tasks across 13 areas of computer science, including databases, ML systems, HPC, cryptography, security and robotics. Each task starts from a paper's repository. The benchmark authors find the code that implements the main contribution, delete it and leave everything else working. The deleted code becomes the human reference, kept secret by the evaluator.
+
+The rules for each run:
+
+- the agent gets five hours and can submit patches at any time;
+- each submission returns a development score and a filtered message, but the agent never sees the reference's score;
+- at the end, it picks a single final patch, which is graded on a set of workloads it has never seen;
+- the agent runs without internet access, so it cannot download the original code.
+
+The pass criterion is strict. A patch passes only if it beats the reference on **every** metric and **every** hidden workload. The thresholds come from the reference's own measurements.
+
+On the leaderboard published in the blog post, with 20 models, each in its own harness and one run per task, Claude Opus 5.5 in Claude Code passed 28 tasks (58%). Gemini 4 Carbon and Gemini 4 Argon followed with 26, Claude Sonnet 5.5 with 24 and GPT-6 Astra with 22. Below the top eight, no model passed more than 11. On the capability index the authors built, the top three were 0.6 points apart, which they themselves call a statistical tie. In the paper's evaluation of 12 agents, no run solved 16 of the 48 tasks: a third of the benchmark is still out of reach.
+
+## Why it matters
+
+The most useful result for people running AI is not the ranking but three lessons hidden in the details.
+
+**Averages hide failures.** On a KV cache compaction task, Opus 5.5 scored above the reference but missed accuracy on 2 of 24 articles and failed. On a sparse video attention task, GPT-6 Astra was faster on every clip and cleared 43 of 48 checks, but failed image quality on two clips. Nobody passed that task. Production works the same way: an average improvement that breaks an important customer is not an improvement.
+
+**The score does not show side costs.** On the hardware priority queue task, Opus 5.5 reached 1.84 times the reference's operations per second, but with one of the largest circuits, and the final score ignores area. The authors recommend reporting such costs next to the pass. An agent that speeds up a query and doubles memory use can pass your test and fail your invoice.
+
+**Cost and harness change the winner.** Cost per run varied roughly 400-fold across models. The top group spent US$17 to US$40 per run. GPT-6.1 passed about 40% of tasks for around US$3. DeepSeek V4.1 Flash cost about 10 cents and passed about one in eight. On a small budget, DeepSeek leads; on a large one, Opus. And the authors stress that the harness is part of what is being measured: the same model in a different harness is a different agent.
+
+Keep the limits in mind: one run per task, some costs are lower bounds, and more than 100 private tasks have not been released yet.
+
+## What to do in practice
+
+If I were evaluating an agent to work on internal code or systems, I would copy the FrontierCS 2 design:
+
+1. **Build tasks from your own history.** Take changes your team already shipped and that work, delete the implementation and ask the agent to redo it. The human version becomes the reference.
+2. **Separate development from final evaluation.** The agent can iterate against a visible set, but the decision comes from a hidden set, with data and workloads it has not seen. This lowers the risk of it memorizing the test.
+3. **Require passing everything, not the average.** Set per-metric, per-scenario thresholds derived from the reference. A regression in one critical scenario fails the run.
+4. **Measure side costs.** Beyond accuracy and latency, record memory, size, token cost and run time for each attempt.
+5. **Compare by budget.** Plot pass rate against cost. The best agent at US$3 per task may not be the best at US$40.
+6. **Test the model + harness pair.** Do not swap one without re-running the evaluation for the other.
+7. **Run more than once.** One run per task is not enough to decide; repeat the tasks that matter.
+
+Such a test is not free: a full Opus 5.5 run over the 48 tasks cost about US$1,000 in API fees, US$300 in GPU time and US$100 in CPU. That is still cheap compared with putting an agent nobody properly evaluated into production.
+
+## In short
+
+FrontierCS 2 shows that the best agents already beat paper authors on a good share of tasks, but fail a third of them and stumble on details that averages hide. For anyone leading AI in production, the lesson is in the method: a hidden human reference, held-out workloads, strict per-scenario passing, visible side costs and comparison by budget.

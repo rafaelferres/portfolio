@@ -1,0 +1,62 @@
+---
+title: "FrontierCS 2: agentes de IA intentan superar el código de los autores de 48 papers"
+description: "Berkeley borró la contribución central de 48 papers y pidió a agentes que la reescribieran mejor. El mejor aprobó 28. El diseño de la prueba enseña cómo evaluar agentes dentro de casa."
+date: "2026-12-03T18:37:00-03:00"
+tags: ["Agentes", "Evaluación", "Agentes de código", "Investigación", "IA en producción"]
+sources:
+  - title: "BAIR Blog — Delete the Paper, Beat the Authors: Introducing FrontierCS 2"
+    url: "https://bair.berkeley.edu/blog/2026/12/02/fcs2/"
+  - title: "arXiv — FrontierCS 2: A Benchmark for Computer Science R&D"
+    url: "https://arxiv.org/pdf/2610.29932"
+  - title: "VibeLeaderboard — Top AI agent beats paper authors' code on 28 of 48 research tasks"
+    url: "https://www.vibeleaderboard.ai/articles/frontiercs-2-agents-beat-paper-authors-28-of-48-tasks"
+  - title: "Emergent — FrontierCS 2: Claude Opus 5.5 Tops 28 of 48 Tasks"
+    url: "https://emergent.sh/news/frontiercs-2-claude-opus-5-5-tops-28-48-tasks"
+---
+
+Investigadores de Berkeley publicaron el 2 de diciembre FrontierCS 2, un benchmark con una pregunta directa: ¿puede un agente de IA tomar el código de un paper publicado, rehacer la parte central y superar a los propios autores? El mejor agente lo logró en 28 de 48 tareas. Más interesante que el marcador es cómo se armó la prueba. Sirve de modelo para cualquier equipo que deba decidir si confía en un agente para tocar sistemas reales.
+
+## Qué pasó
+
+El equipo de FrontierCS, con investigadores de Berkeley, Princeton, Stanford y otras universidades, reunió 48 tareas en 13 áreas de la computación, como bases de datos, sistemas de ML, HPC, criptografía, seguridad y robótica. Cada tarea parte del repositorio de un paper. Los autores del benchmark localizan el código que implementa la contribución principal, lo borran y dejan el resto funcionando. El código borrado se convierte en la referencia humana, que el evaluador guarda en secreto.
+
+Las reglas de cada ejecución:
+
+- el agente tiene cinco horas y puede enviar parches en cualquier momento;
+- con cada envío recibe una nota de desarrollo y un mensaje filtrado, pero nunca ve la nota de la referencia;
+- al final elige un único parche final, que se evalúa en un conjunto de cargas de trabajo que nunca vio;
+- el agente corre sin acceso a internet, así que no puede descargar el código original.
+
+El criterio de aprobación es duro. El parche solo aprueba si supera a la referencia en **todas** las métricas y en **todas** las cargas ocultas. Los umbrales salen de las mediciones de la propia referencia.
+
+En la tabla publicada en el blog, con 20 modelos, cada uno en su propio harness y una ejecución por tarea, Claude Opus 5.5 en Claude Code aprobó 28 tareas (58%). Gemini 4 Carbon y Gemini 4 Argon siguieron con 26, Claude Sonnet 5.5 con 24 y GPT-6 Astra con 22. Debajo de los ocho primeros, ninguno pasó de 11. En el índice de capacidad creado por los autores, los tres primeros quedaron a 0,6 puntos entre sí, lo que ellos mismos tratan como empate técnico. En la evaluación del paper, con 12 agentes, ninguna ejecución resolvió 16 de las 48 tareas: un tercio del benchmark sigue fuera de alcance.
+
+## Por qué importa
+
+Lo más útil para quien opera IA no es el ranking, sino tres lecciones que aparecen en los detalles.
+
+**El promedio esconde fallas.** En una tarea de compactación de caché KV, Opus 5.5 quedó por encima de la nota de la referencia, pero falló la precisión en 2 de 24 artículos y reprobó. En otra, de atención dispersa para video, GPT-6 Astra fue más rápido en todos los clips y pasó 43 de 48 verificaciones, pero falló en calidad de imagen en dos clips. Nadie aprobó esa tarea. En producción es igual: una mejora promedio que rompe a un cliente importante no es una mejora.
+
+**El marcador no muestra el costo lateral.** En la tarea de colas de prioridad en hardware, Opus 5.5 llegó a 1,84 veces las operaciones por segundo de la referencia, pero con uno de los circuitos más grandes, y la nota final ignora el área. Los autores recomiendan reportar esos costos junto a la aprobación. Un agente que acelera una consulta y duplica el uso de memoria puede aprobar tu prueba y reprobar en tu factura.
+
+**El costo y el harness cambian al ganador.** El costo por ejecución varió unas 400 veces entre modelos. El grupo de arriba gastó de US$ 17 a US$ 40 por ejecución. GPT-6.1 aprobó cerca del 40% de las tareas por unos US$ 3. DeepSeek V4.1 Flash costó cerca de 10 centavos y aprobó alrededor de una de cada ocho. Con presupuesto pequeño lidera DeepSeek; con presupuesto grande, Opus. Y los autores insisten en que el harness es parte de lo que se mide: el mismo modelo en otro harness es otro agente.
+
+Conviene recordar los límites: una ejecución por tarea, algunos costos son estimaciones mínimas y más de 100 tareas privadas aún no se publicaron.
+
+## Qué hacer en la práctica
+
+Si yo tuviera que evaluar un agente para trabajar en código o sistemas internos, copiaría el diseño de FrontierCS 2:
+
+1. **Arma tareas a partir de tu historial.** Toma cambios que el equipo ya hizo y que funcionan, borra la implementación y pide al agente que la rehaga. La versión humana se vuelve la referencia.
+2. **Separa desarrollo de evaluación final.** El agente puede iterar contra un conjunto visible, pero la decisión sale de un conjunto oculto, con datos y cargas que no vio. Eso reduce el riesgo de que memorice la prueba.
+3. **Exige aprobar todo, no el promedio.** Define umbrales por métrica y por escenario, derivados de la referencia. Una regresión en un escenario crítico reprueba.
+4. **Mide el costo lateral.** Además de acierto y latencia, registra memoria, tamaño, costo de tokens y tiempo de ejecución de cada intento.
+5. **Compara por presupuesto.** Arma la curva de acierto por costo. El mejor agente con US$ 3 por tarea puede no ser el mejor con US$ 40.
+6. **Prueba el par modelo + harness.** No cambies uno sin rehacer la evaluación del otro.
+7. **Corre más de una vez.** Una ejecución por tarea es poco para decidir; repite las tareas que importan.
+
+Una prueba así no es gratis: una ronda completa de Opus 5.5 en las 48 tareas costó cerca de US$ 1.000 en API, US$ 300 en GPU y US$ 100 en CPU. Aun así es barato comparado con poner en producción un agente que nadie evaluó bien.
+
+## En resumen
+
+FrontierCS 2 muestra que los mejores agentes ya superan a autores de papers en buena parte de las tareas, pero fallan en un tercio de ellas y tropiezan con detalles que el promedio esconde. Para quien lidera IA en producción, la lección está en el método: referencia humana oculta, cargas ocultas, aprobación estricta por escenario, costo lateral a la vista y comparación por presupuesto.
