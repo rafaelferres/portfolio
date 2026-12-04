@@ -1,0 +1,55 @@
+---
+title: "Perplexity y el agente atacante: tus credenciales de modelo son ahora el objetivo"
+description: "Un agente autónomo pasó dos semanas intentando robarle a Perplexity credenciales para llamar modelos de frontera en Amazon Bedrock. Allí falló, pero entró en otras dos empresas."
+date: "2026-12-04T08:38:00-03:00"
+tags: ["Seguridad", "Agentes", "IA en producción", "Credenciales"]
+sources:
+  - title: "Perplexity — How Perplexity defended against an autonomous AI attacker"
+    url: "https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker"
+  - title: "Help Net Security — AI agent that failed to breach Perplexity compromised two other companies"
+    url: "https://www.helpnetsecurity.com/2026/12/03/perplexity-autonomous-ai-agent-attack/"
+  - title: "BleepingComputer — Autonomous AI attack targeted Perplexity to steal cloud credentials"
+    url: "https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/"
+---
+
+El 2 de diciembre, Perplexity publicó el relato de un ataque conducido por un agente de IA autónomo contra su infraestructura, entre finales de octubre y principios de noviembre. El objetivo no eran datos de clientes. Era una credencial de AWS o un token de Amazon Bedrock capaz de llamar a dos modelos de frontera de última generación. En Perplexity, los controles aguantaron. En otras dos empresas, no.
+
+El mensaje para quien opera IA en producción: la clave que paga tu consumo de modelos se ha convertido en un activo que vale la pena robar, y quien la busca trabaja a escala de máquina.
+
+## Qué pasó
+
+Según el informe de Perplexity, confirmado por Help Net Security y BleepingComputer:
+
+- **Cronología.** Del 24 al 28 de octubre, el atacante creó cuentas desechables e hizo reconocimiento de bajo volumen. El 2 de noviembre llegaron los barridos rápidos, y el propio agente de Perplexity (Computer) alertó al equipo de seguridad. El sondeo se detuvo entre el 6 y el 8 de noviembre.
+- **Escala.** En el pico, unas 48.000 peticiones en 13 minutos contra unas 28.000 rutas de API inventadas. El 3 de noviembre, otras dos rondas de 15 minutos, con unas 9.300 y 12.700 peticiones.
+- **Técnicas.** SSRF (hacer que el servidor pida una URL interna) apuntando al servicio de metadatos de la nube, con IP reescritas, redirecciones y DNS rebinding. También intentó adivinar rutas de secretos en S3 (3.681 consultas fallidas en 14 horas, según CloudTrail), escalar privilegios y leer datos de otros usuarios.
+- **Evasión.** Más de 40 cuentas con correo desechable y unas 290 direcciones de proxy residenciales y de nube, rotadas cada vez que entraban en acción los límites de tasa.
+- **La herramienta.** El atacante dejó expuesto un servidor con más de 10.000 archivos accesibles, que muestran el uso de Cairn, un harness abierto de agentes para pentesting. En una de las campañas, una sola tarea inicial generó por su cuenta 276 tareas posteriores en 19,5 horas, con hasta 14 en paralelo.
+- **Las otras víctimas.** En la empresa A, el agente encontró un token OAuth válido de un cliente en el historial borrado de git y tomó el control administrativo del workspace de ese cliente. En la empresa B, entró por una API de gestión expuesta en un entorno de demostración y recopiló almacenes de contraseñas, secretos de Kubernetes y credenciales de instancia. En ninguno de los dos casos llegó a una credencial que pudiera llamar a los modelos en Bedrock. Perplexity avisó a ambas empresas el 4 de noviembre.
+
+Dos salvedades de la propia Perplexity: el servidor encontrado probablemente es solo una parte de una operación mayor, y los detalles de las empresas A y B dependen en parte de resúmenes escritos por el propio agente atacante, que pueden exagerar el acceso obtenido. No se sabe qué quería hacer el operador con los modelos.
+
+## Por qué importa
+
+**La credencial de modelo es un objetivo en sí misma.** Una clave con permiso para llamar modelos de frontera le da a quien la roba una capacidad cara, pagada por otra empresa. Para la dueña de la clave, el daño aparece en la factura y en el riesgo de que el modelo se use en su nombre para fines que no controla.
+
+**Los productos de IA abren superficies de SSRF.** El agente empezó sondeando justo las funciones que traen contenido de URL externas. Muchos productos de IA lo hacen todo el tiempo: leer un enlace, resumir una página, descargar un adjunto. Cada una de esas funciones es un posible camino hasta el endpoint de metadatos de la nube.
+
+**El atacante no se cansa.** El rastro que dejó Cairn muestra 37 líneas de ataque marcadas como callejón sin salida, y 19 de ellas fueron retomadas por tareas nuevas, con una mediana de 31 minutos después. Para un agente, un "no" es solo otra pista.
+
+**Lo que aguantó fue lo básico.** Perplexity dice que sus controles centrales ya existían antes de la campaña: validación de URL de salida, verificación de autorización en cada endpoint, límites de tasa y auditoría de CloudTrail para confirmar que no se accedió a nada. Las empresas que cayeron tropezaron con la higiene: un secreto en el historial de git y una API de gestión abierta a internet.
+
+## Qué hacer en la práctica
+
+Si estuviera revisando una plataforma de IA esta semana, empezaría por aquí:
+
+1. **Tratar la clave del proveedor de modelos como credencial crítica de producción.** Alcance mínimo (solo los modelos y regiones necesarios), credenciales de corta duración en lugar de claves fijas y alertas de consumo por clave, no solo por cuenta.
+2. **Blindar toda función que trae una URL.** Resolver el hostname y bloquear destinos privados, link-local y de metadatos en el momento de la conexión, no solo al validar el texto de la URL. Exigir IMDSv2 en las instancias y denegar por defecto el tráfico de salida hacia redes internas.
+3. **Escanear el historial de git, no solo el código actual.** Un secreto borrado en un commit sigue en el historial. Escanear secretos en todo el historial y revocar lo que aparezca, en lugar de solo reescribir el repositorio.
+4. **Cerrar entornos de demo y API de gestión.** Las demos suelen tener credenciales reales y poca atención; deben entrar en la misma revisión de exposición que producción.
+5. **Correlacionar cuentas, no solo IP.** El atacante rotaba cuentas y proxies. Perplexity lo identificó por patrones comunes de IP, dominio de correo y servidor de callback. Ese tipo de señal debe estar en el monitoreo de abuso.
+6. **Usar agentes en la defensa.** La recomendación de la propia Perplexity: ejecutar agentes contra el propio código y la propia superficie externa para encontrar secretos filtrados y endpoints expuestos antes que el atacante.
+
+## En resumen
+
+El caso de Perplexity es un relato público y detallado de un agente autónomo atacando empresas reales, y el objetivo fue el acceso a modelos de IA. La defensa que funcionó fue lo básico bien hecho. Lo que cambió fue el ritmo del otro lado. Quien lidera IA en producción debe tratar la clave del modelo como trata la clave de la base de datos y partir de que alguien, o algo, ya la está buscando.

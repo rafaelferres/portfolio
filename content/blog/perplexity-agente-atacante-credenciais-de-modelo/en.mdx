@@ -1,0 +1,55 @@
+---
+title: "Perplexity and the AI attacker: your model credentials are now the target"
+description: "An autonomous agent spent two weeks trying to steal Perplexity credentials to call frontier models on Amazon Bedrock. It failed there, but broke into two other companies."
+date: "2026-12-04T08:38:00-03:00"
+tags: ["Security", "Agents", "AI in production", "Credentials"]
+sources:
+  - title: "Perplexity — How Perplexity defended against an autonomous AI attacker"
+    url: "https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker"
+  - title: "Help Net Security — AI agent that failed to breach Perplexity compromised two other companies"
+    url: "https://www.helpnetsecurity.com/2026/12/03/perplexity-autonomous-ai-agent-attack/"
+  - title: "BleepingComputer — Autonomous AI attack targeted Perplexity to steal cloud credentials"
+    url: "https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/"
+---
+
+On December 2, Perplexity published an account of an attack run by an autonomous AI agent against its infrastructure between late October and early November. The target was not customer data. It was an AWS credential or Amazon Bedrock token able to call two latest-generation frontier models. At Perplexity, the controls held. At two other companies, they did not.
+
+The message for anyone running AI in production: the key that pays for your model usage has become an asset worth stealing, and whoever is looking for it works at machine scale.
+
+## What happened
+
+According to Perplexity's report, confirmed by Help Net Security and BleepingComputer:
+
+- **Timeline.** From October 24 to 28, the attacker created disposable accounts and ran low-volume reconnaissance. High-rate sweeps started on November 2, and Perplexity's own agent (Computer) flagged the activity to the security team. Probing stopped between November 6 and 8.
+- **Scale.** At peak, about 48,000 requests in 13 minutes against roughly 28,000 guessed API paths. On November 3, two more 15-minute rounds of about 9,300 and 12,700 requests.
+- **Techniques.** SSRF (getting the server to fetch an internal URL) aimed at the cloud metadata service, using rewritten IPs, redirects and DNS rebinding. It also tried to guess secret paths in S3 (3,681 failed lookups in 14 hours, per CloudTrail), escalate privileges and read other users' data.
+- **Evasion.** More than 40 disposable-email accounts and about 290 residential and cloud proxy addresses, rotated whenever rate limits kicked in.
+- **The tooling.** The attacker left a server exposed with more than 10,000 accessible files, which show the use of Cairn, an open-source agent harness for penetration testing. In one campaign, a single bootstrap task spawned 276 follow-up tasks on its own over 19.5 hours, with up to 14 running in parallel.
+- **The other victims.** At company A, the agent found a live customer OAuth token in deleted git history and took admin control of that customer's workspace. At company B, it got in through a management API exposed on a demo environment and collected password stores, Kubernetes secrets and instance credentials. In neither case did it reach a credential that could call the Bedrock models. Perplexity notified both companies on November 4.
+
+Two caveats from Perplexity itself: the server it found is probably only part of a larger operation, and the details about companies A and B rely partly on summaries written by the attacking agent, which may overstate the access it got. It is unknown what the operator wanted to do with the models.
+
+## Why it matters
+
+**Model credentials are a target in their own right.** A key allowed to call frontier models hands whoever steals it expensive capacity paid for by someone else. For the key's owner, the damage shows up on the bill and in the risk of the model being used in its name for purposes it does not control.
+
+**AI products open SSRF surfaces.** The agent started by probing exactly the features that fetch content from external URLs. Many AI products do this all the time: read a link, summarize a page, download an attachment. Each of those features is a possible path to the cloud metadata endpoint.
+
+**The attacker does not get tired.** The trail Cairn left shows 37 lines of attack marked as dead ends, and 19 of them were picked up again by new tasks, with a median of 31 minutes later. To an agent, a "no" is just another clue.
+
+**The basics are what held.** Perplexity says its core controls were in place before the campaign: outbound URL validation, authorization checks on every endpoint, rate limits, and CloudTrail auditing to confirm nothing was accessed. The companies that fell tripped on hygiene: a secret in git history and a management API open to the internet.
+
+## What to do in practice
+
+If I were reviewing an AI platform this week, I would start here:
+
+1. **Treat the model provider key as a critical production credential.** Minimal scope (only the models and regions you need), short-lived credentials instead of static keys, and usage alerts per key, not just per account.
+2. **Harden every feature that fetches a URL.** Resolve the hostname and block private, link-local and metadata destinations at connection time, not just when validating the URL text. Require IMDSv2 on instances and deny outbound traffic to internal networks by default.
+3. **Scan git history, not just current code.** A secret deleted in a commit is still in the history. Run secret scanning over the full history and revoke whatever turns up, instead of only rewriting the repository.
+4. **Lock down demo environments and management APIs.** Demos often carry real credentials and little attention; they belong in the same exposure review as production.
+5. **Correlate accounts, not just IPs.** The attacker rotated accounts and proxies. Perplexity linked them through shared IP patterns, email domains and callback servers. That kind of signal belongs in abuse monitoring.
+6. **Use agents for defense.** Perplexity's own recommendation: run agents against your own code and external surface to find leaked secrets and exposed endpoints before the attacker does.
+
+## In short
+
+The Perplexity case is a detailed public account of an autonomous agent attacking real companies, and the target was access to AI models. The defense that worked was the basics done well. What changed was the pace on the other side. Anyone leading AI in production should treat the model key the way they treat the database key, and assume that someone, or something, is already looking for it.
