@@ -1,0 +1,59 @@
+---
+title: "El Terraform de Anthropic: el agente pasa a ser código versionado, y el state, dato sensible"
+description: "Anthropic lanzó en beta un provider de Terraform para Claude Managed Agents y workspaces. Se gana revisión y versionado; el precio es un state con system prompts en texto plano."
+date: "2026-12-04T18:40:00-03:00"
+tags: ["Agentes", "Infraestructura como código", "Gobernanza", "IA en producción"]
+sources:
+  - title: "Claude Platform Docs — How the Terraform provider behaves"
+    url: "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior"
+  - title: "ClaudeDevs (X) — The Anthropic Terraform provider is now in public beta"
+    url: "https://x.com/ClaudeDevs/status/2128621163396088106"
+  - title: "AlphaSignal — Anthropic Drops a Terraform Provider to Manage Claude Agents Like Infrastructure"
+    url: "https://alphasignal.ai/news/anthropic-drops-a-terraform-provider-to-manage-claude-agents-like-infrastructure"
+  - title: "i10x — Anthropic's Terraform Provider for Claude Agents: What Ends Up in Your State"
+    url: "https://i10x.ai/news/anthropic-terraform-provider-claude-managed-agents-state-file"
+  - title: "ComputingForGeeks — Anthropic Terraform Provider for Claude Agents"
+    url: "https://computingforgeeks.com/anthropic-terraform-provider/"
+---
+
+Anthropic lanzó en beta pública, el 3 de diciembre, un provider oficial de Terraform (`anthropics/anthropic`). Con él se pueden declarar como código los Claude Managed Agents, los workspaces y quién tiene acceso a ellos, revisar cada cambio con `terraform plan` y versionarlo todo junto con el resto de la infraestructura.
+
+Parece una integración de DevOps más, pero el efecto es mayor: la configuración de un agente (prompt, herramientas, memoria, permisos) pasa a tratarse como infraestructura, con ciclo de vida propio. Y la documentación deja claro que eso trae un riesgo nuevo a tu pipeline.
+
+## Qué pasó
+
+El provider está en la versión 0.1.0 y cubre dos mundos. Por un lado, los recursos de Managed Agents: agentes, entornos, vaults de credenciales, skills, memory stores y deployments. Por el otro, la administración de la organización: workspaces, miembros, service accounts y reglas de federación de identidad.
+
+Algunos comportamientos, descritos en la página oficial de Anthropic, importan a quien opera en producción:
+
+- **Cada cambio en un agente publica una nueva versión.** El número solo crece. Una sesión que cita solo el ID del agente usa la versión más reciente; una que cita también la versión se queda en ella. La documentación no describe un comando de rollback: fijar la versión es el mecanismo documentado para mantener algo en una versión anterior.
+- **Protección contra borrado activada por defecto.** El provider lee esa flag del state, así que un solo `apply` no puede desactivar la protección y destruir el recurso a la vez.
+- **Destruir no siempre es borrar.** Agentes, workspaces y service accounts se archivan de forma permanente. Archivar un workspace archiva también sus claves de API.
+- **Credenciales separadas.** Los recursos de agentes exigen una credencial con alcance de workspace; workspaces y miembros exigen una credencial de administrador. Una clave de admin no crea agentes, y viceversa.
+- **Una beta de verdad.** Anthropic advierte que pueden salir cambios incompatibles en una versión minor y recomienda commitear el lock file.
+
+## Por qué importa
+
+La ganancia es obvia para quien ya sufre con agentes configurados a mano en la consola. Con el provider, cambiar el system prompt de un agente en producción pasa a ser un pull request: alguien revisa el diff, el CI ejecuta el plan y el historial queda en Git. Eso es gobernanza de verdad, no una planilla de control.
+
+Lo que poca gente va a leer está en la misma documentación. Terraform guarda los valores configurados en texto plano en el state, y el plan muestra los mismos valores. Para agentes, eso incluye system prompts, esquemas de herramientas personalizadas, contenido de memoria y archivos de skills escritos inline. Marcar un valor como `sensitive` lo oculta en el plan, pero no lo saca del state.
+
+En la práctica, el archivo de state pasa a contener el "código fuente" del comportamiento de tus agentes. Si tu prompt lleva reglas de negocio, nombres de sistemas internos o instrucciones de seguridad, todo eso termina en un bucket de state y, si nadie tiene cuidado, en comentarios de PR y logs de CI. Las excepciones son pocas: los secretos del vault y el token de GitHub de un deployment usan argumentos write-only, que nunca se graban en el state.
+
+También hay un cambio de hábito. Como cada `apply` genera una versión nueva, revertir el HCL y aplicar otra vez no "devuelve" el agente: crea otra versión con el contenido antiguo. Si quieres estabilidad en producción, fija la versión en el deployment en lugar de confiar en "latest".
+
+## Qué hacer en la práctica
+
+Si yo adoptara el provider hoy, lo haría en este orden:
+
+1. **Trata el backend de state como frontera de seguridad.** Backend remoto, cifrado, con locking, acceso restringido y log de auditoría. Un state separado para agentes, con credenciales propias, en lugar de mezclarlo con el stack de red.
+2. **Saca el plan de los lugares públicos.** Nada de publicar el plan completo en un comentario de PR ni guardarlo como artefacto de build. El diff de un prompt es información interna.
+3. **Usa write-only para todo secreto.** Variables con `ephemeral = true` y el argumento `_wo_version` incrementado en cada rotación, porque Terraform no detecta cambios en un valor que no guarda.
+4. **Fija versiones en producción.** Deployments de producción apuntando a una versión explícita del agente; los entornos de prueba pueden seguir la más reciente.
+5. **Bloquea el provider.** Restricción de versión (`~> 0.1`) y lock file commiteado. En una beta con posibles rupturas en minor, actualizar debe ser una decisión, no un accidente.
+6. **Importa antes de gestionar.** Los recursos creados en la consola deben importarse; si no, el `apply` puede duplicar o sobrescribir configuraciones.
+7. **Detecta el drift temprano.** Un plan programado en el CI muestra quién tocó el agente desde la consola. Para documentos de memoria que el propio agente edita, usa `ignore_changes` para que Terraform no borre lo que el agente aprendió.
+
+## En resumen
+
+El provider de Terraform de Anthropic lleva a los agentes la disciplina que la infraestructura ya tiene: revisión, versionado e historial. Vale la pena adoptarlo. Pero también convierte prompts y memoria en contenido del state, guardado en texto plano. Quien trate el state como un archivo de configuración cualquiera va a filtrar la lógica de sus propios agentes. Quien lo trate como dato sensible gana control sin abrir una puerta nueva.

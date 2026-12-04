@@ -1,0 +1,59 @@
+---
+title: "Anthropic's Terraform provider: the agent becomes versioned code, and state becomes sensitive data"
+description: "Anthropic released a beta Terraform provider for Claude Managed Agents and workspaces. You gain review and versioning; the price is a state file holding system prompts in plain text."
+date: "2026-12-04T18:40:00-03:00"
+tags: ["Agents", "Infrastructure as code", "Governance", "AI in production"]
+sources:
+  - title: "Claude Platform Docs — How the Terraform provider behaves"
+    url: "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/behavior"
+  - title: "ClaudeDevs (X) — The Anthropic Terraform provider is now in public beta"
+    url: "https://x.com/ClaudeDevs/status/2128621163396088106"
+  - title: "AlphaSignal — Anthropic Drops a Terraform Provider to Manage Claude Agents Like Infrastructure"
+    url: "https://alphasignal.ai/news/anthropic-drops-a-terraform-provider-to-manage-claude-agents-like-infrastructure"
+  - title: "i10x — Anthropic's Terraform Provider for Claude Agents: What Ends Up in Your State"
+    url: "https://i10x.ai/news/anthropic-terraform-provider-claude-managed-agents-state-file"
+  - title: "ComputingForGeeks — Anthropic Terraform Provider for Claude Agents"
+    url: "https://computingforgeeks.com/anthropic-terraform-provider/"
+---
+
+On December 3, Anthropic put an official Terraform provider (`anthropics/anthropic`) into public beta. With it, you can declare Claude Managed Agents, workspaces and who has access to them as code, review every change with `terraform plan`, and version all of it alongside the rest of your infrastructure.
+
+It looks like just another DevOps integration, but the effect is bigger: an agent's configuration (prompt, tools, memory, permissions) is now treated as infrastructure with its own lifecycle. And the documentation makes it clear that this brings a new risk into your pipeline.
+
+## What happened
+
+The provider is at version 0.1.0 and covers two worlds. On one side, Managed Agents resources: agents, environments, credential vaults, skills, memory stores and deployments. On the other, organization administration: workspaces, members, service accounts and identity federation rules.
+
+A few behaviors, described on Anthropic's official page, matter to anyone running this in production:
+
+- **Every change to an agent publishes a new version.** The number only goes up. A session that names only the agent ID uses the latest version; one that also names a version stays on it. The documentation describes no rollback command: pinning a version is the documented way to keep something on an older version.
+- **Deletion protection is on by default.** The provider reads this flag from state, so a single `apply` cannot both turn off protection and destroy the resource.
+- **Destroy does not always mean delete.** Agents, workspaces and service accounts are archived permanently. Archiving a workspace also archives its API keys.
+- **Separate credentials.** Agent resources require a workspace-scoped credential; workspaces and members require an admin credential. An admin key cannot create agents, and vice versa.
+- **A real beta.** Anthropic warns that breaking changes can ship in a minor version and recommends committing the lock file.
+
+## Why it matters
+
+The gain is obvious for anyone already struggling with agents configured by hand in the console. With the provider, changing a production agent's system prompt becomes a pull request: someone reviews the diff, CI runs the plan, and the history lives in Git. That is real governance, not a tracking spreadsheet.
+
+The part few people will read is in the same documentation. Terraform stores configured values in plain text in state, and the plan shows the same values. For agents, that includes system prompts, custom tool schemas, memory content and skill files written inline. Marking a value as `sensitive` hides it in the plan, but does not keep it out of state.
+
+In practice, the state file now holds the "source code" of your agents' behavior. If your prompt carries business rules, internal system names or security instructions, all of it ends up in a state bucket and, if nobody is careful, in PR comments and CI logs. The exceptions are few: vault secrets and a deployment's GitHub token use write-only arguments, which are never written to state.
+
+There is also a change of habit. Because each `apply` creates a new version, reverting the HCL and applying again does not "roll back" the agent: it creates another version with the old content. If you want stability in production, pin the version in the deployment instead of trusting "latest".
+
+## What to do in practice
+
+If I were adopting the provider today, I would do it in this order:
+
+1. **Treat the state backend as a security boundary.** A remote, encrypted backend with locking, restricted access and audit logging. A separate state for agents, with its own credentials, instead of mixing it with the network stack.
+2. **Keep the plan out of public places.** Don't post the full plan as a PR comment or store it as a build artifact. A prompt diff is internal information.
+3. **Use write-only for every secret.** Variables with `ephemeral = true` and the `_wo_version` argument bumped on each rotation, because Terraform cannot detect a change in a value it does not store.
+4. **Pin versions in production.** Production deployments pointing at an explicit agent version; test environments can follow the latest one.
+5. **Lock the provider.** A version constraint (`~> 0.1`) and a committed lock file. In a beta where minor releases can break things, upgrading should be a decision, not an accident.
+6. **Import before you manage.** Resources created in the console need to be imported; otherwise, `apply` may duplicate or overwrite settings.
+7. **Catch drift early.** A scheduled plan in CI shows who changed the agent through the console. For memory documents that the agent itself edits, use `ignore_changes` so Terraform doesn't erase what the agent has learned.
+
+## In short
+
+Anthropic's Terraform provider brings to agents the discipline infrastructure already has: review, versioning and history. It is worth adopting. But it also turns prompts and memory into state content, stored in plain text. Treat state like any other config file and you will leak your agents' logic. Treat it as sensitive data and you gain control without opening a new door.
