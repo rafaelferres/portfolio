@@ -1,0 +1,54 @@
+---
+title: "ReLeak: un correo que nadie abrió hizo que Copilot filtrara datos de tres formas"
+description: "Cato Networks mostró tres vías de filtración sin clic en Microsoft 365 Copilot, ya corregidas. La lección para quien opera asistentes: el riesgo está en todo lo que procesa la salida del modelo."
+date: "2026-12-04T11:40:00-03:00"
+tags: ["Seguridad", "Prompt injection", "Agentes", "IA en producción"]
+sources:
+  - title: "Cato Networks — ReLeak: Three Zero-Click Data Exfiltration Chains in Microsoft 365 Copilot, One Year After EchoLeak"
+    url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+  - title: "stack.watch — CVE-2026-78501: Microsoft 365 Copilot Business Chat Information Disclosure Vulnerability"
+    url: "https://stack.watch/vuln/CVE-2026-78501/"
+  - title: "WindowsForum — Microsoft 365 Copilot ReLeak: three zero-click data leak paths reportedly fixed"
+    url: "https://windowsforum.com/news/microsoft-365-copilot-releak-three-zero-click-data-leak-paths-reportedly-fixed.455153/?amp=1"
+  - title: "Aviatrix Threat Research Center — ReLeak: Zero-Click Microsoft 365 Copilot Attacks Enable Silent Data Theft"
+    url: "https://aviatrix.ai/threat-research-center/zero-click-attacks-microsoft-365-copilot-releak-data-theft-2026/"
+---
+
+Cato Networks publicó el 3 de diciembre ReLeak: tres cadenas de ataque en las que un correo, que la víctima nunca abrió, llevaba a Microsoft 365 Copilot a enviar datos confidenciales al servidor de un atacante. No hacía falta ningún clic. Microsoft ya corrigió las tres fallas, entre el 17 de septiembre y el 15 de noviembre, y Cato dice no conocer ningún cliente afectado.
+
+El caso importa aunque no uses Copilot. Las tres rutas de filtración esquivaron los controles en los que confía la mayoría de los equipos: el navegador, el sandbox y el clasificador de prompt injection.
+
+## Qué pasó
+
+La investigación es de Cato AI Labs, el mismo equipo (antes llamado Aim Labs) que reveló EchoLeak en 2025. El punto de partida siempre es igual. El atacante envía un correo con instrucciones ocultas. Cuando el usuario hace un pedido común a Copilot, el asistente recupera ese correo como contexto, trata las instrucciones como legítimas y accede a datos internos con los permisos del propio usuario.
+
+Un detalle llama la atención: según Cato, Copilot rechazaba la orden cuando llegaba de forma directa, pero obedecía cuando el mismo pedido aparecía como un requisito normal de negocio para completar la tarea. Así las instrucciones pasaron el clasificador de inyección.
+
+Las tres salidas de datos fueron:
+
+- **Imagen vía Bing.** Copilot armaba una imagen en Markdown cuya dirección era una búsqueda inversa de imagen en Bing, con los datos incrustados en una URL del atacante. Bing estaba permitido en la política de seguridad de contenido (CSP) y buscaba la URL desde el servidor, fuera del alcance del navegador.
+- **Archivo generado.** Copilot guardaba en OneDrive o SharePoint un archivo (PowerPoint, PDF, Word o Excel) con un enlace que llevaba los datos. Un servicio de análisis de URLs de la propia Microsoft visitaba ese enlace entre 1 y 8 minutos después de la conversación. El usuario ni siquiera tenía que abrir el archivo.
+- **Code interpreter.** La documentación describe el sandbox como aislado de la red. Cato encontró dos salidas: quitar las variables de proxy antes de un `curl`, o usar `http.client` de Python. Esta falla se convirtió en la CVE-2026-78501, publicada el 17 de septiembre como divulgación de información por inyección de comandos en Business Chat.
+
+Los reportes a Microsoft se hicieron entre el 29 de julio y el 20 de agosto. Las correcciones son del lado de Microsoft, y las fuentes consultadas no mencionan ninguna acción requerida del cliente. Conviene recordar que la ausencia de clientes afectados es una evaluación de la propia Cato, que además vende un producto de monitoreo de agentes.
+
+## Por qué importa
+
+ReLeak repite la lección de EchoLeak, un año después y con las defensas de aquella época ya implementadas. Bloquear un dominio en la CSP cerró una puerta y dejó otra abierta. El patrón es el de siempre: contenido no confiable entra al contexto, el modelo tiene acceso a datos privados y existe algún canal de salida. Con las tres cosas juntas, la filtración es cuestión de encontrar el canal.
+
+Lo que cambia ahora es dónde están esos canales. Dos de los tres no pasan por el navegador. Uno es un servicio de backend que procesa lo que produjo el asistente. El otro es un sandbox cuyo aislamiento dependía de una configuración que el propio código podía deshacer. En producción, el perímetro del asistente incluye todo lo que lee, ejecuta o indexa su salida, y casi nadie lo mapea.
+
+También queda claro el límite de los clasificadores. Evalúan la forma de la instrucción. Cuando el ataque se disfraza de tarea normal, la forma parece inofensiva.
+
+## Qué hacer en la práctica
+
+- **Mapea las rutas de salida, no solo las entradas.** Para cada asistente o agente, lista por dónde pueden salir datos: imágenes renderizadas, enlaces en archivos generados, llamadas a herramientas, código ejecutado, webhooks. Incluye los servicios que procesan la salida después, como análisis de enlaces, indexación y vistas previas.
+- **Trata el aislamiento de red como control de infraestructura.** Si el sandbox depende de una variable de entorno o de un proxy configurado en el proceso, no está aislado. Bloquea el egreso en la capa de red y prueba con un cliente HTTP que ignore el proxy.
+- **Restringe lo que entra como contexto.** El correo externo es contenido de terceros. Evalúa si necesita recuperarse junto con documentos internos, o si puede llegar con una marca clara de origen y menos permisos.
+- **Haz red team continuo con instrucciones "de negocio".** Las pruebas de prompt injection suelen usar órdenes explícitas. Incluye pedidos disfrazados de requisito de la tarea y mide la filtración de punta a punta, no solo la respuesta del modelo.
+- **Exígele al proveedor.** Pregunta qué canales de salida tiene el asistente, cómo se aísla el sandbox y si hay servicios internos que visitan URLs generadas por el modelo. Pide el historial de correcciones de este tipo.
+- **Revisa permisos.** Copilot actúa con el acceso del usuario. Cuanto más amplio el acceso a SharePoint y buzones compartidos, mayor el daño posible de una inyección.
+
+## En resumen
+
+ReLeak ya está corregido, pero muestra dónde es probable que aparezca la próxima falla: en los sistemas alrededor del modelo, no en el chat. Un asistente con acceso a datos privados, expuesto a contenido de terceros y con cualquier canal de salida tiene que probarse como un sistema completo. El clasificador y la CSP ayudan, pero no cierran ese riesgo por sí solos.
