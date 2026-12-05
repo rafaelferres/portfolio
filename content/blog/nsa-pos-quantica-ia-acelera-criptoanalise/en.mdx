@@ -1,0 +1,67 @@
+---
+title: "AI has entered cryptanalysis, and the NSA is urging a faster move to post-quantum"
+description: "AI labs reported findings to the US government that affect cryptography in use. The NSA called for an immediate move to post-quantum. What this changes for anyone running AI in production."
+date: "2026-12-05T11:45:00-03:00"
+tags: ["Security", "Post-quantum cryptography", "Governance", "AI in production"]
+sources:
+  - title: "NSA — NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+  - title: "NSA — Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersecurity Capabilities"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/"
+  - title: "Anthropic — Joint statement on transition to post-quantum cryptography"
+    url: "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
+  - title: "Google — Supporting the U.S. government's guidance on post-quantum cryptography"
+    url: "https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/"
+  - title: "Cloudflare — Post-quantum cryptography is still safe"
+    url: "https://blog.cloudflare.com/pq-is-still-safe/"
+  - title: "Anthropic — Discovering cryptographic weaknesses with Claude"
+    url: "https://www.anthropic.com/research/discovering-cryptographic-weaknesses"
+  - title: "The Hacker News — NSA Urges Immediate Post-Quantum Migration After Undisclosed AI Cryptography Discoveries"
+    url: "https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html"
+  - title: "CyberInsider — NSA urges immediate shift to post-quantum cryptography after AI disclosures"
+    url: "https://cyberinsider.com/nsa-urges-immediate-post-quantum-cryptography-transition/"
+---
+
+On December 2, the NSA asked owners, operators and vendors of US national security systems to "immediately" accelerate their move to post-quantum cryptography. The stated reason is new: frontier AI companies have reported discoveries to the government that affect the security of some of the cryptography in use today.
+
+In the same push, Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle signed a joint statement backing the guidance. For AI leaders, the news cuts two ways: AI models have become a cryptanalysis tool, and your own AI stack carries data that needs to stay secret for years.
+
+## What happened
+
+There were three documents, published between December 2 and 3.
+
+- **Joint statement from ONCD, NSA and CISA.** It says US AI companies solved previously open math problems and disclosed findings that affect the security of some cryptographic systems. The current assessment, made together with those companies, is that the advances do not pose an "immediate and widespread" threat. It does not name the companies or the algorithms.
+- **NSA press release.** It asks for priority on the CNSA 2.0 algorithm suite, an inventory of cryptographic dependencies (public keys, signatures, firmware validation), quantum-resistant requirements in procurement, and plans to replace equipment that cannot be upgraded. It notes that adversaries are already collecting encrypted data to decrypt once they can.
+- **Industry statement.** It supports the government's call to adopt the post-quantum algorithms standardized by NIST, such as ML-KEM (key establishment) and ML-DSA (signatures), and to speed up the transition.
+
+What is publicly known about the discoveries is partial. On November 30, Anthropic published four papers with a quantum algorithm for lattice problems tied to ML-KEM and ML-DSA. Cloudflare analyzed the work and concluded it is purely theoretical: it would need billions of logical qubits and a cost the company called "galactic," with no impact on deployed systems. It is not confirmed that these papers are what prompted the warning.
+
+Earlier, in July, Anthropic had already shown a model finding a better attack on HAWK, a candidate post-quantum signature standard, and a faster attack on a reduced-round version of AES. According to the company, neither affects production systems, and each result cost about US$100,000 in API usage.
+
+Migration is already under way across part of the internet: Cloudflare says 73% of the human traffic crossing its network already uses post-quantum cryptography. The trouble usually lies in the rest of the chain.
+
+## Why it matters
+
+The point is not that cryptography has broken. Nobody has shown that. The point is that the pace has changed. Cloudflare itself puts it this way: AI changes how fast we learn a system's real security level. Margins that looked comfortable for the next decade can be revised in months, and the cost of a discovery has dropped to the scale of an API project.
+
+For anyone running AI, this matters in three places.
+
+First, **the data AI concentrates**. Prompts, chat histories, agent logs and indexed document bases tend to put contracts, customer data and internal decisions in one place. If that traffic is captured today, the relevant question is how long it must stay secret, not whether it is safe right now.
+
+Second, **the vendor chain**. A typical AI application talks to a model provider, a gateway, a vector database, tools over MCP and identity services. Each hop has TLS, certificates and signed tokens. You can only migrate as fast as your slowest vendor.
+
+Third, **agent governance**. Agents authenticate with tokens and keys signed with classical algorithms. Artifact integrity, such as signing models and packages, also depends on digital signatures. This is exactly the kind of dependency the NSA says to inventory.
+
+## What to do in practice
+
+- **Build a cryptographic inventory of your AI stack.** List where key exchange and signatures happen: calls to model providers, gateway, vector database, MCP servers, agent tokens, model and container image signing.
+- **Classify data by how long it must stay secret.** Chat logs and indexed documents that must remain confidential for five or ten years go to the front of the line.
+- **Keep less.** Minimal retention of prompts and responses protects against "harvest now, decrypt later": deleted data cannot be decrypted in the future.
+- **Ask your vendors.** Model provider, cloud and gateway: do they already support post-quantum key exchange in TLS? What is the timeline? Put the question into your next contracts and renewals.
+- **Build crypto agility.** Algorithms configurable in one central place, not hardcoded. The NSA asks for the same: the ability to swap algorithms without rebuilding the system.
+- **Don't panic about ML-KEM.** Public analyses say the post-quantum standards still hold. Dropping the migration out of fear of the research would be the opposite mistake.
+- **Follow the official sources.** Guidance from NSA, CISA and NIST, and notices from your vendors, will change in the coming months. It is worth naming an owner for this.
+
+## In short
+
+AI models have started to contribute to cryptanalysis for real, and the US government responded by urging a faster post-quantum migration, even without a confirmed immediate threat. For anyone leading AI in production, the job is concrete: know where the cryptography in your stack lives, store less sensitive data, press vendors for timelines and be able to swap algorithms without drama.

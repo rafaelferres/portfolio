@@ -1,0 +1,67 @@
+---
+title: "La IA entró en el criptoanálisis, y la NSA pidió prisa en la migración poscuántica"
+description: "Laboratorios de IA informaron al gobierno de EE. UU. hallazgos que afectan la criptografía en uso. La NSA pidió migrar de inmediato a la poscuántica. Qué cambia para quien opera IA en producción."
+date: "2026-12-05T11:45:00-03:00"
+tags: ["Seguridad", "Criptografía poscuántica", "Gobernanza", "IA en producción"]
+sources:
+  - title: "NSA — NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+  - title: "NSA — Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersecurity Capabilities"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/"
+  - title: "Anthropic — Joint statement on transition to post-quantum cryptography"
+    url: "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
+  - title: "Google — Supporting the U.S. government's guidance on post-quantum cryptography"
+    url: "https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/"
+  - title: "Cloudflare — Post-quantum cryptography is still safe"
+    url: "https://blog.cloudflare.com/pq-is-still-safe/"
+  - title: "Anthropic — Discovering cryptographic weaknesses with Claude"
+    url: "https://www.anthropic.com/research/discovering-cryptographic-weaknesses"
+  - title: "The Hacker News — NSA Urges Immediate Post-Quantum Migration After Undisclosed AI Cryptography Discoveries"
+    url: "https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html"
+  - title: "CyberInsider — NSA urges immediate shift to post-quantum cryptography after AI disclosures"
+    url: "https://cyberinsider.com/nsa-urges-immediate-post-quantum-cryptography-transition/"
+---
+
+El 2 de diciembre, la NSA pidió a propietarios, operadores y proveedores de sistemas de seguridad nacional de EE. UU. que aceleren "inmediatamente" la migración a criptografía poscuántica. El motivo declarado es nuevo: empresas de IA de frontera informaron al gobierno hallazgos que afectan la seguridad de parte de la criptografía que se usa hoy.
+
+En el mismo movimiento, Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI y Oracle firmaron una declaración conjunta en apoyo de la orientación. Para quien lidera IA, la noticia tiene dos caras: los modelos de IA se convirtieron en una herramienta de criptoanálisis, y tu propio stack de IA lleva datos que deben seguir siendo secretos durante años.
+
+## Qué pasó
+
+Fueron tres documentos, publicados entre el 2 y el 3 de diciembre.
+
+- **Declaración conjunta de ONCD, NSA y CISA.** Dice que empresas estadounidenses de IA resolvieron problemas matemáticos antes abiertos y revelaron hallazgos que afectan la seguridad de algunos sistemas criptográficos. La evaluación actual, hecha junto con esas empresas, es que los avances no representan una amenaza "inmediata y generalizada". No dice qué empresas ni qué algoritmos.
+- **Comunicado de la NSA.** Pide prioridad para el conjunto de algoritmos CNSA 2.0, un inventario de dependencias criptográficas (claves públicas, firmas, validación de firmware), exigir algoritmos resistentes a la computación cuántica en las compras y planes para reemplazar equipos que no se pueden actualizar. Recuerda que los adversarios ya recolectan datos cifrados para descifrarlos cuando tengan la capacidad.
+- **Declaración de las empresas.** Apoya la orientación del gobierno de adoptar los algoritmos poscuánticos estandarizados por el NIST, como ML-KEM (intercambio de claves) y ML-DSA (firmas), y de acelerar la transición.
+
+Lo que se sabe públicamente sobre los hallazgos es parcial. El 30 de noviembre, Anthropic publicó cuatro artículos con un algoritmo cuántico para problemas de retículos vinculados a ML-KEM y ML-DSA. Cloudflare analizó el trabajo y concluyó que es puramente teórico: requeriría miles de millones de qubits lógicos y un costo que la empresa llamó "galáctico", sin impacto en los sistemas en uso. No está confirmado que esos artículos sean lo que motivó la alerta.
+
+Antes, en julio, Anthropic ya había mostrado un modelo que encontró un ataque mejor contra HAWK, candidato a estándar de firma poscuántica, y un ataque más rápido contra una versión reducida de AES. Según la empresa, ninguno afecta sistemas en producción, y cada resultado costó unos US$ 100.000 en uso de API.
+
+La migración ya avanza en parte de internet: Cloudflare dice que el 73% del tráfico humano que pasa por su red ya usa criptografía poscuántica. El problema suele estar en el resto de la cadena.
+
+## Por qué importa
+
+El punto no es que la criptografía se haya roto. Nadie lo demostró. El punto es que el ritmo cambió. La propia Cloudflare lo resume: la IA cambia la velocidad con la que se entiende el nivel real de seguridad de un sistema. Márgenes que parecían holgados para la próxima década pueden revisarse en meses, y el costo de un hallazgo bajó a la escala de un proyecto de API.
+
+Para quien opera IA, esto pesa en tres lugares.
+
+Primero, **los datos que la IA concentra**. Prompts, historiales de conversación, logs de agentes y bases de documentos indexadas suelen reunir contratos, datos de clientes y decisiones internas en un solo lugar. Si ese tráfico se captura hoy, la pregunta relevante es cuánto tiempo debe seguir siendo secreto, no si está seguro ahora.
+
+Segundo, **la cadena de proveedores**. Una aplicación de IA típica habla con un proveedor de modelos, un gateway, una base vectorial, herramientas vía MCP y servicios de identidad. Cada salto tiene TLS, certificados y tokens firmados. Solo migras tan rápido como tu proveedor más lento.
+
+Tercero, **la gobernanza de agentes**. Los agentes se autentican con tokens y claves firmados con algoritmos clásicos. La integridad de artefactos, como la firma de modelos y paquetes, también depende de firmas digitales. Es justo el tipo de dependencia que la NSA pide inventariar.
+
+## Qué hacer en la práctica
+
+- **Haz el inventario criptográfico de tu stack de IA.** Lista dónde hay intercambio de claves y firmas: llamadas a proveedores de modelos, gateway, base vectorial, servidores MCP, tokens de agentes, firma de modelos e imágenes de contenedor.
+- **Clasifica los datos por tiempo de confidencialidad.** Los logs de conversación y documentos indexados que deben seguir secretos por cinco o diez años van primero en la fila.
+- **Guarda menos.** La retención mínima de prompts y respuestas protege contra el "recolecta ahora, descifra después": un dato borrado no puede descifrarse en el futuro.
+- **Pregunta a tus proveedores.** Proveedor de modelos, nube y gateway: ¿ya soportan intercambio de claves poscuántico en TLS? ¿Cuál es el cronograma? Incluye la pregunta en los próximos contratos y renovaciones.
+- **Construye agilidad criptográfica.** Algoritmos configurables en un lugar central, no fijos en el código. La NSA pide lo mismo: poder cambiar de algoritmo sin rehacer el sistema.
+- **No entres en pánico con ML-KEM.** Los análisis públicos dicen que los estándares poscuánticos siguen siendo válidos. Abandonar la migración por miedo a la investigación sería el error opuesto.
+- **Sigue las fuentes oficiales.** Las orientaciones de NSA, CISA y NIST, y los avisos de tus proveedores, van a cambiar en los próximos meses. Vale la pena nombrar a un responsable.
+
+## En resumen
+
+Los modelos de IA empezaron a contribuir de verdad al criptoanálisis, y el gobierno de EE. UU. reaccionó pidiendo prisa en la migración poscuántica, aun sin una amenaza inmediata confirmada. Para quien lidera IA en producción, la tarea es concreta: saber dónde está la criptografía de tu stack, guardar menos datos sensibles, exigir cronogramas a los proveedores y poder cambiar algoritmos sin drama.
