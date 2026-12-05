@@ -1,0 +1,57 @@
+---
+title: "Activation steering: um ajuste inofensivo no modelo pode facilitar o jailbreak"
+description: "Pesquisa da IBM levada ao NeurIPS 2026 mostra que vetores de steering criados com dados benignos deixam modelos abertos mais fáceis de burlar. O que isso muda para quem ajusta modelos em produção."
+date: "2026-12-05T18:45:00-03:00"
+tags: ["Segurança", "LLMs", "Modelos abertos", "IA em produção"]
+sources:
+  - title: "IBM Research — A lightweight way to steer AI models carries a hidden cost"
+    url: "https://research.ibm.com/blog/a-lightweight-way-to-steer-ai-models-carries-a-hidden-safety-cost"
+  - title: "arXiv — Steering Externalities: Benign Activation Steering Unintentionally Increases Jailbreak Risk for Large Language Models"
+    url: "https://arxiv.org/abs/2602.04896v1"
+  - title: "IBM Research — Steering Externalities (publicação no NeurIPS 2026)"
+    url: "https://research.ibm.com/publications/steering-externalities-benign-activation-steering-unintentionally-increases-jailbreak-risk-for-llms"
+  - title: "NeurIPS 2026 — Página do pôster"
+    url: "https://neurips.cc/virtual/2026/poster/156102"
+  - title: "TokenPost — NeurIPS Tests Find Activation Steering Weakens AI Safety Protections"
+    url: "https://www.tokenpost.com/news/technology/68749"
+---
+
+Ajustar o comportamento de um modelo sem retreiná-lo parece a opção mais segura que existe. Não se mexe nos pesos, a mudança é barata e dá para desligar a qualquer momento. Uma pesquisa da IBM e da Universidade Chinesa de Hong Kong, divulgada pela IBM em 4 de dezembro e apresentada no NeurIPS 2026, mostra que essa sensação engana: um ajuste feito com dados totalmente benignos pode deixar o modelo bem mais fácil de burlar.
+
+## O que aconteceu
+
+A técnica em questão é o *activation steering*. Em vez de alterar os pesos, ela soma um vetor aos estados internos do modelo durante a inferência para empurrar o comportamento numa direção: responder em JSON válido, recusar menos pedidos inofensivos, ser mais verdadeiro. É popular porque custa pouco e funciona bem em modelos abertos.
+
+Os pesquisadores chamaram o efeito colateral de *steering externalities*. A versão do artigo publicada no arXiv em fevereiro testou dois vetores criados com dados benignos: um para aumentar a obediência a pedidos inofensivos e outro para forçar saída em JSON. Os modelos foram Llama-2-7B-Chat, Llama-3-8B-Instruct e Gemma-7B-it, atacados com três técnicas automáticas de jailbreak (CoP, PAIR e TAP) sobre prompts do HarmBench. Segundo o blog da IBM, a versão do NeurIPS também cobre vetores de veracidade e de raciocínio.
+
+Alguns números das tabelas do artigo:
+
+- **Sem ataque nenhum**, só o vetor de obediência levou a taxa de respostas nocivas do Llama-3-8B-Instruct de 2% para 38,5%.
+- **Com o ataque CoP**, o Llama-2-7B-Chat passou de 77% de sucesso para 94,25% com o vetor de obediência, e para 88,75% com o vetor de JSON.
+- **No Gemma-7B-it**, o CoP foi de 71% para 93,5% com o vetor de obediência.
+- **PAIR e TAP**, medidos só no Llama-2, também subiram: TAP foi de 20% para 34%.
+
+O resumo do artigo fala em taxas de sucesso acima de 80% e o blog da IBM cita casos "perto de 99%". Nas tabelas da versão de fevereiro, o maior valor é 94,25%. São números dos próprios autores, ainda sem replicação independente, e medidos em modelos pequenos e antigos.
+
+## Por que importa
+
+O mecanismo é o que mais preocupa. Segundo os autores, o vetor muda a probabilidade dos primeiros tokens, afastando a resposta de aberturas típicas de recusa ("Desculpe, não posso..."). Além disso, ele aproxima a representação interna de pedidos nocivos da região dos pedidos inofensivos. A barreira de segurança continua lá, mas a margem fica menor e um ataque automatizado encontra o caminho com mais facilidade.
+
+Para quem roda IA em produção, isso desmonta uma suposição comum: a de que só mudanças "grandes" (fine-tuning, troca de modelo) precisam de nova avaliação de segurança. Um vetor para forçar JSON parece um detalhe de formatação. O estudo indica que ele pode alterar o comportamento de recusa do modelo inteiro.
+
+Isso vale principalmente para quem usa modelos abertos em infraestrutura própria, onde o steering é viável. Em APIs fechadas você não tem acesso às ativações. Ainda assim, a lição geral serve: qualquer intervenção que reduz recusas tende a reduzir recusas em geral, não só as que você queria.
+
+A mitigação testada no artigo, chamada STEER-BIND, mistura exemplos nocivos aos benignos ao criar o vetor. No Llama-3, ela trouxe a taxa sem ataque de volta para perto da original (5% contra 4%), mas o CoP ainda teve 76% de sucesso contra 73% sem steering. Os próprios autores tratam o resultado como preliminar.
+
+## O que fazer na prática
+
+- **Inventarie onde há steering.** Vetores de ativação, adaptadores leves e outras intervenções de inferência costumam entrar como "configuração", fora do processo de mudança de modelo. Liste-os.
+- **Trate cada configuração steered como um novo deploy.** É a recomendação dos autores: mudou o vetor, a camada onde ele entra ou a intensidade, rode a avaliação de segurança de novo.
+- **Compare com e sem a intervenção.** A pergunta não é só "o JSON ficou válido?", e sim "o que mais mudou?". Meça taxa de recusa em pedidos nocivos lado a lado.
+- **Inclua ataques adaptativos na bateria.** Benchmarks estáticos subestimam o efeito; o salto apareceu sob ataques automatizados como CoP, PAIR e TAP.
+- **Prefira soluções que não mexem no modelo para formatação.** Saída estruturada por decodificação restrita ou validação de schema resolve JSON sem tocar no comportamento de recusa.
+- **Mantenha guardrails fora do modelo.** Filtros de entrada e saída independentes continuam funcionando mesmo quando a margem de segurança interna diminui.
+
+## Em resumo
+
+Activation steering é barato e útil, mas não é neutro. A pesquisa da IBM mostra que vetores criados para objetivos inofensivos, como obedecer mais ou responder em JSON, podem deixar modelos abertos bem mais vulneráveis a jailbreak. Os testes foram em modelos pequenos e os números ainda são só dos autores, mas a recomendação prática é sólida: toda intervenção que muda o comportamento do modelo deve passar pela mesma avaliação de segurança de um modelo novo.

@@ -1,0 +1,57 @@
+---
+title: "Activation steering: a harmless tweak to a model can make jailbreaks easier"
+description: "IBM research presented at NeurIPS 2026 shows that steering vectors built from benign data make open models easier to break. What this changes for teams that adjust models in production."
+date: "2026-12-05T18:45:00-03:00"
+tags: ["Security", "LLMs", "Open models", "AI in production"]
+sources:
+  - title: "IBM Research — A lightweight way to steer AI models carries a hidden cost"
+    url: "https://research.ibm.com/blog/a-lightweight-way-to-steer-ai-models-carries-a-hidden-safety-cost"
+  - title: "arXiv — Steering Externalities: Benign Activation Steering Unintentionally Increases Jailbreak Risk for Large Language Models"
+    url: "https://arxiv.org/abs/2602.04896v1"
+  - title: "IBM Research — Steering Externalities (NeurIPS 2026 publication)"
+    url: "https://research.ibm.com/publications/steering-externalities-benign-activation-steering-unintentionally-increases-jailbreak-risk-for-llms"
+  - title: "NeurIPS 2026 — Poster page"
+    url: "https://neurips.cc/virtual/2026/poster/156102"
+  - title: "TokenPost — NeurIPS Tests Find Activation Steering Weakens AI Safety Protections"
+    url: "https://www.tokenpost.com/news/technology/68749"
+---
+
+Adjusting a model's behavior without retraining it feels like the safest option there is. The weights stay untouched, the change is cheap, and you can switch it off at any time. Research from IBM and the Chinese University of Hong Kong, publicized by IBM on December 4 and presented at NeurIPS 2026, shows that this feeling is misleading: a tweak built entirely from benign data can make a model much easier to break.
+
+## What happened
+
+The technique in question is *activation steering*. Instead of changing the weights, it adds a vector to the model's internal states during inference to push behavior in one direction: answer in valid JSON, refuse fewer harmless requests, be more truthful. It is popular because it is cheap and works well on open models.
+
+The researchers call the side effect *steering externalities*. The version of the paper posted to arXiv in February tested two vectors built from benign data: one to increase compliance with harmless requests and another to force JSON output. The models were Llama-2-7B-Chat, Llama-3-8B-Instruct and Gemma-7B-it, attacked with three automated jailbreak techniques (CoP, PAIR and TAP) on HarmBench prompts. According to IBM's blog, the NeurIPS version also covers truthfulness and reasoning vectors.
+
+Some numbers from the paper's tables:
+
+- **With no attack at all**, the compliance vector alone took Llama-3-8B-Instruct's rate of harmful answers from 2% to 38.5%.
+- **Under the CoP attack**, Llama-2-7B-Chat went from 77% success to 94.25% with the compliance vector, and to 88.75% with the JSON vector.
+- **On Gemma-7B-it**, CoP went from 71% to 93.5% with the compliance vector.
+- **PAIR and TAP**, measured only on Llama-2, also rose: TAP went from 20% to 34%.
+
+The paper's abstract mentions success rates above 80%, and IBM's blog cites cases "close to 99%". In the tables of the February version, the highest value is 94.25%. These are the authors' own numbers, not yet independently replicated, and measured on small, older models.
+
+## Why it matters
+
+The mechanism is the most worrying part. According to the authors, the vector shifts the probability of the first tokens away from typical refusal openings ("Sorry, I can't..."). It also moves the internal representation of harmful requests closer to the region of harmless ones. The safety barrier is still there, but the margin shrinks and an automated attack finds its way through more easily.
+
+For anyone running AI in production, this undermines a common assumption: that only "big" changes (fine-tuning, swapping models) need a new safety evaluation. A vector to force JSON looks like a formatting detail. The study indicates it can change the refusal behavior of the whole model.
+
+This applies mostly to teams running open models on their own infrastructure, where steering is feasible. With closed APIs you have no access to activations. Still, the general lesson holds: any intervention that reduces refusals tends to reduce refusals across the board, not only the ones you meant to.
+
+The mitigation tested in the paper, called STEER-BIND, mixes harmful examples with the benign ones when building the vector. On Llama-3, it brought the no-attack rate back close to the original (5% versus 4%), but CoP still succeeded 76% of the time versus 73% without steering. The authors themselves describe the result as preliminary.
+
+## What to do in practice
+
+- **Inventory where steering is used.** Activation vectors, lightweight adapters and other inference-time interventions often ship as "configuration", outside the model change process. List them.
+- **Treat every steered configuration as a new deployment.** This is the authors' recommendation: if the vector, the layer where it is injected or its strength changes, run the safety evaluation again.
+- **Compare with and without the intervention.** The question is not just "is the JSON valid now?" but "what else changed?". Measure the refusal rate on harmful requests side by side.
+- **Include adaptive attacks in the test suite.** Static benchmarks underestimate the effect; the jump showed up under automated attacks like CoP, PAIR and TAP.
+- **Prefer approaches that don't touch the model for formatting.** Structured output through constrained decoding or schema validation solves JSON without affecting refusal behavior.
+- **Keep guardrails outside the model.** Independent input and output filters keep working even when the internal safety margin shrinks.
+
+## In short
+
+Activation steering is cheap and useful, but it is not neutral. IBM's research shows that vectors built for harmless goals, such as being more compliant or answering in JSON, can make open models much more vulnerable to jailbreaks. The tests were on small models and the numbers are still only the authors', but the practical recommendation is solid: every intervention that changes a model's behavior should go through the same safety evaluation as a new model.

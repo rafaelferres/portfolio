@@ -1,0 +1,57 @@
+---
+title: "Activation steering: un ajuste inofensivo al modelo puede facilitar el jailbreak"
+description: "Una investigación de IBM presentada en NeurIPS 2026 muestra que vectores de steering creados con datos benignos hacen más fácil vulnerar modelos abiertos. Qué cambia para quien ajusta modelos en producción."
+date: "2026-12-05T18:45:00-03:00"
+tags: ["Seguridad", "LLMs", "Modelos abiertos", "IA en producción"]
+sources:
+  - title: "IBM Research — A lightweight way to steer AI models carries a hidden cost"
+    url: "https://research.ibm.com/blog/a-lightweight-way-to-steer-ai-models-carries-a-hidden-safety-cost"
+  - title: "arXiv — Steering Externalities: Benign Activation Steering Unintentionally Increases Jailbreak Risk for Large Language Models"
+    url: "https://arxiv.org/abs/2602.04896v1"
+  - title: "IBM Research — Steering Externalities (publicación en NeurIPS 2026)"
+    url: "https://research.ibm.com/publications/steering-externalities-benign-activation-steering-unintentionally-increases-jailbreak-risk-for-llms"
+  - title: "NeurIPS 2026 — Página del póster"
+    url: "https://neurips.cc/virtual/2026/poster/156102"
+  - title: "TokenPost — NeurIPS Tests Find Activation Steering Weakens AI Safety Protections"
+    url: "https://www.tokenpost.com/news/technology/68749"
+---
+
+Ajustar el comportamiento de un modelo sin reentrenarlo parece la opción más segura que existe. No se tocan los pesos, el cambio es barato y se puede apagar en cualquier momento. Una investigación de IBM y la Universidad China de Hong Kong, difundida por IBM el 4 de diciembre y presentada en NeurIPS 2026, muestra que esa sensación engaña: un ajuste hecho con datos totalmente benignos puede hacer que el modelo sea mucho más fácil de vulnerar.
+
+## Qué pasó
+
+La técnica en cuestión es el *activation steering*. En lugar de modificar los pesos, suma un vector a los estados internos del modelo durante la inferencia para empujar el comportamiento en una dirección: responder en JSON válido, rechazar menos pedidos inofensivos, ser más veraz. Es popular porque cuesta poco y funciona bien en modelos abiertos.
+
+Los investigadores llamaron al efecto secundario *steering externalities*. La versión del artículo publicada en arXiv en febrero probó dos vectores creados con datos benignos: uno para aumentar la obediencia a pedidos inofensivos y otro para forzar salida en JSON. Los modelos fueron Llama-2-7B-Chat, Llama-3-8B-Instruct y Gemma-7B-it, atacados con tres técnicas automáticas de jailbreak (CoP, PAIR y TAP) sobre prompts de HarmBench. Según el blog de IBM, la versión de NeurIPS también cubre vectores de veracidad y de razonamiento.
+
+Algunos números de las tablas del artículo:
+
+- **Sin ningún ataque**, solo el vector de obediencia llevó la tasa de respuestas dañinas del Llama-3-8B-Instruct del 2% al 38,5%.
+- **Con el ataque CoP**, el Llama-2-7B-Chat pasó del 77% de éxito al 94,25% con el vector de obediencia, y al 88,75% con el vector de JSON.
+- **En Gemma-7B-it**, CoP pasó del 71% al 93,5% con el vector de obediencia.
+- **PAIR y TAP**, medidos solo en Llama-2, también subieron: TAP pasó del 20% al 34%.
+
+El resumen del artículo habla de tasas de éxito superiores al 80% y el blog de IBM cita casos "cerca del 99%". En las tablas de la versión de febrero, el valor más alto es 94,25%. Son números de los propios autores, todavía sin replicación independiente, y medidos en modelos pequeños y antiguos.
+
+## Por qué importa
+
+El mecanismo es lo que más preocupa. Según los autores, el vector cambia la probabilidad de los primeros tokens y aleja la respuesta de las aperturas típicas de rechazo ("Lo siento, no puedo..."). Además, acerca la representación interna de los pedidos dañinos a la región de los pedidos inofensivos. La barrera de seguridad sigue ahí, pero el margen se reduce y un ataque automatizado encuentra el camino con más facilidad.
+
+Para quien opera IA en producción, esto desarma un supuesto común: que solo los cambios "grandes" (fine-tuning, cambio de modelo) necesitan una nueva evaluación de seguridad. Un vector para forzar JSON parece un detalle de formato. El estudio indica que puede alterar el comportamiento de rechazo de todo el modelo.
+
+Esto aplica sobre todo a quien usa modelos abiertos en infraestructura propia, donde el steering es viable. En APIs cerradas no hay acceso a las activaciones. Aun así, la lección general sirve: cualquier intervención que reduce rechazos tiende a reducir rechazos en general, no solo los que querías.
+
+La mitigación probada en el artículo, llamada STEER-BIND, mezcla ejemplos dañinos con los benignos al crear el vector. En Llama-3, devolvió la tasa sin ataque a un valor cercano al original (5% frente a 4%), pero CoP aún tuvo un 76% de éxito frente al 73% sin steering. Los propios autores consideran el resultado preliminar.
+
+## Qué hacer en la práctica
+
+- **Haz un inventario de dónde hay steering.** Vectores de activación, adaptadores ligeros y otras intervenciones en inferencia suelen entrar como "configuración", fuera del proceso de cambio de modelo. Lístalos.
+- **Trata cada configuración con steering como un nuevo despliegue.** Es la recomendación de los autores: si cambia el vector, la capa donde se inyecta o su intensidad, vuelve a correr la evaluación de seguridad.
+- **Compara con y sin la intervención.** La pregunta no es solo "¿el JSON ya es válido?", sino "¿qué más cambió?". Mide la tasa de rechazo ante pedidos dañinos lado a lado.
+- **Incluye ataques adaptativos en la batería de pruebas.** Los benchmarks estáticos subestiman el efecto; el salto apareció bajo ataques automatizados como CoP, PAIR y TAP.
+- **Prefiere soluciones que no toquen el modelo para el formato.** La salida estructurada con decodificación restringida o validación de schema resuelve el JSON sin afectar el comportamiento de rechazo.
+- **Mantén los guardrails fuera del modelo.** Los filtros de entrada y salida independientes siguen funcionando aunque el margen de seguridad interno disminuya.
+
+## En resumen
+
+El activation steering es barato y útil, pero no es neutral. La investigación de IBM muestra que vectores creados para objetivos inofensivos, como obedecer más o responder en JSON, pueden hacer que los modelos abiertos sean mucho más vulnerables al jailbreak. Las pruebas fueron en modelos pequeños y los números todavía son solo de los autores, pero la recomendación práctica es sólida: toda intervención que cambia el comportamiento de un modelo debería pasar por la misma evaluación de seguridad que un modelo nuevo.
