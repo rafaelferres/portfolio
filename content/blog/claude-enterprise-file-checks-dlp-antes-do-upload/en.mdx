@@ -1,0 +1,61 @@
+---
+title: "File checks in Claude Enterprise: your DLP now decides before the file is stored"
+description: "Anthropic now sends claude.ai uploads to the company's own security server before storing them. The feature is useful, but its defaults and coverage gaps deserve attention."
+date: "2026-12-06T18:50:00-03:00"
+tags: ["AI Governance", "Security", "Anthropic", "DLP"]
+sources:
+  - title: "Claude — Changelog: Inference hooks can now check uploaded files (beta, Dec 4, 2026)"
+    url: "https://claude.com/changelog/inference-hooks-check-uploaded-files"
+  - title: "Claude Platform Docs — File checks (beta)"
+    url: "https://platform.claude.com/docs/en/manage-claude/inference-hooks-file-checks.md"
+  - title: "Claude Platform Docs — Configure Inference hooks"
+    url: "https://platform.claude.com/docs/en/manage-claude/inference-hooks-configuration.md"
+  - title: "Beri — Your Claude Enterprise DLP Server Can Now Block Uploads"
+    url: "https://www.beri.net/article/claude-enterprise-inference-hooks-file-checks-beta-block-uploads-before-storage-mip-sensitivity-labels-fail-open-claude-code-cowork-not-covered-hipaa-excluded-dlp-checklist"
+---
+
+One of the most common questions from security teams when a company rolls out an AI assistant is simple: what happens when someone drags into the chat a spreadsheet that should never leave the building? On December 4, Anthropic gave Claude Enterprise customers a partial answer. In beta, *inference hooks* now also check files uploaded on claude.ai, and the company's own security server can block an upload before the file is stored or reaches the model.
+
+## What happened
+
+Inference hooks already let a customer's server receive prompts and tool calls and answer "allow" or "deny" before inference. What's new is another type of request, the *file frame*, sent when a member attaches a file in a chat or project.
+
+According to the documentation, the flow works like this:
+
+- The member attaches the file. If it exceeds the size limit set by the company, it is refused without a check.
+- Anthropic reads Microsoft Purview (MIP) sensitivity labels from Word, Excel, PowerPoint and PDF files.
+- The company's server receives metadata, labels, the member ID and the conversation ID. The file content is included only if **Send file content** is turned on.
+- On `allow`, the upload proceeds. On `deny`, the file is neither stored nor passed to Claude.
+
+The feature is off by default. Only the organization Owner can turn it on, under Organization settings > Data and privacy > Inference hooks. The default verdict timeout for files is 10,000 ms, and the size limit goes up to 30 MB.
+
+## Why it matters
+
+So far, data control for enterprise assistants has tended to sit at two extremes: block the whole product or trust employee training. A check at upload time, connected to the DLP the company already runs, is a useful middle ground. Being able to decide on the label alone, without sending the file to the server, also helps teams that don't want yet another copy of sensitive data.
+
+But Anthropic's own documentation is candid about the limits, and those are what matter to anyone putting this into production:
+
+- **Fail open by default.** When the endpoint is first saved, the failure mode is "Allow the request." If the server is down or slow, the file goes through unchecked. This setting is shared with prompt checks.
+- **An old server allows everything.** The protocol tells the server to answer `allow` to request types it doesn't recognize. Turning the option on without updating the server will let every file through. And the connection test doesn't send a file frame, so it won't catch the problem.
+- **Partial coverage.** Claude Code, Cowork, cloud sessions, the new version of projects, the Files API, Claude Tag and Claude in Chrome are not checked. Neither are files brought in by connectors, text synced from Google Drive, or files from Slack, Teams, Discord or email.
+- **Text becomes a prompt.** Text or code files that the app reads itself are sent as message text, with no file check. Only the prompt check sees them, and possibly only part of them.
+- **A label is just text.** Anyone who can edit the file can change or remove its label. The documentation says the check catches mistakes, not someone trying to get around it.
+- **HIPAA plans are excluded.** Organizations on a HIPAA-ready Enterprise plan can't use file checks, and moving to that plan removes the feature with no notice on the settings page.
+
+None of this takes away the feature's value. It shows that it is one more layer, not a boundary.
+
+## What to do in practice
+
+If I were responsible for governing a corporate assistant, this is what I would do:
+
+1. **Update the server before turning the option on.** Make sure it handles file frames and still answers prompts, because the connection test and circuit breaker recovery only use prompts.
+2. **Test with a real file.** After enabling it, upload a file your rules should deny (not a `.txt`, which may not be checked at all) and confirm the refusal in the server log.
+3. **Write a policy for all four label outcomes.** The answer can be `found`, `unreadable`, `not_applicable` or `not_checked`. Decide what to do with each one, including encrypted files and ZIPs, which hide the label.
+4. **Choose the failure mode deliberately.** Fail open keeps work flowing; fail closed protects data but blocks users if the server goes down. Document the decision and monitor the circuit breaker.
+5. **Start in shadow mode.** Run the rules against real traffic without blocking anyone, tune out false positives, and only then enforce verdicts.
+6. **Map what's left out.** List which surfaces your company uses (Claude Code, connectors, Chrome) and define another control for each. Keep prompt checks on.
+7. **Review your plan.** If you are moving to a HIPAA-ready plan, put another upload control in place before the switch.
+
+## In short
+
+File checks in Claude Enterprise bring the company's DLP to the right moment: before the file is stored. It is real progress for anyone governing generative AI day to day. But the default is to fail open, coverage applies only to chats and projects on claude.ai, and the feature is still in beta. Treat it as a useful layer within a broader strategy, and test it with real files before relying on it.

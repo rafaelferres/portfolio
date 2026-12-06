@@ -1,0 +1,61 @@
+---
+title: "File checks no Claude Enterprise: o DLP agora decide antes de o arquivo ser guardado"
+description: "A Anthropic passou a enviar uploads do claude.ai para o servidor de segurança da empresa antes de armazená-los. O recurso é útil, mas os padrões e as lacunas de cobertura pedem atenção."
+date: "2026-12-06T18:50:00-03:00"
+tags: ["Governança de IA", "Segurança", "Anthropic", "DLP"]
+sources:
+  - title: "Claude — Changelog: Inference hooks can now check uploaded files (beta, 4 dez. 2026)"
+    url: "https://claude.com/changelog/inference-hooks-check-uploaded-files"
+  - title: "Claude Platform Docs — File checks (beta)"
+    url: "https://platform.claude.com/docs/en/manage-claude/inference-hooks-file-checks.md"
+  - title: "Claude Platform Docs — Configure Inference hooks"
+    url: "https://platform.claude.com/docs/en/manage-claude/inference-hooks-configuration.md"
+  - title: "Beri — Your Claude Enterprise DLP Server Can Now Block Uploads"
+    url: "https://www.beri.net/article/claude-enterprise-inference-hooks-file-checks-beta-block-uploads-before-storage-mip-sensitivity-labels-fail-open-claude-code-cowork-not-covered-hipaa-excluded-dlp-checklist"
+---
+
+Uma das perguntas mais comuns de times de segurança quando a empresa libera um assistente de IA é simples: o que acontece quando alguém arrasta para o chat uma planilha que não deveria sair de casa? Em 4 de dezembro, a Anthropic deu uma resposta parcial para clientes do Claude Enterprise. Em beta, os *inference hooks* agora também checam arquivos enviados no claude.ai, e o servidor de segurança da própria empresa pode bloquear o upload antes de o arquivo ser armazenado ou chegar ao modelo.
+
+## O que aconteceu
+
+Os inference hooks já permitiam que um servidor da empresa cliente recebesse prompts e chamadas de ferramenta e respondesse "permitir" ou "negar" antes da inferência. A novidade é um novo tipo de requisição, o *file frame*, enviado quando um membro anexa um arquivo em um chat ou projeto.
+
+Pela documentação, o fluxo é este:
+
+- O membro anexa o arquivo. Se passar do limite de tamanho definido pela empresa, é recusado sem consulta.
+- A Anthropic lê os rótulos de sensibilidade do Microsoft Purview (MIP) em arquivos Word, Excel, PowerPoint e PDF.
+- O servidor da empresa recebe metadados, rótulos, o ID do membro e o ID da conversa. O conteúdo do arquivo só vai junto se a opção **Send file content** estiver ligada.
+- Com `allow`, o upload segue. Com `deny`, o arquivo não é guardado nem repassado ao Claude.
+
+O recurso vem desligado. Só o Owner da organização pode ativá-lo, em Organization settings > Data and privacy > Inference hooks. O tempo de resposta padrão para arquivos é de 10.000 ms, e o limite de tamanho vai até 30 MB.
+
+## Por que importa
+
+Até aqui, o controle de dados em assistentes corporativos costumava ficar em dois extremos: bloquear o produto inteiro ou confiar no treinamento dos funcionários. Uma checagem no momento do upload, ligada ao DLP que a empresa já tem, é um meio-termo útil. A possibilidade de decidir só pelo rótulo, sem mandar o arquivo para o servidor, também ajuda quem não quer criar mais uma cópia de dados sensíveis.
+
+Mas a documentação da própria Anthropic é franca sobre os limites, e são eles que importam para quem vai colocar isso em produção:
+
+- **Falha aberta por padrão.** Ao salvar o endpoint pela primeira vez, o modo de falha é "Allow the request". Se o servidor cair ou demorar, o arquivo passa sem checagem. Esse modo é compartilhado com a checagem de prompts.
+- **Servidor antigo libera tudo.** O protocolo manda o servidor responder `allow` para tipos de requisição que ele não reconhece. Quem ligar a opção sem atualizar o servidor vai liberar todos os arquivos. E o botão de teste de conexão não envia file frame, então não detecta o problema.
+- **Cobertura parcial.** Não passam pela checagem Claude Code, Cowork, sessões na nuvem, a nova versão de projetos, a Files API, Claude Tag e Claude in Chrome. Também ficam de fora arquivos trazidos por conectores, textos sincronizados do Google Drive e arquivos de Slack, Teams, Discord ou e-mail.
+- **Texto vira prompt.** Arquivos de texto ou código que o app lê sozinho são enviados como texto da mensagem, sem file check. Só a checagem de prompts os vê, e talvez só em parte.
+- **Rótulo é só texto.** Quem pode editar o arquivo pode trocar ou remover o rótulo. A documentação diz que a checagem pega erros, não quem quer contorná-la.
+- **Planos com HIPAA ficam de fora.** Organizações em plano Enterprise preparado para HIPAA não podem usar file checks, e quem migra para esse plano perde o recurso sem aviso na tela de configuração.
+
+Nada disso tira o valor do recurso. Mostra que ele é uma camada a mais, não uma fronteira.
+
+## O que fazer na prática
+
+Se eu fosse responsável pela governança de um assistente corporativo, faria assim:
+
+1. **Atualizar o servidor antes de ligar a opção.** Garanta que ele trata file frames e que ainda responde a prompts, porque o teste de conexão e a recuperação do circuit breaker usam só prompts.
+2. **Testar com um arquivo real.** Depois de ativar, envie um arquivo que suas regras devem negar (não um `.txt`, que pode nem ser checado) e confirme a recusa no log do servidor.
+3. **Escrever a política para os quatro casos de rótulo.** A resposta pode ser `found`, `unreadable`, `not_applicable` ou `not_checked`. Decida o que fazer com cada uma, inclusive com arquivos criptografados e ZIPs, que escondem o rótulo.
+4. **Escolher o modo de falha conscientemente.** Falha aberta mantém o trabalho fluindo; falha fechada protege, mas trava usuários se o servidor cair. Documente a decisão e monitore o circuit breaker.
+5. **Começar em shadow mode.** Rode as regras contra o tráfego real sem bloquear ninguém, ajuste os falsos positivos e só depois passe a impor os vereditos.
+6. **Mapear o que fica de fora.** Liste quais superfícies sua empresa usa (Claude Code, conectores, Chrome) e defina outro controle para cada uma. Mantenha a checagem de prompts ligada.
+7. **Revisar o plano contratado.** Se houver migração para um plano com HIPAA, preveja outro controle para uploads antes da mudança.
+
+## Em resumo
+
+A checagem de arquivos no Claude Enterprise leva o DLP da empresa para o momento certo: antes de o arquivo ser armazenado. É um avanço real para quem governa IA generativa no dia a dia. Mas o padrão é falhar aberto, a cobertura vale só para chats e projetos do claude.ai e o recurso ainda está em beta. Trate-o como uma camada útil dentro de uma estratégia maior, e teste com arquivos de verdade antes de confiar nele.
