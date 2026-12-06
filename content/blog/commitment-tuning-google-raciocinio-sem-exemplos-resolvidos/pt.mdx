@@ -1,0 +1,62 @@
+---
+title: "Commitment tuning: Google treina raciocínio sem passo a passo, e o gabarito vira o gargalo"
+description: "O Google Research detalhou o commitment tuning, que ensina modelos a raciocinar sem exemplos resolvidos passo a passo. O que isso muda para quem quer especializar modelos com dados internos."
+date: "2026-12-06T11:45:00-03:00"
+tags: ["Pesquisa", "Fine-tuning", "Raciocínio", "Google", "IA em produção"]
+sources:
+  - title: "Google Research — Commitment tuning: Training reasoning models without annotated rationales"
+    url: "https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/"
+  - title: "arXiv — artigo 2604.25907 (Lin e Ie)"
+    url: "https://arxiv.org/abs/2604.25907"
+  - title: "TNW — Google finds a way to train reasoning AI without worked examples"
+    url: "https://thenextweb.com/news/google-commitment-tuning-reasoning-models-without-rationales"
+  - title: "Let's Data Science — Google Researchers Propose Commitment Tuning for Reasoning Models Without Rationales"
+    url: "https://letsdatascience.com/news/google-researchers-propose-commitment-tuning-for-reasoning-m-a0d0e131"
+---
+
+Quem já tentou especializar um modelo de raciocínio em uma tarefa interna conhece a parte cara: escrever, ou mandar escrever, exemplos resolvidos passo a passo. Em 4 de dezembro, o Google Research detalhou no seu blog o *commitment tuning*, um método que treina o raciocínio a partir de pares de pergunta e resposta, sem nenhum passo a passo anotado. O artigo, de Chu-Cheng Lin e Eugene Ie, está no arXiv desde abril e foi revisado depois disso.
+
+## O que aconteceu
+
+A receita padrão para modelos de raciocínio tem duas etapas. Primeiro, fine-tuning supervisionado (SFT) com raciocínios escritos. Depois, aprendizado por reforço com recompensa verificável (RLVR), que premia a resposta certa. A primeira etapa existe por um motivo prático: quando o modelo quase nunca acerta, o reforço não tem sinal para aprender e trava. É o chamado *cold start*.
+
+A proposta do Google junta as duas pontas em uma família de funções de perda controlada por um único parâmetro, q, entre 0 e 1. Com q = 0, o treino é RLVR puro. Com q = 1, ele maximiza a probabilidade da resposta correta e trata o raciocínio como uma variável oculta, que o modelo descobre sozinho. Na prática, q decide quanto peso extra recebem os exemplos que o modelo ainda erra. O algoritmo resultante se chama GARL (Gradient-Amplified RL) e roda em uma etapa só.
+
+Os testes usaram três bases de perguntas e respostas em texto (FinQA, HotPotQA e MuSiQue) e três modelos pequenos e abertos: Qwen 3 0.6B, Qwen 3 8B e Gemma 4 E4B. Os números principais, todos reportados pelos próprios autores:
+
+- Sem prompts nem exemplos, o reforço padrão (GRPO) ficou em zero em todos os modelos e bases.
+- O GARL saiu do zero quando q passou de um limite que varia por modelo: 0,75 no Qwen 3 0.6B, 0,85 no Qwen 3 8B e 0,5 ou 0,75 no Gemma 4 E4B, conforme a base.
+- Contra um GRPO ajudado por prompts e recompensa ajustada, o GARL teve voto majoritário entre 1,5 e 29,7 pontos maior, dependendo do modelo e da base.
+
+## O ponto que mais importa: gabarito errado
+
+O resultado mais útil para quem opera não é o ganho, é o custo. Os autores trocaram 20% das respostas do FinQA por respostas erradas e treinaram o Qwen 3 0.6B. Com q = 1, a métrica pass@1 caiu de 21,9 para 15,6, uma perda relativa de 29%. Com q = 0,75, a queda foi de no máximo 3%.
+
+A leitura é direta. Quanto mais o método insiste nos exemplos difíceis, mais rápido sai do zero, e mais decora os erros do gabarito. Segundo o Google, isso também explica por que a receita tradicional coloca o SFT antes do reforço.
+
+## Por que importa
+
+Para quem lidera IA em produção, o recado é que o gargalo da especialização pode mudar de lugar. Em vez de pagar especialistas para escrever raciocínios, o insumo principal passa a ser um conjunto de perguntas com respostas verificáveis e confiáveis. Muitas empresas já têm algo parecido: chamados resolvidos, conciliações, cálculos auditados, respostas aprovadas por um especialista.
+
+Mas é preciso ler os limites com cuidado:
+
+- **Escala pequena.** Os modelos testados vão de 0,6 a 8 bilhões de parâmetros. Nada diz como o método se comporta em modelos maiores.
+- **Só texto.** Robótica e ciência aparecem como alvo, mas não foram testadas.
+- **Pouca repetição.** A maioria dos experimentos rodou uma vez só; apenas parte dos resultados do Qwen 3 0.6B tem média de até três sementes.
+- **Sem verificação independente.** Os números são do próprio Google e ainda não foram reproduzidos por terceiros.
+- **q não é universal.** O limite certo muda por modelo e por base, então precisa ser ajustado em cada caso.
+
+## O que fazer na prática
+
+Se o seu time considera especializar um modelo aberto para uma tarefa com resposta verificável, eu faria assim:
+
+1. **Comece pelo gabarito, não pelo método.** Meça quanto do seu conjunto de respostas está errado antes de treinar. O experimento mostra que 20% de ruído já pode custar quase um terço da acurácia na configuração mais agressiva.
+2. **Separe uma validação limpa.** Os autores escolheram q usando dados de validação. Sem um conjunto revisado à parte, não dá para ajustar o parâmetro nem saber se o modelo aprendeu ou decorou.
+3. **Teste mais de um valor de q.** Trate-o como hiperparâmetro: varra alguns valores e compare acerto e sensibilidade a ruído.
+4. **Compare com a receita atual.** Rode o caminho tradicional (SFT com poucos exemplos escritos, depois reforço) no mesmo orçamento. O ganho relatado foi sobre um baseline específico, não sobre qualquer pipeline.
+5. **Repita com sementes diferentes.** Se o resultado só aparece em uma rodada, não é resultado.
+6. **Avalie o raciocínio, não só a resposta.** Como o passo a passo nasce sem supervisão, revise amostras antes de expor o modelo a usuários ou a decisões auditáveis.
+
+## Em resumo
+
+O commitment tuning mostra que dá para ensinar raciocínio sem exemplos resolvidos, ao menos em modelos pequenos e tarefas de texto. O ganho vem com um preço claro: quanto mais agressivo o treino, mais ele absorve os erros do gabarito. Para quem quer especializar modelos com dados internos, o investimento que mais rende continua sendo um conjunto de respostas certas e bem validadas.

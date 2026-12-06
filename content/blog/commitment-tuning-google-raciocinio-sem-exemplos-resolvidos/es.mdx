@@ -1,0 +1,62 @@
+---
+title: "Commitment tuning: sin ejemplos resueltos, el cuello de botella son las respuestas"
+description: "Google Research detalló el commitment tuning, que enseña a los modelos a razonar sin ejemplos resueltos paso a paso. Qué cambia para quienes quieren especializar modelos con datos internos."
+date: "2026-12-06T11:45:00-03:00"
+tags: ["Investigación", "Fine-tuning", "Razonamiento", "Google", "IA en producción"]
+sources:
+  - title: "Google Research — Commitment tuning: Training reasoning models without annotated rationales"
+    url: "https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/"
+  - title: "arXiv — artículo 2604.25907 (Lin e Ie)"
+    url: "https://arxiv.org/abs/2604.25907"
+  - title: "TNW — Google finds a way to train reasoning AI without worked examples"
+    url: "https://thenextweb.com/news/google-commitment-tuning-reasoning-models-without-rationales"
+  - title: "Let's Data Science — Google Researchers Propose Commitment Tuning for Reasoning Models Without Rationales"
+    url: "https://letsdatascience.com/news/google-researchers-propose-commitment-tuning-for-reasoning-m-a0d0e131"
+---
+
+Quien ya intentó especializar un modelo de razonamiento en una tarea interna conoce la parte cara: escribir, o pagar para que alguien escriba, ejemplos resueltos paso a paso. El 4 de diciembre, Google Research detalló en su blog el *commitment tuning*, un método que entrena el razonamiento a partir de pares de pregunta y respuesta, sin ningún paso a paso anotado. El artículo, de Chu-Cheng Lin y Eugene Ie, está en arXiv desde abril y fue revisado después.
+
+## Qué pasó
+
+La receta estándar para modelos de razonamiento tiene dos etapas. Primero, fine-tuning supervisado (SFT) con razonamientos escritos. Después, aprendizaje por refuerzo con recompensa verificable (RLVR), que premia la respuesta correcta. La primera etapa existe por una razón práctica: cuando el modelo casi nunca acierta, el refuerzo no tiene señal de la que aprender y se estanca. Es el llamado *cold start*.
+
+La propuesta de Google une ambos extremos en una familia de funciones de pérdida controlada por un solo parámetro, q, entre 0 y 1. Con q = 0, el entrenamiento es RLVR puro. Con q = 1, maximiza la probabilidad de la respuesta correcta y trata el razonamiento como una variable oculta que el modelo descubre por sí solo. En la práctica, q decide cuánto peso extra reciben los ejemplos que el modelo todavía falla. El algoritmo resultante se llama GARL (Gradient-Amplified RL) y funciona en una sola etapa.
+
+Las pruebas usaron tres conjuntos de preguntas y respuestas en texto (FinQA, HotPotQA y MuSiQue) y tres modelos pequeños y abiertos: Qwen 3 0.6B, Qwen 3 8B y Gemma 4 E4B. Las cifras principales, todas reportadas por los propios autores:
+
+- Sin prompts ni ejemplos, el refuerzo estándar (GRPO) se quedó en cero en todos los modelos y conjuntos.
+- GARL salió de cero cuando q superó un umbral que varía por modelo: 0,75 en Qwen 3 0.6B, 0,85 en Qwen 3 8B y 0,5 o 0,75 en Gemma 4 E4B, según el conjunto.
+- Frente a un GRPO ayudado por prompts y una recompensa ajustada, GARL obtuvo un voto mayoritario entre 1,5 y 29,7 puntos más alto, según el modelo y el conjunto.
+
+## Lo que más importa: una clave de respuestas equivocada
+
+El resultado más útil para quien opera no es la ganancia, es el costo. Los autores cambiaron el 20% de las respuestas de FinQA por respuestas erróneas y entrenaron Qwen 3 0.6B. Con q = 1, la métrica pass@1 cayó de 21,9 a 15,6, una pérdida relativa del 29%. Con q = 0,75, la caída fue como máximo del 3%.
+
+La lectura es directa. Cuanto más insiste el método en los ejemplos difíciles, más rápido sale de cero, y más memoriza los errores de la clave de respuestas. Según Google, esto también explica por qué la receta tradicional pone el SFT antes del refuerzo.
+
+## Por qué importa
+
+Para quien lidera IA en producción, el mensaje es que el cuello de botella de la especialización puede cambiar de lugar. En vez de pagar a especialistas para escribir razonamientos, el insumo principal pasa a ser un conjunto de preguntas con respuestas verificables y confiables. Muchas empresas ya tienen algo parecido: tickets resueltos, conciliaciones, cálculos auditados, respuestas aprobadas por un experto.
+
+Pero hay que leer los límites con cuidado:
+
+- **Escala pequeña.** Los modelos probados van de 0,6 a 8 mil millones de parámetros. Nada indica cómo se comporta el método en modelos más grandes.
+- **Solo texto.** Robótica y ciencia aparecen como objetivo, pero no se probaron.
+- **Poca repetición.** La mayoría de los experimentos se ejecutó una sola vez; solo parte de los resultados de Qwen 3 0.6B promedia hasta tres semillas.
+- **Sin verificación independiente.** Las cifras son del propio Google y todavía no fueron reproducidas por terceros.
+- **q no es universal.** El umbral correcto cambia por modelo y por conjunto, así que hay que ajustarlo en cada caso.
+
+## Qué hacer en la práctica
+
+Si tu equipo está pensando en especializar un modelo abierto para una tarea con respuesta verificable, yo lo haría así:
+
+1. **Empieza por la clave de respuestas, no por el método.** Mide cuánto de tu conjunto de respuestas está mal antes de entrenar. El experimento muestra que un 20% de ruido ya puede costar casi un tercio de la precisión en la configuración más agresiva.
+2. **Separa una validación limpia.** Los autores eligieron q con datos de validación. Sin un conjunto revisado aparte, no se puede ajustar el parámetro ni saber si el modelo aprendió o memorizó.
+3. **Prueba más de un valor de q.** Trátalo como hiperparámetro: barre algunos valores y compara acierto y sensibilidad al ruido.
+4. **Compara con tu receta actual.** Ejecuta el camino tradicional (SFT con pocos ejemplos escritos y luego refuerzo) con el mismo presupuesto. La ganancia reportada fue sobre una línea base específica, no sobre cualquier pipeline.
+5. **Repite con semillas distintas.** Si el resultado solo aparece en una ejecución, no es un resultado.
+6. **Evalúa el razonamiento, no solo la respuesta.** Como el paso a paso surge sin supervisión, revisa muestras antes de exponer el modelo a usuarios o a decisiones auditables.
+
+## En resumen
+
+El commitment tuning muestra que se puede enseñar a razonar sin ejemplos resueltos, al menos en modelos pequeños y tareas de texto. La ganancia tiene un precio claro: cuanto más agresivo es el entrenamiento, más absorbe los errores de la clave de respuestas. Para quien quiere especializar modelos con datos internos, la inversión que más rinde sigue siendo un conjunto de respuestas correctas y bien validadas.

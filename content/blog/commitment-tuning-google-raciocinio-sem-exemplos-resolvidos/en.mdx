@@ -1,0 +1,62 @@
+---
+title: "Commitment tuning: reasoning without worked examples makes the answer key the bottleneck"
+description: "Google Research detailed commitment tuning, which teaches models to reason without step-by-step worked examples. What it changes for teams that want to specialize models on internal data."
+date: "2026-12-06T11:45:00-03:00"
+tags: ["Research", "Fine-tuning", "Reasoning", "Google", "AI in production"]
+sources:
+  - title: "Google Research — Commitment tuning: Training reasoning models without annotated rationales"
+    url: "https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/"
+  - title: "arXiv — paper 2604.25907 (Lin and Ie)"
+    url: "https://arxiv.org/abs/2604.25907"
+  - title: "TNW — Google finds a way to train reasoning AI without worked examples"
+    url: "https://thenextweb.com/news/google-commitment-tuning-reasoning-models-without-rationales"
+  - title: "Let's Data Science — Google Researchers Propose Commitment Tuning for Reasoning Models Without Rationales"
+    url: "https://letsdatascience.com/news/google-researchers-propose-commitment-tuning-for-reasoning-m-a0d0e131"
+---
+
+Anyone who has tried to specialize a reasoning model for an internal task knows the expensive part: writing, or paying someone to write, step-by-step worked examples. On December 4, Google Research detailed *commitment tuning* on its blog, a method that trains reasoning from question-and-answer pairs, with no annotated step-by-step reasoning at all. The paper, by Chu-Cheng Lin and Eugene Ie, has been on arXiv since April and has been revised since.
+
+## What happened
+
+The standard recipe for reasoning models has two stages. First, supervised fine-tuning (SFT) on written reasoning. Then reinforcement learning with verifiable rewards (RLVR), which rewards the right answer. The first stage exists for a practical reason: when the model almost never gets the answer right, reinforcement learning has no signal to learn from and stalls. This is the so-called *cold start*.
+
+Google's proposal joins both ends in a family of loss functions controlled by a single parameter, q, between 0 and 1. At q = 0, training is pure RLVR. At q = 1, it maximizes the probability of the correct answer and treats the reasoning as a hidden variable the model discovers on its own. In practice, q decides how much extra weight goes to examples the model still gets wrong. The resulting algorithm is called GARL (Gradient-Amplified RL) and runs in a single stage.
+
+The tests used three text question-answering datasets (FinQA, HotPotQA and MuSiQue) and three small open models: Qwen 3 0.6B, Qwen 3 8B and Gemma 4 E4B. The main numbers, all reported by the authors themselves:
+
+- With no prompts or examples, standard reinforcement learning (GRPO) scored zero on every model and dataset.
+- GARL got off zero once q passed a threshold that varies by model: 0.75 for Qwen 3 0.6B, 0.85 for Qwen 3 8B, and 0.5 or 0.75 for Gemma 4 E4B, depending on the dataset.
+- Against a GRPO helped by prompts and a reshaped reward, GARL's majority vote was 1.5 to 29.7 points higher, depending on model and dataset.
+
+## The point that matters most: a wrong answer key
+
+The most useful result for operators is not the gain, it is the cost. The authors replaced 20% of FinQA's answers with wrong ones and trained Qwen 3 0.6B. At q = 1, pass@1 fell from 21.9 to 15.6, a 29% relative loss. At q = 0.75, the drop was at most 3%.
+
+The reading is straightforward. The harder the method pushes on difficult examples, the faster it escapes zero, and the more it memorizes the errors in the answer key. According to Google, this also explains why the traditional recipe puts SFT before reinforcement learning.
+
+## Why it matters
+
+For people leading AI in production, the message is that the specialization bottleneck may move. Instead of paying experts to write reasoning, the main input becomes a set of questions with verifiable, reliable answers. Many companies already have something similar: resolved tickets, reconciliations, audited calculations, answers approved by an expert.
+
+But the limits need a careful read:
+
+- **Small scale.** The models tested range from 0.6 to 8 billion parameters. Nothing says how the method behaves on larger models.
+- **Text only.** Robotics and science are named as targets but were not tested.
+- **Little repetition.** Most experiments ran only once; only some of the Qwen 3 0.6B results average up to three seeds.
+- **No independent verification.** The numbers come from Google itself and have not yet been reproduced by third parties.
+- **q is not universal.** The right threshold changes by model and dataset, so it has to be tuned in each case.
+
+## What to do in practice
+
+If your team is considering specializing an open model for a task with a verifiable answer, this is how I would approach it:
+
+1. **Start with the answer key, not the method.** Measure how much of your answer set is wrong before training. The experiment shows that 20% noise can already cost almost a third of accuracy in the most aggressive setting.
+2. **Set aside a clean validation set.** The authors chose q using validation data. Without a separately reviewed set, you can neither tune the parameter nor tell whether the model learned or memorized.
+3. **Try more than one value of q.** Treat it as a hyperparameter: sweep a few values and compare accuracy and sensitivity to noise.
+4. **Compare against your current recipe.** Run the traditional path (SFT on a few written examples, then reinforcement learning) on the same budget. The reported gain was over a specific baseline, not over any pipeline.
+5. **Repeat with different seeds.** If the result only shows up in one run, it is not a result.
+6. **Evaluate the reasoning, not just the answer.** Since the step-by-step reasoning emerges without supervision, review samples before exposing the model to users or to auditable decisions.
+
+## In short
+
+Commitment tuning shows that reasoning can be taught without worked examples, at least on small models and text tasks. The gain comes with a clear price: the more aggressive the training, the more it absorbs errors in the answer key. For teams that want to specialize models on internal data, the investment that pays off most is still a set of correct, well-validated answers.
