@@ -1,0 +1,58 @@
+---
+title: "Pipedream goes dark: the agent connector layer has become a key vault"
+description: "An attacker took static API keys from Pipedream workspaces and made calls on behalf of end users. Perplexity switched off its connectors. What this teaches about agent credentials."
+date: "2026-12-07T18:45:00-03:00"
+tags: ["Security", "Agents", "Credentials", "AI in production"]
+sources:
+  - title: "Pipedream Status — security incident updates"
+    url: "https://status.pipedream.com/"
+  - title: "Perplexity Status — Third-party Computer connectors unavailable"
+    url: "https://status.perplexity.com/incidents/01M915PACNW98P5015NZ4NTQHE"
+  - title: "StepSecurity — Pipedream Security Incident: Development Environment Breach, Stolen API Keys, and a Full Platform Shutdown"
+    url: "https://www.stepsecurity.io/blog/pipedream-security-incident"
+  - title: "Hendry Adrian — Pipedream Confirms API Key Compromise After Two-Stage Intrusion"
+    url: "https://cyber.hendryadrian.com/article/20965/pipedream-confirms-api-key-compromise-after-two-stage-intrusion"
+---
+
+Pipedream, an integration platform that other products use to connect their users, and those users' agents, to third-party APIs, has been offline since December 4. An attacker got into customer workspaces, took static API keys and used them to call other systems on behalf of end users. Perplexity, which relied on Pipedream for the connectors in its Computer product, switched those connectors off as a precaution.
+
+For anyone leading AI in production, the message is simple: the layer that connects an agent to its tools holds the keys to everything the agent can reach. When that layer falls, trust in every one of those keys falls with it.
+
+## What happened
+
+According to Pipedream's status page, corroborated by StepSecurity and Hendry Adrian:
+
+- **December 2.** The attacker exploited a vulnerability, reached Pipedream's development environment and obtained a copy of some of its code. The company says it detected and contained the access the same day.
+- **December 3.** Using a different flaw, in the workspace invitation system, the attacker joined a limited number of customer workspaces, extracted some static API keys and made calls to third-party systems on behalf of some end users.
+- **December 4.** After further suspicious access attempts, Pipedream took the service offline. The same day it confirmed that end-user API keys for a subset of customers had been compromised and began contacting those affected.
+- **December 5 and 6.** The company published a timeline, asked customers to notify their end users and asked vendors to revoke the affected keys. It said the exploited flaws had been fixed and estimated that Pipedream Connect would be back by 5 pm Pacific time on December 8, with Workflows within 24 hours after that.
+
+Perplexity reported malicious activity from static API keys stored on Pipedream, advised anyone who connected static keys through those connectors to rotate them immediately, and said it currently sees no sign that OAuth tokens were affected. According to the company, the data and credentials stored on Perplexity's own platform were not compromised.
+
+Still undisclosed: the initial vulnerability, how many workspaces, customers and keys were hit, and which third-party systems received the calls.
+
+## Why it matters
+
+**The connector concentrates credentials.** A useful agent needs to talk to email, CRM, Slack, spreadsheets and internal systems. Integration platforms solve that by storing each user's credentials in one place. It is convenient, and it is exactly what makes that place valuable to an attacker: one flaw there is worth many.
+
+**The attacker acted as the user.** The calls were made with legitimate keys, on behalf of real users. To the system receiving the call, nothing looked wrong. That makes detection hard on the side of whoever issued the key, and it explains why Pipedream is asking vendors to revoke the keys instead of relying only on having blocked the intruder.
+
+**Static keys and OAuth do not weigh the same.** So far the confirmed damage is in static keys; for OAuth tokens, Perplexity says there is no indication of compromise. A static key usually has broad scope, never expires and only stops working when someone revokes it. An OAuth token usually has a defined scope, an expiry and a central revocation path.
+
+**The dependency is also about availability.** Even customers whose keys were not stolen lost their connectors. If your agent relies on a third-party platform to act, that platform's outage becomes your product's outage, and the contingency plan has to exist beforehand.
+
+## What to do in practice
+
+If I were reviewing a team's agent stack this week, I would go in this order:
+
+1. **If you use Pipedream, rotate the keys now.** Rotate every static key stored there without waiting to be notified, and review each issuing service's logs from December 2 onward for exports, new credentials, webhooks and permission changes.
+2. **Inventory where agent credentials live.** For each connector: which platform stores the credential, who owns it (the company or the end user), what its scope is, whether it expires and who can revoke it.
+3. **Prefer OAuth with minimal scope and short lifetimes.** Use static keys only when there is no alternative, with reduced scope and scheduled rotation. A credential that never expires is security debt.
+4. **Monitor credential use at the destination.** Per-key alerts at the issuing service (volume, origin, time of day, new operations) catch what the integration provider cannot see, including abuse carried out in a legitimate user's name.
+5. **Rehearse mass revocation.** Know, before an incident, how to revoke and reissue every credential behind a connector, and how to notify affected end users.
+6. **Treat your connector vendor as a critical vendor.** In the risk review, ask how credentials are stored and isolated between customers, how workspace invitations and access work, how quickly incidents are disclosed and what the plan is if the service stays down for days.
+7. **Have a degraded mode.** Decide what the agent does when a connector disappears: tell the user, fall back to a direct integration or clearly disable the feature, instead of failing silently.
+
+## In short
+
+The Pipedream incident is still open and several details have not been disclosed. But the lesson is already clear: the connector layer is where agent credentials pile up, so it needs vault-grade controls, not just integration plumbing. Scoped, time-limited credentials, monitoring at the destination and a rehearsed revocation plan are what separate a scare from a crisis.

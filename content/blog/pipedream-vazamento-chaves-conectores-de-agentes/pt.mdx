@@ -1,0 +1,58 @@
+---
+title: "Pipedream fora do ar: a camada de conectores dos agentes virou um cofre de chaves"
+description: "Um invasor tirou chaves de API estáticas de workspaces da Pipedream e fez chamadas em nome de usuários finais. A Perplexity desligou os conectores. O que isso ensina sobre credenciais de agentes."
+date: "2026-12-07T18:45:00-03:00"
+tags: ["Segurança", "Agentes", "Credenciais", "IA em produção"]
+sources:
+  - title: "Pipedream Status — atualizações do incidente de segurança"
+    url: "https://status.pipedream.com/"
+  - title: "Perplexity Status — Third-party Computer connectors unavailable"
+    url: "https://status.perplexity.com/incidents/01M915PACNW98P5015NZ4NTQHE"
+  - title: "StepSecurity — Pipedream Security Incident: Development Environment Breach, Stolen API Keys, and a Full Platform Shutdown"
+    url: "https://www.stepsecurity.io/blog/pipedream-security-incident"
+  - title: "Hendry Adrian — Pipedream Confirms API Key Compromise After Two-Stage Intrusion"
+    url: "https://cyber.hendryadrian.com/article/20965/pipedream-confirms-api-key-compromise-after-two-stage-intrusion"
+---
+
+A Pipedream, plataforma de integração que outros produtos usam para ligar seus usuários, e os agentes desses usuários, a APIs de terceiros, está fora do ar desde 4 de dezembro. Um invasor entrou em workspaces de clientes, levou chaves de API estáticas e usou essas chaves para fazer chamadas a outros sistemas em nome de usuários finais. A Perplexity, que usava a Pipedream nos conectores do seu produto Computer, desligou esses conectores por precaução.
+
+Para quem lidera IA em produção, o recado é direto: a camada que conecta o agente às ferramentas guarda as chaves de tudo o que o agente alcança. Quando ela cai, cai junto a confiança em todas essas chaves.
+
+## O que aconteceu
+
+Segundo a página de status da Pipedream, confirmada por StepSecurity e Hendry Adrian:
+
+- **2 de dezembro.** O invasor explorou uma vulnerabilidade, chegou ao ambiente de desenvolvimento da Pipedream e obteve uma cópia de parte do código. A empresa diz que detectou e conteve o acesso no mesmo dia.
+- **3 de dezembro.** Usando outra falha, no sistema de convites de workspace, o invasor entrou em um número limitado de workspaces de clientes, extraiu algumas chaves de API estáticas e fez chamadas a sistemas de terceiros em nome de alguns usuários finais.
+- **4 de dezembro.** Depois de novas tentativas suspeitas de acesso, a Pipedream tirou o serviço do ar. No mesmo dia, confirmou que chaves de API de usuários finais de parte dos clientes foram comprometidas e passou a avisar os afetados.
+- **5 e 6 de dezembro.** A empresa publicou a linha do tempo, pediu que os clientes avisem seus usuários finais e que os fornecedores revoguem as chaves afetadas. Disse que as falhas exploradas foram corrigidas e estimou a volta do Pipedream Connect até as 17h (horário do Pacífico) de 8 de dezembro, com os Workflows em até 24 horas depois disso.
+
+A Perplexity informou que houve atividade maliciosa a partir de chaves estáticas guardadas na Pipedream, recomendou que quem conectou chaves estáticas por esses conectores as troque imediatamente e disse não ver, até agora, sinal de que tokens OAuth tenham sido afetados. Segundo a empresa, os dados e as credenciais guardados na própria plataforma da Perplexity não foram comprometidos.
+
+O que ainda não foi divulgado: qual foi a vulnerabilidade de entrada, quantos workspaces, clientes e chaves foram atingidos e quais sistemas de terceiros receberam as chamadas.
+
+## Por que importa
+
+**O conector concentra credenciais.** Um agente útil precisa falar com e-mail, CRM, Slack, planilhas e sistemas internos. Plataformas de integração resolvem isso guardando as credenciais de cada usuário em um só lugar. É conveniente, e é exatamente o que torna esse lugar valioso para um atacante: uma falha ali vale por muitas.
+
+**O atacante agiu como o usuário.** As chamadas foram feitas com chaves legítimas, em nome de usuários reais. Para o sistema que recebeu a chamada, nada parecia errado. Isso torna a detecção difícil do lado de quem emitiu a chave e explica por que a Pipedream pede que os fornecedores revoguem as chaves, em vez de só confiar no bloqueio do invasor.
+
+**Chave estática e OAuth não pesam igual.** Até agora, o dano confirmado está nas chaves estáticas; para os tokens OAuth, a Perplexity diz não haver indicação de comprometimento. Uma chave estática costuma ter escopo amplo, não expira e só para de funcionar quando alguém a revoga. Um token OAuth costuma ter escopo definido, prazo e um caminho de revogação centralizado.
+
+**A dependência também é de disponibilidade.** Mesmo quem não teve chave roubada ficou sem os conectores. Se o seu agente depende de uma plataforma de terceiros para agir, a parada dela vira a parada do seu produto, e o plano de contingência precisa existir antes.
+
+## O que fazer na prática
+
+Se eu estivesse revisando a pilha de agentes de um time esta semana, faria nesta ordem:
+
+1. **Se você usa Pipedream, trocar as chaves agora.** Rotacionar todas as chaves estáticas guardadas lá, sem esperar notificação, e revisar os logs de cada serviço emissor a partir de 2 de dezembro procurando exportações, novas credenciais, webhooks e mudanças de permissão.
+2. **Fazer o inventário de onde as credenciais dos agentes moram.** Para cada conector: qual plataforma guarda a credencial, de quem ela é (empresa ou usuário final), qual o escopo, se expira e quem consegue revogá-la.
+3. **Preferir OAuth com escopo mínimo e prazo curto.** Usar chave estática só quando não houver alternativa, com escopo reduzido e rotação programada. Credencial que nunca expira é dívida de segurança.
+4. **Monitorar o uso da credencial no destino.** Alertas por chave no serviço emissor (volume, origem, horário, operações novas) pegam o que o provedor de integração não vê, inclusive o abuso feito em nome de um usuário legítimo.
+5. **Ensaiar a revogação em massa.** Saber, antes do incidente, como revogar e reemitir todas as credenciais de um conector, e como avisar os usuários finais afetados.
+6. **Tratar o fornecedor de conectores como fornecedor crítico.** Na avaliação de risco, perguntar como as credenciais são guardadas e isoladas entre clientes, como funcionam convites e acessos de workspace, quanto tempo leva para avisar um incidente e qual o plano se o serviço ficar dias fora.
+7. **Ter um modo degradado.** Definir o que o agente faz quando um conector some: avisar o usuário, cair para uma integração direta ou desligar a função com clareza, em vez de falhar em silêncio.
+
+## Em resumo
+
+O incidente da Pipedream ainda está aberto e vários detalhes não foram divulgados. Mas a lição já está clara: a camada de conectores é onde as credenciais dos agentes se acumulam, e por isso precisa de controles de cofre, não só de integração. Credenciais com escopo e prazo, monitoramento no destino e um plano de revogação ensaiado separam um susto de uma crise.
