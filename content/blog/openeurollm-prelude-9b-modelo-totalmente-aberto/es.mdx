@@ -1,0 +1,60 @@
+---
+title: "Prelude 9B: cuando el modelo abierto llega con los datos, el código y los logs de entrenamiento"
+description: "El consorcio europeo OpenEuroLLM lanzó Prelude 9B con pesos, datos, código, checkpoints y logs bajo Apache 2.0. Qué cambia un modelo totalmente abierto en la elección de modelos y la gobernanza."
+date: "2026-12-07T11:55:00-03:00"
+tags: ["Modelos abiertos", "Gobernanza", "Europa", "LLMs", "IA en producción"]
+sources:
+  - title: "Hugging Face — openeurollm/prelude (model card)"
+    url: "https://huggingface.co/openeurollm/prelude"
+  - title: "Techzine — OpenEuroLLM launches fully open Prelude 9B model"
+    url: "https://www.techzine.eu/news/analytics/146305/openeurollm-launches-fully-open-prelude-9b-model/"
+  - title: "Let's Data Science — OpenEuroLLM Releases Fully Open Prelude 9B Base Model"
+    url: "https://letsdatascience.com/news/openeurollm-releases-fully-open-prelude-9b-base-model-85366133"
+---
+
+Casi todo modelo llamado "abierto" entrega solo los pesos. Puedes ejecutarlo y ajustarlo, pero no sabes con qué datos se entrenó ni puedes reproducir el entrenamiento. La semana pasada, el consorcio europeo OpenEuroLLM publicó Prelude 9B, su primer modelo, y fue más allá: junto con los pesos llegaron los datos de entrenamiento, el código, los checkpoints intermedios y los logs. No va a competir con los modelos de frontera. La pregunta útil es otra: en qué situaciones esa transparencia vale más que unos puntos de benchmark.
+
+## Qué pasó
+
+Prelude 9B es un modelo base, denso y solo de texto, con 9.000 millones de parámetros. Su arquitectura sigue de cerca la de Qwen3, con 36 capas. Según el model card, se entrenó con unos 10 billones de tokens en el supercomputador Leonardo, del CINECA, en Italia, usando 1.024 GPU. El entrenamiento empezó con un contexto de 4.000 tokens, ampliado después a 256.000.
+
+El conjunto de datos cubre 35 idiomas, entre ellos español y portugués. Pero la proporción importa: cerca del 80% de los datos es inglés, matemáticas y código, y solo cerca del 20% queda para los demás idiomas. Las fuentes son bases públicas conocidas, como DCLM, Nemotron-CC, FinePDFs, HPLT 3.0 y StarCoder. El corte de conocimiento es el final de 2025.
+
+Todo se publica bajo licencia Apache 2.0:
+
+- los pesos del modelo base;
+- checkpoints antes y después de la fase final de entrenamiento (el *annealing*), además de checkpoints intermedios;
+- los datos de entrenamiento de la fase principal; los de la fase final siguen marcados como "próximamente";
+- el código y la configuración del entrenamiento, y los logs de pérdida y rendimiento;
+- los resultados de evaluación.
+
+El propio model card es directo sobre los límites. Es un modelo base: no pasó por ajuste de instrucciones ni por alineamiento de seguridad, y no rechaza peticiones dañinas. El rendimiento varía entre idiomas y es más débil en los de pocos recursos. La versión ajustada para conversación aún no ha salido; según la cobertura de prensa, debería llegar en las próximas semanas. Las evaluaciones publicadas son del propio consorcio, en paneles, y todavía no tienen verificación independiente. El proyecto está financiado por el programa Europa Digital, de la Unión Europea.
+
+## Por qué importa
+
+Para quien lidera IA en producción, "abierto" suele tratarse como una sola cosa. No lo es. En la práctica hay al menos tres niveles:
+
+1. **Solo pesos.** Puedes alojarlo y ajustarlo, pero el origen de los datos es una caja negra.
+2. **Pesos y receta.** El fabricante describe el entrenamiento, pero no entrega los datos.
+3. **Todo abierto.** Pesos, datos, código y logs. Es el caso de Prelude.
+
+El nivel 3 cambia tres conversaciones. La primera es con legal y cumplimiento: cuando alguien pregunta "¿con qué datos se entrenó este modelo?", hay una respuesta verificable, y no solo una declaración del proveedor. Eso pesa en sectores regulados y en discusiones de propiedad intelectual.
+
+La segunda es técnica. Con los datos en la mano, se puede comprobar si tu conjunto de prueba se filtró al entrenamiento, algo imposible con modelos de solo pesos. Y los checkpoints intermedios permiten empezar un ajuste desde un punto anterior al final del entrenamiento, en lugar de pelear con lo que el modelo ya fijó.
+
+La tercera es de dependencia. Un modelo que terceros pueden reentrenar no desaparece cuando cambia la estrategia de quien lo lanzó. Para infraestructura crítica, eso reduce el riesgo de proveedor.
+
+Pero hay un costo claro. Un modelo base de 9B, con el 80% de los datos en inglés, matemáticas y código, no debería elegirse por su calidad en español o portugués. Y sin ajuste de instrucciones y de seguridad, no está listo para ponerse frente a usuarios. La transparencia resuelve auditoría y reproducibilidad; no resuelve calidad ni seguridad.
+
+## Qué hacer en la práctica
+
+- **Clasifica los modelos abiertos que usas.** Para cada uno, anota el nivel: solo pesos, pesos y receta, o todo abierto. Así queda explícito dónde el origen de los datos es una promesa y dónde es verificable.
+- **Define cuándo la transparencia es un requisito.** Casos sujetos a auditoría, contratos con cláusulas sobre datos de entrenamiento o sectores regulados pueden justificar un modelo más pequeño y totalmente abierto. Escribe ese criterio antes de elegir, no después.
+- **Prueba en tu idioma y en tu tarea.** Los paneles del consorcio son del propio consorcio. Ejecuta tu conjunto de evaluación en tu idioma antes de sacar conclusiones.
+- **Usa los datos abiertos para comprobar contaminación.** Si vas a comparar modelos, busca fragmentos de tu conjunto de prueba en los datos publicados.
+- **No pongas un modelo base frente a usuarios.** El ajuste de instrucciones, el alineamiento de seguridad, los filtros y la supervisión humana van primero, como recomienda el propio model card. O espera la versión ajustada y vuelve a evaluar.
+- **Trátalo como base para especialización.** Un 9B totalmente abierto puede ser un buen punto de partida para un modelo interno de dominio, donde la trazabilidad de punta a punta importa más que la nota general.
+
+## En resumen
+
+Prelude 9B no es el modelo más fuerte disponible, ni pretende serlo. Lo que aporta es un nivel de apertura poco común: pesos, datos, código, checkpoints y logs, todo bajo Apache 2.0. Para quien lidera IA en producción, la lección es dejar de tratar "abierto" como una categoría única y decidir, caso por caso, cuándo poder verificar el origen del modelo vale más que unos puntos de benchmark. Y, mientras no salga la versión ajustada, tratarlo como materia prima, no como producto terminado.

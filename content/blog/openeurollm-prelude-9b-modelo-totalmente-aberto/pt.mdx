@@ -1,0 +1,60 @@
+---
+title: "Prelude 9B: quando o modelo aberto vem com os dados, o código e os logs de treino"
+description: "O consórcio europeu OpenEuroLLM lançou o Prelude 9B com pesos, dados, código, checkpoints e logs sob Apache 2.0. O que um modelo totalmente aberto muda na escolha de modelos e na governança."
+date: "2026-12-07T11:55:00-03:00"
+tags: ["Modelos abertos", "Governança", "Europa", "LLMs", "IA em produção"]
+sources:
+  - title: "Hugging Face — openeurollm/prelude (model card)"
+    url: "https://huggingface.co/openeurollm/prelude"
+  - title: "Techzine — OpenEuroLLM launches fully open Prelude 9B model"
+    url: "https://www.techzine.eu/news/analytics/146305/openeurollm-launches-fully-open-prelude-9b-model/"
+  - title: "Let's Data Science — OpenEuroLLM Releases Fully Open Prelude 9B Base Model"
+    url: "https://letsdatascience.com/news/openeurollm-releases-fully-open-prelude-9b-base-model-85366133"
+---
+
+Quase todo modelo chamado de "aberto" entrega só os pesos. Você pode rodar e ajustar, mas não sabe com que dados ele foi treinado, nem consegue reproduzir o treino. Na semana passada, o consórcio europeu OpenEuroLLM publicou o Prelude 9B, seu primeiro modelo, e foi além: junto com os pesos vieram os dados de treino, o código, os checkpoints intermediários e os logs. Ele não vai disputar com os modelos de fronteira. A pergunta útil é outra: em que situações essa transparência vale mais do que alguns pontos de benchmark.
+
+## O que aconteceu
+
+O Prelude 9B é um modelo base, denso e só de texto, com 9 bilhões de parâmetros. A arquitetura segue de perto a do Qwen3, com 36 camadas. Segundo o model card, ele foi treinado com cerca de 10 trilhões de tokens no supercomputador Leonardo, do CINECA, na Itália, usando 1.024 GPUs. O treino começou com contexto de 4 mil tokens, estendido depois para 256 mil.
+
+O conjunto de dados cobre 35 idiomas, incluindo português e espanhol. Mas a proporção importa: cerca de 80% dos dados são inglês, matemática e código, e só cerca de 20% ficam para os demais idiomas. As fontes são bases públicas conhecidas, como DCLM, Nemotron-CC, FinePDFs, HPLT 3.0 e StarCoder. O corte de conhecimento é o fim de 2025.
+
+Tudo sai sob licença Apache 2.0:
+
+- os pesos do modelo base;
+- checkpoints antes e depois da fase final de treino (o *annealing*), além de checkpoints intermediários;
+- os dados de treino da fase principal; os da fase final ainda estão marcados como "em breve";
+- o código e a configuração do treino, e os logs de perda e desempenho;
+- os resultados de avaliação.
+
+O próprio model card é direto sobre os limites. É um modelo base: não passou por ajuste de instruções nem por alinhamento de segurança, e não recusa pedidos nocivos. O desempenho varia entre idiomas e é mais fraco nos de poucos recursos. A versão ajustada para conversa ainda não saiu; segundo a cobertura da imprensa, deve chegar nas próximas semanas. As avaliações publicadas são do próprio consórcio, em painéis, e ainda não têm verificação independente. O projeto é financiado pelo programa Europa Digital, da União Europeia.
+
+## Por que importa
+
+Para quem lidera IA em produção, "aberto" costuma ser tratado como uma coisa só. Não é. Na prática existem pelo menos três níveis:
+
+1. **Só pesos.** Dá para hospedar e ajustar, mas a origem dos dados é uma caixa-preta.
+2. **Pesos e receita.** O fabricante descreve o treino, mas não entrega os dados.
+3. **Tudo aberto.** Pesos, dados, código e logs. É o caso do Prelude.
+
+O nível 3 muda três conversas. A primeira é com jurídico e compliance: quando alguém pergunta "com que dados esse modelo foi treinado?", existe uma resposta verificável, e não só uma declaração do fornecedor. Isso pesa em setores regulados e em discussões de propriedade intelectual.
+
+A segunda é técnica. Com os dados em mãos, dá para checar se o seu conjunto de teste vazou para o treino, o que é impossível com modelos só de pesos. E os checkpoints intermediários permitem começar um ajuste a partir de um ponto anterior ao fim do treino, em vez de brigar com o que o modelo já fixou.
+
+A terceira é de dependência. Um modelo que pode ser retreinado por terceiros não some quando muda a estratégia de quem o lançou. Para infraestrutura crítica, isso reduz o risco de fornecedor.
+
+Mas há um custo claro. Um modelo base de 9B, com 80% dos dados em inglês, matemática e código, não deve ser escolhido pela qualidade em português. E sem ajuste de instruções e de segurança, ele não está pronto para ficar na frente de usuários. A transparência resolve auditoria e reprodutibilidade; não resolve qualidade nem segurança.
+
+## O que fazer na prática
+
+- **Classifique os modelos abertos que você usa.** Para cada um, anote o nível: só pesos, pesos e receita, ou tudo aberto. Isso deixa explícito onde a origem dos dados é uma promessa e onde é verificável.
+- **Defina quando a transparência é requisito.** Casos sujeitos a auditoria, contratos com cláusulas sobre dados de treino ou setores regulados podem justificar um modelo menor e totalmente aberto. Escreva esse critério antes de escolher, não depois.
+- **Teste no seu idioma e na sua tarefa.** Os painéis do consórcio são do próprio consórcio. Rode o seu conjunto de avaliação em português antes de tirar conclusões.
+- **Use os dados abertos para checar contaminação.** Se você vai comparar modelos, procure trechos do seu conjunto de teste nos dados publicados.
+- **Não coloque um modelo base na frente de usuários.** Ajuste de instruções, alinhamento de segurança, filtros e supervisão humana vêm antes, como o próprio model card recomenda. Ou espere a versão ajustada e avalie de novo.
+- **Trate como base para especialização.** Um 9B totalmente aberto pode ser um bom ponto de partida para um modelo interno de domínio, em que a rastreabilidade de ponta a ponta importa mais que a nota geral.
+
+## Em resumo
+
+O Prelude 9B não é o modelo mais forte disponível, nem pretende ser. O que ele traz é um nível de abertura raro: pesos, dados, código, checkpoints e logs, tudo sob Apache 2.0. Para quem lidera IA em produção, a lição é parar de tratar "aberto" como uma categoria única e decidir, caso a caso, quando poder verificar a origem do modelo vale mais do que alguns pontos de benchmark. E, enquanto a versão ajustada não sai, tratá-lo como matéria-prima, não como produto pronto.

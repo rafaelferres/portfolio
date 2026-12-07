@@ -1,0 +1,60 @@
+---
+title: "Prelude 9B: when an open model ships with its training data, code and logs"
+description: "The European OpenEuroLLM consortium released Prelude 9B with weights, data, code, checkpoints and logs under Apache 2.0. What a fully open model changes in model selection and governance."
+date: "2026-12-07T11:55:00-03:00"
+tags: ["Open models", "Governance", "Europe", "LLMs", "AI in production"]
+sources:
+  - title: "Hugging Face — openeurollm/prelude (model card)"
+    url: "https://huggingface.co/openeurollm/prelude"
+  - title: "Techzine — OpenEuroLLM launches fully open Prelude 9B model"
+    url: "https://www.techzine.eu/news/analytics/146305/openeurollm-launches-fully-open-prelude-9b-model/"
+  - title: "Let's Data Science — OpenEuroLLM Releases Fully Open Prelude 9B Base Model"
+    url: "https://letsdatascience.com/news/openeurollm-releases-fully-open-prelude-9b-base-model-85366133"
+---
+
+Almost every model labeled "open" ships only its weights. You can run it and fine-tune it, but you don't know what data it was trained on, and you can't reproduce the training. Last week, the European OpenEuroLLM consortium published Prelude 9B, its first model, and went further: alongside the weights came the training data, the code, the intermediate checkpoints and the logs. It won't compete with frontier models. The useful question is a different one: when is this kind of transparency worth more than a few benchmark points?
+
+## What happened
+
+Prelude 9B is a dense, text-only base model with 9 billion parameters. Its architecture closely follows Qwen3, with 36 layers. According to the model card, it was trained on about 10 trillion tokens on CINECA's Leonardo supercomputer in Italy, using 1,024 GPUs. Training started with a 4,000-token context, later extended to 256,000.
+
+The dataset covers 35 languages, including Portuguese and Spanish. But the mix matters: about 80% of the data is English, math and code, leaving only about 20% for all other languages. The sources are well-known public datasets such as DCLM, Nemotron-CC, FinePDFs, HPLT 3.0 and StarCoder. The knowledge cutoff is the end of 2025.
+
+Everything is released under the Apache 2.0 license:
+
+- the base model weights;
+- checkpoints before and after the final training phase (annealing), plus intermediate checkpoints;
+- the training data for the main phase; data for the final phase is still marked "coming soon";
+- the training code and configuration, and the loss and throughput logs;
+- the evaluation results.
+
+The model card itself is blunt about the limits. This is a base model: it has not been instruction-tuned or safety-aligned, and it does not refuse harmful requests. Performance varies across languages and is weaker in low-resource ones. The chat-tuned version is not out yet; according to press coverage, it is expected in the coming weeks. The published evaluations come from the consortium itself, in dashboards, and have no independent verification yet. The project is funded by the European Union's Digital Europe Programme.
+
+## Why it matters
+
+For people leading AI in production, "open" is often treated as a single thing. It isn't. In practice there are at least three levels:
+
+1. **Weights only.** You can host and fine-tune it, but the data's origin is a black box.
+2. **Weights and recipe.** The vendor describes the training but doesn't hand over the data.
+3. **Fully open.** Weights, data, code and logs. That's Prelude.
+
+Level 3 changes three conversations. The first is with legal and compliance: when someone asks "what data was this model trained on?", there is a verifiable answer, not just a vendor statement. That matters in regulated industries and in intellectual property discussions.
+
+The second is technical. With the data in hand, you can check whether your test set leaked into training, which is impossible with weights-only models. And intermediate checkpoints let you start fine-tuning from a point before training ended, instead of fighting what the model has already locked in.
+
+The third is dependency. A model that third parties can retrain doesn't disappear when its creator changes strategy. For critical infrastructure, that reduces vendor risk.
+
+But there is a clear cost. A 9B base model with 80% of its data in English, math and code should not be chosen for its quality in Portuguese. And without instruction and safety tuning, it isn't ready to face users. Transparency solves auditability and reproducibility; it does not solve quality or safety.
+
+## What to do in practice
+
+- **Classify the open models you use.** For each one, record the level: weights only, weights and recipe, or fully open. This makes it explicit where data provenance is a promise and where it can be verified.
+- **Decide when transparency is a requirement.** Audited use cases, contracts with clauses about training data, or regulated sectors may justify a smaller, fully open model. Write that criterion down before choosing, not after.
+- **Test in your language and on your task.** The consortium's dashboards are the consortium's own. Run your evaluation set in your language before drawing conclusions.
+- **Use the open data to check for contamination.** If you're going to compare models, search the published data for passages from your test set.
+- **Don't put a base model in front of users.** Instruction tuning, safety alignment, filters and human oversight come first, as the model card itself recommends. Or wait for the tuned version and evaluate again.
+- **Treat it as a base for specialization.** A fully open 9B model can be a good starting point for an internal domain model, where end-to-end traceability matters more than a general score.
+
+## In short
+
+Prelude 9B isn't the strongest model available, and it doesn't try to be. What it brings is a rare level of openness: weights, data, code, checkpoints and logs, all under Apache 2.0. For people leading AI in production, the lesson is to stop treating "open" as a single category and to decide, case by case, when being able to verify a model's origin is worth more than a few benchmark points. And, until the tuned version ships, to treat it as raw material, not as a finished product.
