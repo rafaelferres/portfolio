@@ -1,0 +1,57 @@
+---
+title: "Chronos-3: the LLM doesn't make the forecast, it just translates context for the time series model"
+description: "Amazon released Chronos-3, a forecasting model that accepts text context. Its design, with the LLM as a translator, cuts cost and latency. What it teaches about pairing LLMs with specialized models."
+date: "2026-12-07T08:38:00-03:00"
+tags: ["Time series", "Open models", "Amazon", "Architecture", "AI in production"]
+sources:
+  - title: "Amazon Science — Introducing Chronos-3: Steering forecasts with natural language"
+    url: "https://www.amazon.science/blog/introducing-chronos-3-steering-forecasts-with-natural-language"
+  - title: "Hugging Face — amazon/chronos-3 (model card)"
+    url: "https://huggingface.co/amazon/chronos-3"
+  - title: "Hugging Face — amazon/chronos-3-tiny (model card)"
+    url: "https://huggingface.co/amazon/chronos-3-tiny"
+  - title: "FOSSWire — Amazon releases Chronos-3 time series foundation models with natural language steering"
+    url: "https://fosswire.org/news/amazon-releases-chronos-3-time-series-foundation-models-with"
+---
+
+Every team that forecasts demand, load or traffic knows the scene: the model misses badly in the week of the holiday, the store opening or the migration, and someone fixes the number by hand. The missing information existed, just in text, in an email or meeting notes. On December 4, Amazon published Chronos-3, a family of open time series models that accepts that written context. The most interesting part is not the model itself but where the LLM sits in the architecture.
+
+## What happened
+
+Chronos-3 comes in five sizes, from 25 million to 1.5 billion parameters, with open weights under the Apache 2.0 license on Hugging Face. The context window grew to 32,768 steps (up from 8,192 in Chronos-2), and the model still accepts numerical covariates.
+
+The new part is text. A frozen text encoder (Qwen3-Embedding-0.6B) turns sentences into tokens placed before the series, and markers flag which time steps each sentence refers to. But the model does not read arbitrary text. It was trained on synthetic data: generators inject spikes, level shifts and trends, and templated sentences describe each event. That creates what the team calls a "restricted vocabulary," abstract and domain-agnostic.
+
+To use real-world context, an LLM steps in. It reads the business description ("new store opens with a soft launch next week") and translates it into that vocabulary. In the model card example, the translator is Claude on Amazon Bedrock, and the forecasting function receives the result through a text argument.
+
+The published numbers, all from Amazon itself and not yet independently verified:
+
+- On fev-text, a new benchmark built by the authors, text context reduces error by about 30% on average.
+- With Claude Opus 5.5 as the translator, each forecast takes under 10 seconds, versus about 100 when Opus 5.5 itself revises the forecast. A thousand forecasts cost about $27, versus about $1,120, at Bedrock on-demand pricing.
+- On accuracy, the LLM alone still wins by a small margin: a score of 59.1 for Chronos-3 with Opus, 62.1 for Opus revising and 61.7 for Opus forecasting directly. The LLMs ran at low reasoning effort.
+- The 53%, 79% and 92% error reductions come from individual examples. Only the first (electricity load on a holiday in Austria) uses real public data. The other two are simulated scenarios built on public data.
+
+The model card also lists limits: fine-tuning is not available yet, training data ends on January 15, 2025, and the base and large sizes need a GPU.
+
+## Why it matters
+
+Many companies have tried to solve context-aware forecasting by asking an LLM to look at the series and return numbers. It works in a demo, but it gets expensive, slow and hard to audit at thousands of series a day. Chronos-3 proposes a different division of labor: the LLM does what it is good at (understanding language) and the specialized model does what it is good at (forecasting numbers with calibrated uncertainty).
+
+The trade-off is in Amazon's own numbers: you give up about 3 points of score to gain an order of magnitude in time and about 98% in cost. For anyone forecasting at scale, that is the math that matters, and it only shows up when you measure cost and latency alongside accuracy.
+
+The pattern goes beyond time series. An LLM that translates free-form language into a restricted format, plus a specialized component that executes, is cheaper, more testable and easier to explain to an auditor than an LLM that does everything. The restricted vocabulary becomes a contract: you can log, review and reproduce exactly what the model received.
+
+There is a new risk, though. The error can now live in the translation. If the LLM reads "weekend promotion" as a permanent level shift, the forecast comes out wrong while looking right. And whoever writes the context now influences the final number.
+
+## What to do in practice
+
+- **Test on your data, not the vendor's benchmark.** Set aside historical periods with known events (holidays, campaigns, migrations) and compare your current model, Chronos-3 without text and Chronos-3 with text.
+- **Measure accuracy, cost and latency together.** Build the table for your daily volume. A small accuracy loss may be worth it; in some cases it won't be.
+- **Log the translation.** Keep the original text, the sentences the LLM generated and the resulting forecast. That is what lets you audit an error later.
+- **Decide who can write context.** Text that changes an inventory or capacity forecast is a business input. Treat it as one: owners, review and history.
+- **Evaluate the translator separately.** Build a small set of descriptions with their expected translations and run it every time you change the LLM or the prompt.
+- **Start with the size that fits your operation.** Tiny runs on CPU; base and large need a GPU. And with no fine-tuning for now, adapting the model to your domain is not yet an option.
+
+## In short
+
+Chronos-3 brings an open forecasting model that accepts text context, but the bigger lesson is about architecture: using the LLM as a translator into a restricted vocabulary, rather than as the forecasting engine, cuts cost and latency drastically with a small accuracy loss, according to Amazon itself. It is worth testing on your own data, measuring the translation as a separate component and treating context text as business data, with an owner and a history.

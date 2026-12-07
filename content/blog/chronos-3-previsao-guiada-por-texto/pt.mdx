@@ -1,0 +1,57 @@
+---
+title: "Chronos-3: o LLM não faz a previsão, só traduz o contexto para o modelo de séries temporais"
+description: "A Amazon abriu o Chronos-3, modelo de previsão que aceita contexto em texto. O desenho, com o LLM como tradutor, corta custo e latência. O que isso ensina sobre combinar LLMs com modelos especializados."
+date: "2026-12-07T08:38:00-03:00"
+tags: ["Séries temporais", "Modelos abertos", "Amazon", "Arquitetura", "IA em produção"]
+sources:
+  - title: "Amazon Science — Introducing Chronos-3: Steering forecasts with natural language"
+    url: "https://www.amazon.science/blog/introducing-chronos-3-steering-forecasts-with-natural-language"
+  - title: "Hugging Face — amazon/chronos-3 (model card)"
+    url: "https://huggingface.co/amazon/chronos-3"
+  - title: "Hugging Face — amazon/chronos-3-tiny (model card)"
+    url: "https://huggingface.co/amazon/chronos-3-tiny"
+  - title: "FOSSWire — Amazon releases Chronos-3 time series foundation models with natural language steering"
+    url: "https://fosswire.org/news/amazon-releases-chronos-3-time-series-foundation-models-with"
+---
+
+Todo time que faz previsão de demanda, carga ou tráfego conhece a cena: o modelo erra feio na semana do feriado, da inauguração ou da migração, e alguém corrige o número na mão. A informação que faltava existia, só que em texto, num e-mail ou numa ata. Em 4 de dezembro, a Amazon publicou o Chronos-3, uma família de modelos abertos de séries temporais que aceita esse contexto escrito. O detalhe mais interessante não é o modelo, e sim onde o LLM entra na arquitetura.
+
+## O que aconteceu
+
+O Chronos-3 sai em cinco tamanhos, de 25 milhões a 1,5 bilhão de parâmetros, com pesos abertos sob licença Apache 2.0 no Hugging Face. A janela de contexto subiu para 32.768 passos (eram 8.192 no Chronos-2), e o modelo continua aceitando covariáveis numéricas.
+
+A novidade é o texto. Um codificador de texto congelado (Qwen3-Embedding-0.6B) transforma frases em tokens colocados antes da série, e marcadores indicam a quais períodos cada frase se refere. Mas o modelo não lê qualquer texto. Ele foi treinado com dados sintéticos: geradores inserem picos, mudanças de patamar e tendências, e frases em modelo fixo descrevem cada evento. Isso cria o que a equipe chama de "vocabulário restrito", abstrato e independente de domínio.
+
+Para usar contexto real, entra um LLM. Ele lê a descrição do negócio ("loja nova abre em soft opening na próxima semana") e a traduz para esse vocabulário. No exemplo do model card, o tradutor é o Claude no Amazon Bedrock, e a função de previsão recebe o resultado em um argumento de texto.
+
+Os números divulgados, todos da própria Amazon e ainda sem verificação independente:
+
+- No fev-text, benchmark novo criado pelos autores, o contexto em texto reduz o erro em cerca de 30% na média.
+- Com o Claude Opus 5.5 como tradutor, cada previsão leva menos de 10 segundos, contra cerca de 100 quando o próprio Opus 5.5 revisa a previsão. Mil previsões custam cerca de US$ 27, contra cerca de US$ 1.120, pelo preço sob demanda do Bedrock.
+- Em precisão, o LLM sozinho ainda ganha por pouco: nota 59,1 para o Chronos-3 com Opus, 62,1 para o Opus revisando e 61,7 para o Opus prevendo direto. Os LLMs rodaram com esforço de raciocínio baixo.
+- Os exemplos de queda de erro de 53%, 79% e 92% vêm de casos isolados. Só o primeiro (carga elétrica num feriado, na Áustria) usa dado público real. Os outros dois são cenários simulados sobre dados públicos.
+
+O model card também lista limites: fine-tuning ainda não está disponível, os dados de treino vão até 15 de janeiro de 2025, e os tamanhos base e large pedem GPU.
+
+## Por que importa
+
+Muita empresa tentou resolver previsão com contexto pedindo ao LLM que olhasse a série e devolvesse números. Funciona em demo, mas fica caro, lento e difícil de auditar quando são milhares de séries por dia. O Chronos-3 propõe outra divisão de trabalho: o LLM faz o que sabe (entender linguagem) e o modelo especializado faz o que sabe (prever números com incerteza calibrada).
+
+A troca está nos próprios números da Amazon: perde-se cerca de 3 pontos de nota para ganhar uma ordem de grandeza em tempo e cerca de 98% em custo. Para quem roda previsão em escala, essa é a conta que importa, e ela só aparece quando se mede custo e latência junto com precisão.
+
+O padrão vale além de séries temporais. Um LLM que traduz linguagem livre para um formato restrito, e um componente especializado que executa, é mais barato, mais testável e mais fácil de explicar a um auditor do que um LLM que faz tudo. O vocabulário restrito vira um contrato: dá para registrar, revisar e reproduzir o que o modelo recebeu.
+
+Há um risco novo, porém. O erro agora pode estar na tradução. Se o LLM entende "promoção de fim de semana" como aumento permanente de patamar, a previsão sai errada com cara de certa. E quem escreve o contexto passa a influenciar o número final.
+
+## O que fazer na prática
+
+- **Teste nos seus dados, não no benchmark do fabricante.** Separe períodos históricos com eventos conhecidos (feriados, campanhas, migrações) e compare o modelo atual, o Chronos-3 sem texto e o Chronos-3 com texto.
+- **Meça precisão, custo e latência juntos.** Monte a tabela para o seu volume diário. Uma perda pequena de precisão pode valer a pena; em alguns casos, não.
+- **Registre a tradução.** Guarde o texto original, as frases geradas pelo LLM e a previsão resultante. É o que permite auditar um erro depois.
+- **Defina quem pode escrever contexto.** Texto que muda uma previsão de estoque ou de capacidade é uma entrada de negócio. Trate como tal: responsáveis, revisão e histórico.
+- **Avalie o tradutor separadamente.** Monte um conjunto pequeno de descrições com a tradução esperada e rode a cada troca de LLM ou de prompt.
+- **Comece pelo tamanho que cabe na sua operação.** O tiny roda em CPU; base e large pedem GPU. E, sem fine-tuning por enquanto, o ajuste fino ao seu domínio ainda não é opção.
+
+## Em resumo
+
+O Chronos-3 traz um modelo aberto de previsão que aceita contexto em texto, mas a lição maior é de arquitetura: usar o LLM como tradutor para um vocabulário restrito, e não como o motor da previsão, reduz custo e latência de forma drástica, com pequena perda de precisão, segundo a própria Amazon. Vale testar nos seus dados, medir a tradução como um componente à parte e tratar o texto de contexto como dado de negócio, com dono e histórico.
