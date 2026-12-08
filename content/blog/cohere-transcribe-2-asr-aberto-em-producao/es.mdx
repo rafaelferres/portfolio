@@ -1,0 +1,62 @@
+---
+title: "Cohere Transcribe 2: la transcripción abierta ya es buena, y los vacíos ahora son tu problema"
+description: "Cohere lanzó dos modelos abiertos de reconocimiento de voz con licencia Apache 2.0 y el portugués entre sus 14 idiomas. Qué cambia en la decisión entre API y modelo propio, y qué todavía no hacen."
+date: "2026-12-08T08:40:00-03:00"
+tags: ["Voz", "Modelos abiertos", "Evaluación", "IA en producción"]
+sources:
+  - title: "Cohere Docs — Announcing Cohere Transcribe 2 and Transcribe 2 Nano"
+    url: "https://docs.cohere.com/changelog/transcribe-2"
+  - title: "Hugging Face — CohereLabs/cohere-transcribe-2.0-nano (model card)"
+    url: "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+  - title: "Unite.AI — Cohere Releases Open-Weight Transcribe 2 Models With Word Timestamps"
+    url: "https://www.unite.ai/cohere-releases-open-weight-transcribe-2-models-with-word-timestamps/"
+  - title: "i10x — Cohere Transcribe 2: Open Speech Model Leads in English, Trails APIs Elsewhere"
+    url: "https://i10x.ai/news/cohere-transcribe-2-nano-open-speech-recognition-benchmarks-cost"
+---
+
+El 7 de diciembre, Cohere lanzó dos modelos de reconocimiento de voz (ASR) con pesos abiertos: Transcribe 2, con 2.000 millones de parámetros, y Transcribe 2 Nano, con 450 millones. Ambos usan la licencia Apache 2.0, cubren 14 idiomas, entre ellos portugués y español, y pueden ejecutarse en la nube de la propia empresa o en el dispositivo.
+
+Para quien lidera IA en producción, no es solo "otro modelo". La transcripción suele ser el primer paso de pipelines de atención al cliente, reuniones, auditoría y búsqueda en audio. Cuando un modelo abierto se acerca a las APIs comerciales, la pregunta deja de ser "qué API contrato" y pasa a ser "qué vacíos estoy dispuesto a resolver por mi cuenta".
+
+## Qué pasó
+
+Según el anuncio de Cohere y la model card en Hugging Face:
+
+- **Dos tamaños.** Transcribe 2 (2B) es la opción de precisión. Nano tiene cerca de una cuarta parte del tamaño del modelo anterior de la empresa, lanzado en marzo, y aun así comete menos errores que él, según Cohere.
+- **Funciones nuevas.** Ambos entregan marcas de tiempo por palabra sin un alineador aparte, detectan el idioma automáticamente y ofrecen dos modos de salida: literal, que conserva muletillas y repeticiones, o limpio, que las elimina.
+- **Precisión.** Cohere afirma que Transcribe 2 comete un 30% menos de errores en inglés que el modelo de marzo. En el promedio de siete conjuntos en inglés del Open ASR Leaderboard, su tasa de error por palabra (WER) fue de 4,39%, lo que lo dejó como el mejor modelo abierto y en tercer lugar general, detrás de dos APIs comerciales. En el promedio de los 14 idiomas de la prueba FLEURS, ejecutada por la propia Cohere, el 2B obtuvo 2,99% y Nano 4,51%.
+- **Alucinación en silencio.** En una prueba con audio sin voz (HushBench), el modelo de marzo generaba texto en el 48,71% de los fragmentos. Transcribe 2 no lo hizo en ninguno, y Nano en el 0,61%.
+- **Velocidad.** En una H100 con vLLM, con audio largo, el 2B procesa unos 4.310 segundos de audio por segundo de cómputo, y Nano unos 8.120.
+- **Acceso.** Los pesos están en Hugging Face. Hay una API gratuita con límite de uso para pruebas, precio por minuto en OpenRouter "próximamente" y despliegue dedicado (Model Vault) en una H100 por réplica, con precio a consultar.
+
+La advertencia de siempre: las cifras de precisión y velocidad son de Cohere o de ejecuciones hechas por ella. El análisis de i10x, que reunió los datos, señala que los resultados multilingües aún no tienen verificación independiente y que, fuera del inglés, algunas APIs comerciales aparecen por delante.
+
+## Por qué importa
+
+La model card es muy franca sobre lo que **no** incluye, y ahí está la decisión de arquitectura:
+
+- **Sin diarización.** El modelo no dice quién dijo qué. En reuniones o llamadas de soporte necesitarás un segundo modelo para separar a los hablantes.
+- **Sin vocabulario personalizado ni prompt libre.** Nombres de producto, siglas internas y términos técnicos no se pueden "enseñar" en el momento. El camino es el fine-tuning o el posprocesamiento.
+- **Sin streaming nativo.** vLLM ofrece streaming segmentado por detección de voz vía WebSocket, que sirve para muchos casos, pero no es lo mismo que transcribir token a token.
+- **Marcas de tiempo evaluadas solo en inglés, francés y neerlandés.** Si dependes del tiempo exacto de cada palabra en portugués o español, el fabricante no lo midió.
+- **Audio corto.** Para fragmentos de menos de 4 segundos, Cohere recomienda indicar el idioma en lugar de usar la detección automática.
+
+Es decir: "transcribir bien" se volvió barato y abierto. "Convertir la transcripción en un dato confiable para el negocio" sigue siendo ingeniería.
+
+También está la cuenta de costos. Con las cifras de throughput, una hora de audio ocupa menos de un segundo de GPU en el 2B. Eso solo vale con la GPU ocupada todo el tiempo, lo que exige volumen y colas. Con poco volumen, la API sigue siendo más simple. Con mucho volumen, o con audio que no puede salir de tu infraestructura porque contiene datos personales, el modelo propio empieza a tener sentido.
+
+## Qué hacer en la práctica
+
+Lo que yo haría antes de cambiar nada:
+
+1. **Arma un conjunto de prueba con tu propio audio.** De 1 a 2 horas con transcripción revisada por personas, que cubra lo que realmente tienes: acentos, llamadas telefónicas, ruido, términos del negocio. Un benchmark público en inglés no dice cómo irá el modelo con el español de un call center.
+2. **Mide más que el WER.** Incluye errores en entidades que importan (nombres, montos, números de pedido), alucinación en silencio y música de espera, y el comportamiento en fragmentos cortos.
+3. **Compara con lo que ya usas,** en el mismo conjunto y con la misma normalización de texto. Las diferencias de puntuación y mayúsculas cambian el WER.
+4. **Diseña los vacíos antes de decidir.** Si necesitas diarización, vocabulario propio o streaming real, suma al costo el modelo extra, el fine-tuning o el posprocesamiento.
+5. **Haz la cuenta de utilización.** Una GPU dedicada solo compensa con volumen constante. Calcula horas de audio al mes, picos y latencia aceptable antes de comparar con el precio por minuto.
+6. **Empieza por Nano donde el margen lo permita.** Para dictado, notas e indexación de audio, el modelo pequeño puede bastar y cabe en hardware más barato. Usa el 2B donde hay cambio de idioma dentro de la misma frase, caso en el que Nano comete cerca del doble de errores.
+7. **Fija la versión.** Registra qué modelo y qué modo (literal o limpio) generó cada transcripción. Eso evita sorpresas en auditorías y al reprocesar.
+
+## En resumen
+
+Transcribe 2 pone un ASR abierto, con licencia permisiva y portugués y español incluidos, cerca de las mejores APIs, al menos en inglés y según las cifras del propio fabricante. Eso convierte el "ejecutarlo en casa" en una opción real para quien tiene volumen o restricciones de datos. Pero la diarización, el vocabulario y el streaming siguen fuera del paquete. La decisión correcta sale de una prueba con tu audio, no del leaderboard.
