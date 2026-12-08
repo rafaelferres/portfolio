@@ -1,0 +1,58 @@
+---
+title: "Randomized trial with Claude Code: 14% more projects started, but no more output"
+description: "A study of 960 randomly assigned researchers found the coding agent raised usage and project starts, but not papers or quality within six months. What it teaches about measuring AI adoption."
+date: "2026-12-08T11:35:00-03:00"
+tags: ["Agents", "Productivity", "Evaluation", "AI adoption"]
+sources:
+  - title: "Anthropic — Can coding agents accelerate social science?"
+    url: "https://www.anthropic.com/research/social-science-rct"
+  - title: "Anthropic — Working paper: Coding agents in the social sciences (PDF)"
+    url: "https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf"
+  - title: "i10x — Claude Code Trial: Social Scientists Started 14% More Projects, but Not More Papers"
+    url: "https://i10x.ai/news/anthropic-claude-code-social-science-rct-projects-not-papers"
+  - title: "The D*AI*LY Brief — Anthropic Trial Finds Claude Code Lifted Use, Not Output"
+    url: "https://www.beri.net/article/anthropic-mit-randomized-trial-claude-code-400-social-scientists-adoption-doubled-no-output-gain-early-adopters-27-percent-seat-rollout-metrics"
+---
+
+On December 7, Anthropic published the results of a randomized trial in which social science researchers were given free access to Claude Code. Over six months, those selected started 14% more empirical projects than the control group. But the number of papers submitted or posted did not change in a statistically clear way, and neither did graded quality.
+
+The study is about academia, not companies. Even so, it is one of the few controlled experiments on coding agents outside a lab, and its design is exactly what most corporate AI rollouts lack: a control group.
+
+## What happened
+
+The work began as an MIT research project, and Anthropic provided the accounts and tokens. The authors are Thomas Lyttelton, Maxim Massenkoff and Nathan Wilmers. Outcomes and analysis models were preregistered. According to the study page and the working paper:
+
+- **Sample.** 1,208 research-active quantitative social scientists in the US and Canada qualified. The 248 who already used coding agents were left out of the randomization and followed separately.
+- **Randomization.** Of the remaining 960, 400 received two months of free Claude Max starting in March 2026. The other 560 formed the control group.
+- **Usage.** In the treated group, regular use reached 80% in late May, fell to about 30% in July after the credits ran out, and recovered to 46% in October. In the control group, it went from zero to 27% over the same period.
+- **Payment.** After the credits ended, 31% of treated researchers started paying for Claude Max, versus 14% of controls.
+- **Where the agent was used.** Mostly data cleaning (34% vs. 25%), analysis (42% vs. 35%) and robustness checks (39% vs. 28%). There was no difference in ideation, literature review or research design.
+- **Result.** At six months, treated researchers had started 14% more empirical projects. Papers submitted or posted rose about 4%, with a confidence interval that includes zero. Quality, graded by Claude Opus 5.5, was essentially unchanged (+0.02 standard deviations).
+- **Existing users.** Early adopters started 24% more projects and produced 27% more papers than the control group. But they chose to use the tool, so this comparison is not causal.
+
+The authors list the limits themselves: six months may be too short to finish a paper, output is self-reported, an LLM quality grade can't capture everything, and the sample likely overstates adoption because recruitment mentioned the free account. The bottlenecks researchers cited most, data access and writing, were exactly where the agent was barely used.
+
+## Why it matters
+
+Three lessons apply to any company handing out agent licenses.
+
+**Activity is not output.** The agent increased what is easy to count (usage, projects started) and has not yet moved what matters (finished work). An adoption dashboard would have shown success. The bottom line would not.
+
+**Self-selected adopters don't represent the average.** The gap between early adopters (+27% papers) and the randomized group (an effect indistinguishable from zero) is the bias found in almost every internal case study. Early users tend to be the most motivated and the ones whose tasks fit best. Projecting their gains onto the whole company overstates the return.
+
+**The bottleneck is rarely the code.** If work stalls on data access, approvals or writing, speeding up the coding step just pushes the queue forward. The study shows this cleanly: the agent helped on the tasks where it was used, but not on the ones that limited the result.
+
+It is also worth noting the drop from 80% to 30% once the credits ran out. Usage spikes during free or launch periods say little about the usage that will stick.
+
+## What to do in practice
+
+- **Define the outcome metric before handing out licenses.** Something like tickets resolved, production deliveries or lead time, not "active users". Lock it in before the rollout, so you don't later pick whichever metric looks good.
+- **Roll out in waves and keep a comparison group.** Enabling teams on different dates already creates a natural control, without denying anyone the tool for long.
+- **Separate the enthusiasts in the analysis.** Measure early adopters and the rest of the company as different groups. The number that goes into the business case is the second group's.
+- **Map the real bottleneck in the workflow.** Before buying more licenses, see where work waits: data, review, approval or writing. Invest there too, or the agent's gain sits in the queue.
+- **Look at usage after the incentive period.** Retention after three or six months is a better signal than the peak in the first weeks.
+- **Be wary of self-assessment.** "How much time did you save" surveys measure perception. Cross-check with system data whenever possible.
+
+## In short
+
+The randomized trial published by Anthropic shows a coding agent that people adopt, use and even pay for, but that in six months did not measurably increase final output. That doesn't prove the tool doesn't work, and the window may be short. It does prove that usage and results are different things, and that only a control group separates the two. For anyone leading AI in production, the message is to measure deliveries, not logins.

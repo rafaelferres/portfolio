@@ -1,0 +1,58 @@
+---
+title: "Ensayo aleatorizado con Claude Code: 14% más proyectos iniciados, pero no más entregas"
+description: "Un estudio con 960 investigadores sorteados mostró que el agente de código aumentó el uso y los proyectos iniciados, pero no los artículos ni la calidad en seis meses. Lo que enseña sobre medir la adopción de IA."
+date: "2026-12-08T11:35:00-03:00"
+tags: ["Agentes", "Productividad", "Evaluación", "Adopción de IA"]
+sources:
+  - title: "Anthropic — Can coding agents accelerate social science?"
+    url: "https://www.anthropic.com/research/social-science-rct"
+  - title: "Anthropic — Working paper: Coding agents in the social sciences (PDF)"
+    url: "https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf"
+  - title: "i10x — Claude Code Trial: Social Scientists Started 14% More Projects, but Not More Papers"
+    url: "https://i10x.ai/news/anthropic-claude-code-social-science-rct-projects-not-papers"
+  - title: "The D*AI*LY Brief — Anthropic Trial Finds Claude Code Lifted Use, Not Output"
+    url: "https://www.beri.net/article/anthropic-mit-randomized-trial-claude-code-400-social-scientists-adoption-doubled-no-output-gain-early-adopters-27-percent-seat-rollout-metrics"
+---
+
+Anthropic publicó el 7 de diciembre los resultados de un ensayo aleatorizado con investigadores de ciencias sociales que recibieron acceso gratuito a Claude Code. En seis meses, quienes fueron sorteados iniciaron un 14% más de proyectos empíricos que el grupo de control. Pero el número de artículos enviados o publicados no cambió de forma estadísticamente clara, y la calidad evaluada tampoco.
+
+El estudio trata sobre la academia, no sobre empresas. Aun así, es uno de los pocos experimentos controlados sobre agentes de código fuera de un laboratorio, y su diseño es justo lo que le falta a la mayoría de los despliegues corporativos de IA: un grupo de control.
+
+## Qué pasó
+
+El trabajo empezó como un proyecto de investigación en el MIT, y Anthropic aportó las cuentas y los tokens. Los autores son Thomas Lyttelton, Maxim Massenkoff y Nathan Wilmers. Los resultados y los modelos de análisis se prerregistraron. Según la página del estudio y el working paper:
+
+- **Muestra.** Se calificaron 1.208 científicos sociales cuantitativos con investigación activa en EE. UU. y Canadá. Los 248 que ya usaban agentes de código quedaron fuera del sorteo y se siguieron por separado.
+- **Sorteo.** De los 960 restantes, 400 recibieron dos meses de Claude Max gratis desde marzo de 2026. Los otros 560 formaron el grupo de control.
+- **Uso.** En el grupo tratado, el uso regular llegó al 80% a finales de mayo, cayó a cerca del 30% en julio, después de que se acabaran los créditos, y volvió al 46% en octubre. En el control, pasó de cero al 27% en el mismo periodo.
+- **Pago.** Tras el fin de los créditos, el 31% de los tratados empezó a pagar Claude Max, frente al 14% del control.
+- **Dónde se usó el agente.** Sobre todo en limpieza de datos (34% frente a 25%), análisis (42% frente a 35%) y pruebas de robustez (39% frente a 28%). No hubo diferencia en ideación, revisión de literatura ni diseño de investigación.
+- **Resultado.** A los seis meses, los tratados habían iniciado un 14% más de proyectos empíricos. Los artículos enviados o publicados subieron cerca de un 4%, con un intervalo de confianza que incluye el cero. La calidad, evaluada por Claude Opus 5.5, quedó prácticamente igual (+0,02 desviaciones estándar).
+- **Quienes ya lo usaban.** Los primeros usuarios iniciaron un 24% más de proyectos y produjeron un 27% más de artículos que el control. Pero ellos eligieron usar la herramienta, así que esta comparación no es causal.
+
+Los propios autores enumeran los límites: seis meses puede ser poco para terminar un artículo, la producción es autodeclarada, la nota de calidad hecha por un LLM no lo capta todo y la muestra probablemente exagera la adopción, porque el reclutamiento mencionaba la cuenta gratuita. Los cuellos de botella más citados por los investigadores, el acceso a datos y la escritura, fueron justo donde el agente casi no se usó.
+
+## Por qué importa
+
+Hay tres lecciones para cualquier empresa que esté repartiendo licencias de agentes.
+
+**Actividad no es entrega.** El agente aumentó lo que es fácil de contar (uso, proyectos iniciados) y todavía no movió lo que importa (trabajo terminado). Un panel de adopción habría mostrado éxito. El resultado final, no.
+
+**Quien adopta por su cuenta no representa la media.** La diferencia entre los primeros usuarios (+27% en artículos) y los sorteados (efecto indistinguible de cero) es el sesgo que aparece en casi todo caso interno. Los primeros usuarios suelen ser los más motivados y los que tienen tareas más adecuadas. Proyectar su ganancia a toda la empresa sobreestima el retorno.
+
+**El cuello de botella rara vez es el código.** Si el trabajo se atasca en el acceso a datos, las aprobaciones o la escritura, acelerar la etapa de programación solo empuja la cola hacia delante. El estudio lo muestra con claridad: el agente ayudó en las tareas donde se usó, pero no en las que limitaban el resultado.
+
+También vale la pena notar la caída del 80% al 30% cuando se acabaron los créditos. Los picos de uso en periodos gratuitos o de lanzamiento dicen poco sobre el uso que se va a quedar.
+
+## Qué hacer en la práctica
+
+- **Define la métrica de resultado antes de repartir licencias.** Algo como tickets resueltos, entregas en producción o tiempo hasta la entrega, no "usuarios activos". Fíjala antes del despliegue, para no elegir después la que quedó bonita.
+- **Despliega por olas y conserva un grupo de comparación.** Habilitar equipos en fechas distintas ya crea un control natural, sin negarle la herramienta a nadie por mucho tiempo.
+- **Separa a los entusiastas en el análisis.** Mide a los primeros usuarios y al resto de la empresa como grupos distintos. El número que va al business case es el del segundo grupo.
+- **Mapea el cuello de botella real del flujo.** Antes de comprar más licencias, mira dónde espera el trabajo: datos, revisión, aprobación o escritura. Invierte también ahí, o la ganancia del agente se queda parada en la cola.
+- **Mira el uso después del periodo de incentivo.** La retención a los tres o seis meses es mejor señal que el pico de las primeras semanas.
+- **Desconfía de la autoevaluación.** Las encuestas de "cuánto tiempo ahorraste" miden percepción. Crúzalas con datos de sistema siempre que sea posible.
+
+## En resumen
+
+El ensayo aleatorizado publicado por Anthropic muestra un agente de código que la gente adopta, usa e incluso paga, pero que en seis meses no aumentó de forma medible la producción final. Eso no prueba que la herramienta no funcione, y el plazo puede ser corto. Sí prueba que uso y resultado son cosas distintas, y que solo un grupo de control separa las dos. Para quien lidera IA en producción, el mensaje es medir entregas, no inicios de sesión.

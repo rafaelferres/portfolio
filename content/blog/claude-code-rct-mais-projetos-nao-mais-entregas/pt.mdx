@@ -1,0 +1,58 @@
+---
+title: "Teste randomizado com Claude Code: 14% mais projetos iniciados, mas não mais entregas"
+description: "Um estudo com 960 pesquisadores sorteados mostrou que o agente de código aumentou o uso e os projetos começados, mas não os artigos nem a qualidade em seis meses. O que isso ensina sobre medir adoção de IA."
+date: "2026-12-08T11:35:00-03:00"
+tags: ["Agentes", "Produtividade", "Avaliação", "Adoção de IA"]
+sources:
+  - title: "Anthropic — Can coding agents accelerate social science?"
+    url: "https://www.anthropic.com/research/social-science-rct"
+  - title: "Anthropic — Working paper: Coding agents in the social sciences (PDF)"
+    url: "https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf"
+  - title: "i10x — Claude Code Trial: Social Scientists Started 14% More Projects, but Not More Papers"
+    url: "https://i10x.ai/news/anthropic-claude-code-social-science-rct-projects-not-papers"
+  - title: "The D*AI*LY Brief — Anthropic Trial Finds Claude Code Lifted Use, Not Output"
+    url: "https://www.beri.net/article/anthropic-mit-randomized-trial-claude-code-400-social-scientists-adoption-doubled-no-output-gain-early-adopters-27-percent-seat-rollout-metrics"
+---
+
+A Anthropic publicou em 7 de dezembro os resultados de um teste randomizado com pesquisadores de ciências sociais que receberam acesso gratuito ao Claude Code. Em seis meses, quem foi sorteado começou 14% mais projetos empíricos que o grupo de controle. Mas o número de artigos submetidos ou publicados não mudou de forma estatisticamente clara, e a qualidade avaliada também não.
+
+O estudo é sobre academia, não sobre empresas. Mesmo assim, é um dos raros experimentos controlados sobre agentes de código fora de um laboratório, e o desenho dele é exatamente o que falta na maioria dos rollouts corporativos de IA: um grupo de controle.
+
+## O que aconteceu
+
+O trabalho começou como um projeto de pesquisa no MIT, e a Anthropic forneceu as contas e os tokens. Os autores são Thomas Lyttelton, Maxim Massenkoff e Nathan Wilmers. Os resultados e modelos de análise foram pré-registrados. Segundo a página do estudo e o working paper:
+
+- **Amostra.** 1.208 cientistas sociais quantitativos, com pesquisa ativa nos EUA e no Canadá, se qualificaram. Os 248 que já usavam agentes de código ficaram fora do sorteio e foram acompanhados à parte.
+- **Sorteio.** Dos 960 restantes, 400 receberam dois meses de Claude Max gratuito, a partir de março de 2026. Os outros 560 formaram o controle.
+- **Uso.** No grupo tratado, o uso regular chegou a 80% no fim de maio, caiu para cerca de 30% em julho, depois que os créditos acabaram, e voltou a 46% em outubro. No controle, foi de zero para 27% no mesmo período.
+- **Pagamento.** Depois do fim dos créditos, 31% dos tratados passaram a pagar pelo Claude Max, contra 14% do controle.
+- **Onde o agente foi usado.** Mais em limpeza de dados (34% contra 25%), análise (42% contra 35%) e checagens de robustez (39% contra 28%). Não houve diferença em ideação, revisão de literatura ou desenho de pesquisa.
+- **Resultado.** Em seis meses, os tratados começaram 14% mais projetos empíricos. Os artigos submetidos ou publicados subiram cerca de 4%, com intervalo de confiança que inclui zero. A qualidade, avaliada pelo Claude Opus 5.5, ficou praticamente igual (+0,02 desvio-padrão).
+- **Quem já usava.** Os usuários antigos começaram 24% mais projetos e produziram 27% mais artigos que o controle. Mas eles escolheram usar a ferramenta, então essa comparação não é causal.
+
+Os próprios autores listam os limites: seis meses pode ser pouco para um artigo ficar pronto, a produção é autodeclarada, a nota de qualidade feita por um LLM não capta tudo, e a amostra provavelmente exagera a adoção, porque o recrutamento mencionava a conta gratuita. Os gargalos mais citados pelos pesquisadores, acesso a dados e escrita, foram justamente onde o agente quase não foi usado.
+
+## Por que importa
+
+Três lições valem para qualquer empresa que está distribuindo licenças de agentes.
+
+**Atividade não é entrega.** O agente aumentou o que é fácil de contar (uso, projetos iniciados) e não moveu, ainda, o que importa (trabalho concluído). Um painel de adoção teria mostrado sucesso. O resultado final, não.
+
+**Quem adota sozinho não representa a média.** A diferença entre os usuários antigos (+27% em artigos) e os sorteados (efeito não distinguível de zero) é o viés que aparece em quase todo case interno. Os primeiros usuários tendem a ser os mais motivados e os que têm tarefas mais adequadas. Projetar o ganho deles para a empresa inteira superestima o retorno.
+
+**O gargalo raramente é o código.** Se o trabalho trava em acesso a dados, aprovações ou escrita, acelerar a etapa de programação só empurra a fila para a frente. O estudo mostra isso de forma limpa: o agente ajudou nas tarefas em que foi usado, mas não nas que limitavam o resultado.
+
+Também vale notar a queda de 80% para 30% quando os créditos acabaram. Picos de uso em períodos gratuitos ou de lançamento dizem pouco sobre o uso que vai ficar.
+
+## O que fazer na prática
+
+- **Defina a métrica de resultado antes de liberar as licenças.** Algo como tickets resolvidos, entregas em produção ou tempo até a entrega, não "usuários ativos". Fixe essa métrica antes do rollout, para não escolher depois a que ficou bonita.
+- **Faça o rollout em ondas e guarde um grupo de comparação.** Liberar por times em datas diferentes já cria um controle natural, sem precisar negar a ferramenta a ninguém por muito tempo.
+- **Separe os entusiastas na análise.** Meça os primeiros usuários e o restante da empresa como grupos diferentes. O número que vai para o business case é o do segundo grupo.
+- **Mapeie o gargalo real do fluxo.** Antes de comprar mais licenças, veja onde o trabalho espera: dados, revisão, aprovação ou escrita. Invista também ali, ou o ganho do agente fica parado na fila.
+- **Olhe o uso depois do período de incentivo.** A retenção depois de três ou seis meses é um sinal melhor que o pico das primeiras semanas.
+- **Desconfie de autoavaliação.** Pesquisas de "quanto tempo você economizou" medem percepção. Cruze com dados de sistema sempre que possível.
+
+## Em resumo
+
+O teste randomizado publicado pela Anthropic mostra um agente de código que as pessoas adotam, usam e até pagam, mas que em seis meses não aumentou a produção final de forma mensurável. Isso não prova que a ferramenta não funciona, e o prazo pode ser curto. Prova que uso e resultado são coisas diferentes, e que só um grupo de controle separa as duas. Para quem lidera IA em produção, a mensagem é medir entregas, não logins.
