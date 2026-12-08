@@ -1,0 +1,70 @@
+---
+title: "Copilot Fusion tops a coding agent ranking: the model router is now the product"
+description: "GitHub says Copilot Fusion, which picks models at every step, ranked first on an independent index at a third of the cost. What the number shows, what it hides, and how to evaluate a router."
+date: "2026-12-08T18:55:00-03:00"
+tags: ["Coding agents", "Model routing", "Cost", "Evaluation"]
+sources:
+  - title: "The GitHub Blog — Copilot Fusion: #1 among coding agents, at one-third the cost"
+    url: "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/"
+  - title: "Artificial Analysis — Coding Agent Index Methodology"
+    url: "https://artificialanalysis.ai/methodology/coding-agents-benchmarking"
+  - title: "Unite.AI — GitHub Makes Copilot Fusion Generally Available at Universe 2026"
+    url: "https://www.unite.ai/github-makes-copilot-fusion-generally-available-at-universe-2026/"
+  - title: "NeoTeo — Copilot Fusion coding agent ranking: what Max's first place in the index covers"
+    url: "https://www.neoteo.com/en/copilot-fusion-coding-agent-ranking-what-maxs-first-place-in-the-index-covers"
+  - title: "DEV Community — Copilot Fusion now ranks #1 at 60. In October, 60 put it 2 points behind Claude Code"
+    url: "https://dev.to/gabrielanhaia/copilot-fusion-now-ranks-1-at-60-in-october-60-put-it-2-points-behind-claude-code-16lj"
+---
+
+On December 7, GitHub published results and design details for Copilot Fusion, the Copilot mode that chooses which models to use at each step of a coding task. According to the company, its strongest setting, Fusion Max, ranked first among 17 agents on the Artificial Analysis Coding Agent Index, at roughly a third of what Claude Code with Claude Opus 5.5 spends on the same test.
+
+The headline is about the ranking. For anyone running AI in production, the more useful news is something else: the model router has become the product, and that changes how we evaluate and govern AI tools.
+
+## What happened
+
+Fusion has been available on all Copilot plans since October 28. The user picks an effort level (Standard, High or Max), and Fusion decides the rest. On each turn, it builds one of three plans:
+
+- **Single:** one model does the work. GitHub says this is where most turns end.
+- **Cascade:** a cheaper model tries first. A quality check either accepts the result or escalates to a stronger model.
+- **Critique:** one model drafts, another reviews, and the first one revises.
+
+The published numbers, based on version 2.1 of the Artificial Analysis index as of December 4:
+
+| Agent | Index | Cost per task | Tokens per task | Time per task |
+|---|---|---|---|---|
+| Copilot Fusion Max | 60 | US$ 4.13 | 7.7 million | 30 min |
+| Claude Code with Opus 5.5 (max) | 58 | US$ 12.61 | 15.9 million | 66 min |
+
+Right behind Fusion came Antigravity CLI with Gemini 4 Neon (59) and three agents tied at 58.
+
+Billing matters too: every model Fusion uses is charged at its standard rate. Admins decide which models Fusion may use, can block a model for Fusion only, and can make it the organization's default.
+
+## Why it matters
+
+**The lead is small and depends on the yardstick.** The index averages three benchmarks with equal weights. Fusion clearly leads on Terminal-Bench 4.1 (71%), but trails other setups on the other two. In October, on version 2.0 of the index, the same Fusion Max also scored 60 and sat two points behind Claude Code with Opus 5.5. The position changed because the yardstick changed, not because Fusion improved. The two snapshots can't be read as a trend.
+
+**Part of the test can't be rerun by outsiders.** One of the three benchmarks (FrontierCode) isn't public, and part of the grading is done by another AI model acting as judge. Artificial Analysis is independent, but the write-up comparing results comes from GitHub itself.
+
+**The benchmark cost is not your bill.** The US$ 4.13 is an estimate at per-token API prices, based on token counts reported by providers. It excludes subscriptions and human review. It's for comparing agents, not for budgeting.
+
+**The most interesting technical point is caching.** Switching models mid-session throws away the context cache, and rereading context without a cache is expensive. GitHub says it made Fusion prefer keeping one model as the "owner" of the conversation: model switches dropped from 52% to 37% of turns, and Max reached a 95% cache hit rate on the index. In other words, routing well isn't just picking the cheapest model that can handle the job. It's knowing when *not* to switch.
+
+**GitHub admits a limit.** By the company's own account, multi-model plans helped on long, verifiable terminal tasks, but not in multi-turn conversations, where the best single model won. Routing fits certain kinds of tasks; it isn't a universal gain.
+
+**Governance moves.** When the router picks the model, "which model processed this code?" no longer has a single answer. Data policies, provider contracts and audits need to cover the whole set of models the router can call, not just the one shown in the picker.
+
+## What to do in practice
+
+What I would do before adopting a router as the default, Fusion or any other:
+
+1. **Test on your own tasks.** Pick 30 to 50 real tasks from your repository, with clear acceptance criteria (tests passing, review approved). Compare the router against your current model by cost per completed task, not per token.
+2. **Split by type of work.** Measure small fixes, features, migrations and chat sessions separately. If the gain only shows up in long terminal tasks, use the router there and keep a fixed model elsewhere.
+3. **Restrict the model list.** Use the model policy so the router only chooses among providers approved by legal and security.
+4. **Require traceability.** For each session, you need to know which models were used and what each one cost. Without that, there's no audit and no reliable cost picture.
+5. **Watch the cache.** Cache hit rate and the number of model switches per session are cost metrics as important as the model's price.
+6. **Set effort levels by policy.** Max for large refactors, Standard for day-to-day work. Leaving everyone on Max by default wipes out the savings.
+7. **Re-evaluate with every version.** Rankings change with benchmark versions and model releases. Keep your test set and rerun it after every relevant change.
+
+## In short
+
+Copilot Fusion shows that a model router can reach the top of an independent coding agent index while spending far less than its competitors. But the lead is narrow, depends on the index version, and comes from the vendor's own write-up. The takeaway for AI leaders is a shift in focus: evaluate the whole orchestration, with cost per task, caching and the list of allowed models, not just the model of the moment.

@@ -1,0 +1,70 @@
+---
+title: "Copilot Fusion lidera ranking de agentes de código: o roteador de modelos virou o produto"
+description: "O GitHub diz que o Copilot Fusion, que escolhe modelos a cada passo, ficou em 1º num índice independente por um terço do custo. O que o número mostra, o que ele esconde e como avaliar um roteador."
+date: "2026-12-08T18:55:00-03:00"
+tags: ["Agentes de código", "Roteamento de modelos", "Custo", "Avaliação"]
+sources:
+  - title: "The GitHub Blog — Copilot Fusion: #1 among coding agents, at one-third the cost"
+    url: "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/"
+  - title: "Artificial Analysis — Coding Agent Index Methodology"
+    url: "https://artificialanalysis.ai/methodology/coding-agents-benchmarking"
+  - title: "Unite.AI — GitHub Makes Copilot Fusion Generally Available at Universe 2026"
+    url: "https://www.unite.ai/github-makes-copilot-fusion-generally-available-at-universe-2026/"
+  - title: "NeoTeo — Copilot Fusion coding agent ranking: what Max's first place in the index covers"
+    url: "https://www.neoteo.com/en/copilot-fusion-coding-agent-ranking-what-maxs-first-place-in-the-index-covers"
+  - title: "DEV Community — Copilot Fusion now ranks #1 at 60. In October, 60 put it 2 points behind Claude Code"
+    url: "https://dev.to/gabrielanhaia/copilot-fusion-now-ranks-1-at-60-in-october-60-put-it-2-points-behind-claude-code-16lj"
+---
+
+Em 7 de dezembro, o GitHub publicou os resultados e os detalhes de projeto do Copilot Fusion, o modo do Copilot que escolhe quais modelos usar a cada passo de uma tarefa de código. Segundo a empresa, a configuração mais forte, o Fusion Max, ficou em primeiro lugar entre 17 agentes no Coding Agent Index da Artificial Analysis, custando cerca de um terço do que gasta o Claude Code com Claude Opus 5.5 no mesmo teste.
+
+A manchete é sobre ranking. Para quem lidera IA em produção, a notícia mais útil é outra: o roteador de modelos virou o produto, e isso muda a forma de avaliar e governar ferramentas de IA.
+
+## O que aconteceu
+
+O Fusion está disponível desde 28 de outubro em todos os planos do Copilot. O usuário escolhe um nível de esforço (Standard, High ou Max), e o Fusion decide o resto. A cada turno, ele monta um de três planos:
+
+- **Single:** um único modelo resolve. Segundo o GitHub, é onde a maioria dos turnos termina.
+- **Cascade:** um modelo mais barato tenta primeiro. Uma verificação de qualidade aceita o resultado ou escala para um modelo mais forte.
+- **Critique:** um modelo faz o rascunho, outro revisa e o primeiro corrige.
+
+Os números divulgados, com base no índice v2.1 da Artificial Analysis em 4 de dezembro:
+
+| Agente | Índice | Custo por tarefa | Tokens por tarefa | Tempo por tarefa |
+|---|---|---|---|---|
+| Copilot Fusion Max | 60 | US$ 4,13 | 7,7 milhões | 30 min |
+| Claude Code com Opus 5.5 (max) | 58 | US$ 12,61 | 15,9 milhões | 66 min |
+
+Logo atrás do Fusion vieram o Antigravity CLI com Gemini 4 Neon (59) e três agentes empatados com 58.
+
+A cobrança também é relevante: cada modelo que o Fusion usa é cobrado pela sua tarifa normal. Administradores definem quais modelos o Fusion pode usar, podem bloquear um modelo só para o Fusion e podem torná-lo o padrão da organização.
+
+## Por que importa
+
+**A vantagem é pequena e depende da régua.** O índice é a média de três benchmarks com pesos iguais. O Fusion lidera com folga no Terminal-Bench 4.1 (71%), mas fica atrás de outras configurações nos outros dois. Em outubro, na versão 2.0 do índice, o mesmo Fusion Max também marcava 60 e estava dois pontos atrás do Claude Code com Opus 5.5. A posição mudou porque a régua mudou, não porque o Fusion melhorou. Não dá para ler as duas fotos como tendência.
+
+**Parte do teste não pode ser refeita por terceiros.** Um dos três benchmarks (FrontierCode) não é público, e parte da correção é feita por outro modelo de IA, que atua como juiz. A Artificial Analysis é independente, mas o texto que compara os resultados é do próprio GitHub.
+
+**O custo do benchmark não é a sua fatura.** O US$ 4,13 é uma estimativa a preço de API por token, com base nos tokens informados pelos provedores. Não inclui assinatura nem revisão humana. Serve para comparar agentes, não para orçar.
+
+**O ponto técnico mais interessante é o cache.** Trocar de modelo no meio de uma sessão desperdiça o cache de contexto, e reler contexto sem cache sai caro. O GitHub conta que fez o Fusion preferir manter um modelo "dono" da conversa: as trocas caíram de 52% para 37% dos turnos, e o Max teve 95% de acerto de cache no índice. Ou seja: rotear bem não é só escolher o modelo mais barato que dá conta. É saber quando *não* trocar.
+
+**O GitHub admite um limite.** Segundo a própria empresa, os planos com vários modelos ajudaram em tarefas longas e verificáveis no terminal, mas não em conversas de vários turnos, onde o melhor modelo sozinho ganhou. Roteamento serve a certos tipos de tarefa, não é ganho universal.
+
+**Governança muda de lugar.** Quando o roteador escolhe o modelo, a pergunta "qual modelo processou este código?" deixa de ter uma resposta única. Políticas de dados, contratos com provedores e auditoria precisam valer para o conjunto de modelos que o roteador pode chamar, não só para o modelo que aparece no seletor.
+
+## O que fazer na prática
+
+O que eu faria antes de adotar um roteador como padrão, seja o Fusion ou outro:
+
+1. **Teste nas suas tarefas.** Separe de 30 a 50 tarefas reais do seu repositório, com critério de aceite claro (testes passando, revisão aprovada). Compare roteador contra o seu modelo atual pelo custo por tarefa concluída, não por token.
+2. **Separe por tipo de trabalho.** Meça à parte correções pequenas, features, migrações e sessões de conversa. Se o ganho só aparece em tarefas longas de terminal, use o roteador nelas e mantenha um modelo fixo no resto.
+3. **Restrinja a lista de modelos.** Use a política de modelos para deixar o roteador escolher apenas entre provedores aprovados pelo jurídico e pela segurança.
+4. **Exija rastreabilidade.** Para cada sessão, você precisa saber quais modelos foram usados e quanto cada um custou. Sem isso, não há auditoria nem conta de custo confiável.
+5. **Acompanhe o cache.** Taxa de acerto de cache e número de trocas de modelo por sessão são métricas de custo tão importantes quanto o preço do modelo.
+6. **Defina o nível de esforço por política.** Max para refatorações grandes, Standard para o dia a dia. Deixar todo mundo no Max por padrão anula a economia.
+7. **Reavalie a cada versão.** Rankings mudam com a versão do benchmark e com o lançamento de modelos. Guarde o seu conjunto de teste e rode de novo a cada mudança relevante.
+
+## Em resumo
+
+O Copilot Fusion mostra que um roteador de modelos pode chegar ao topo de um índice independente de agentes de código gastando bem menos que os concorrentes. Mas a liderança é estreita, depende da versão do índice e vem do texto do próprio fabricante. O que fica para quem lidera IA é a mudança de foco: avaliar a orquestração inteira, com custo por tarefa, cache e lista de modelos permitidos, e não só o modelo da vez.
