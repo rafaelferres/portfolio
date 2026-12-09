@@ -1,0 +1,57 @@
+---
+title: "O playbook de agentes da Anthropic: o protótipo sai em dias, a produção é que demora"
+description: "O time de engenheiros em campo da Anthropic publicou seu método de 5 fases e 13 passos para levar um agente à produção. O recado: o gargalo é acesso, avaliação e aprovação, não o modelo."
+date: "2026-12-09T11:50:00-03:00"
+tags: ["Agentes", "Avaliação", "Governança", "Produção"]
+sources:
+  - title: "Claude — How Anthropic's engineers turn ideas into AI agents"
+    url: "https://claude.com/blog/how-anthropics-engineers-turn-ideas-into-ai-agents"
+  - title: "The Decoder — Anthropic tells companies to check whether simple code will do before building an AI agent"
+    url: "https://the-decoder.com/anthropic-tells-companies-to-check-whether-simple-code-will-do-before-building-an-ai-agent/"
+  - title: "Crypto Briefing — Anthropic tells companies to try plain code before building an AI agent"
+    url: "https://cryptobriefing.com/anthropic-guide-ai-agents-production/"
+---
+
+A Anthropic publicou em 7 de dezembro o método que seu time de engenheiros em campo (forward deployed engineers, ou FDE) usa para levar um agente de IA da ideia à produção em grandes empresas. São 5 fases e 13 passos. A primeira recomendação é quase contraintuitiva para quem vende modelos: antes de construir um agente, confira se um código simples não resolve.
+
+## O que aconteceu
+
+O texto, assinado por Abby Sticha com contribuições do time de FDE, saiu no blog do Claude e foi repercutido em 8 de dezembro pelo The Decoder e pelo Crypto Briefing. A tese central é que montar um protótipo leva dias. O tempo vai embora em outras coisas: liberar acesso a sistemas, revisões de segurança e conseguir que especialistas do negócio testem e aprovem.
+
+As cinco fases são:
+
+1. **Priorizar.** Empresas costumam ter de dezenas a centenas de casos de uso propostos. Dois filtros cortam a lista. O primeiro pergunta se o problema "tem formato de agente": exige julgamento, orquestração e um resultado verificável? Volume, tolerância a erro e controles compensatórios justificam? E, antes de tudo, um produto pronto, um modelo de ML clássico, um solver, código comum ou uma única chamada de API não resolveriam melhor? O segundo filtro pergunta se a empresa está pronta: sistemas, dados, conhecimento do processo, um dono no negócio, especialistas com tempo reservado, um patrocinador executivo e revisão de segurança.
+2. **Descobrir e desenhar.** Observar o fluxo real, registrar métricas de base (volume, tempo de ciclo, taxa de erro) e escrever um Agent Requirement Document (ARD). Aqui também se define a arquitetura, a plataforma compartilhada e, principalmente, os critérios de aceite, por escrito.
+3. **Construir, avaliar e provar em produção.** Protótipo a partir do procedimento operacional e do ARD, um conjunto de avaliação montado com dados parecidos com os de produção, ciclos de melhoria sobre esse conjunto e, por fim, o agente rodando em modo sombra: processa casos reais, mas ninguém age sobre o resultado.
+4. **Entrar no ar.** A decisão de go/no-go deveria ser quase mecânica, porque os critérios já foram combinados na fase 2 e as evidências vieram da fase 3.
+5. **Sustentar.** Plano de rollout com gatilho de rollback definido, treinamento dos usuários e um dono nomeado que mantém avaliações, prompts e runbooks.
+
+## Por que importa
+
+Pouco do que está no guia é novo para quem já colocou sistemas em produção. O valor está em quem diz e em onde coloca a ênfase. Três pontos me parecem os mais úteis.
+
+**O gargalo é organizacional, e começa no primeiro dia.** O guia recomenda abrir pedidos de acesso, provisionar ambientes e iniciar revisões de segurança logo no início da descoberta, porque são esses itens que costumam atrasar o cronograma. Quem só pede acesso depois que o protótipo impressiona perde semanas.
+
+**Critério de aceite combinado antes evita a meta móvel.** O texto observa que uma régua que continua mudando é um motivo comum de atraso no go-live. A proposta é acordar precisão, erros críticos, pontos de revisão humana e métricas de negócio antes de construir, e travar esses números antes do teste em produção. A régua é um portão, não um teto.
+
+**Avaliação com dados reais, não casos escolhidos a dedo.** O conjunto de referência deve vir de retratos dos sistemas de produção, com as entradas congeladas como o agente as vê, na mesma proporção de casos da operação e com uma parte separada que não é usada para ajustar o agente. Os erros são pesados pelo custo de cada tipo. E cada mudança, inclusive uma troca de versão do modelo, passa de novo pela regressão.
+
+Há ainda um ponto de arquitetura: o guia defende uma plataforma única por empresa ou unidade de negócio (servidores MCP, runtime isolado, armazenamento de sessão e observabilidade), e não uma infraestrutura nova para cada caso de uso.
+
+Vale lembrar o contexto: é um material da própria Anthropic, escrito a partir da experiência dela com clientes. O texto não traz prazos nem resultados medidos, além de dizer que o protótipo sai em dias. É um método, não um estudo.
+
+## O que fazer na prática
+
+Se eu estivesse com uma fila de pedidos de agentes hoje, faria o seguinte:
+
+1. **Coloque um filtro "precisa mesmo de agente?" na entrada.** Para cada pedido, registre por escrito por que regra, script, modelo clássico ou uma chamada de API não bastam. Muitos casos param aqui, e isso é bom.
+2. **Exija dono, especialistas com tempo e patrocinador antes de começar.** Sem um responsável no negócio e sem horas reservadas de quem conhece o processo, o projeto entra em "adiar", não em "construir".
+3. **Abra acessos e revisão de segurança no dia um.** Trate isso como trabalho do projeto, com responsável e prazo, e não como etapa posterior.
+4. **Assine os critérios de aceite antes do protótipo.** Inclua quais erros são inaceitáveis e onde há revisão humana. Depois disso, mudar a régua exige uma decisão explícita.
+5. **Monte o conjunto de avaliação a partir de produção.** Versione, guarde uma parte que ninguém usa para ajuste e rode tudo de novo a cada mudança de prompt, ferramenta ou modelo.
+6. **Use modo sombra antes de ligar.** Compare o agente e o processo atual com a mesma rubrica. Os erros do agente viram novos casos de teste.
+7. **Nomeie o dono da operação e o gatilho de rollback antes do go-live.** Se ninguém sabe quem mantém o agente e quando desligá-lo, ele não está pronto.
+
+## Em resumo
+
+O playbook da Anthropic diz em voz alta o que muitos times aprendem do jeito difícil: o modelo raramente é o que atrasa um agente. Atrasam o acesso, a avaliação que ninguém montou, a régua que muda e a falta de dono. Para quem lidera IA em produção, o guia é um bom checklist para levar ao comitê, com uma pergunta que deveria vir primeiro em toda fila de pedidos: isso precisa mesmo de um agente?

@@ -1,0 +1,57 @@
+---
+title: "Anthropic's agent playbook: the prototype takes days, production is what takes time"
+description: "Anthropic's forward deployed engineering team published its 5-phase, 13-step method for taking an agent to production. The message: the bottleneck is access, evals and sign-off, not the model."
+date: "2026-12-09T11:50:00-03:00"
+tags: ["Agents", "Evaluation", "Governance", "Production"]
+sources:
+  - title: "Claude — How Anthropic's engineers turn ideas into AI agents"
+    url: "https://claude.com/blog/how-anthropics-engineers-turn-ideas-into-ai-agents"
+  - title: "The Decoder — Anthropic tells companies to check whether simple code will do before building an AI agent"
+    url: "https://the-decoder.com/anthropic-tells-companies-to-check-whether-simple-code-will-do-before-building-an-ai-agent/"
+  - title: "Crypto Briefing — Anthropic tells companies to try plain code before building an AI agent"
+    url: "https://cryptobriefing.com/anthropic-guide-ai-agents-production/"
+---
+
+On December 7, Anthropic published the method its forward deployed engineering (FDE) team uses to take an AI agent from idea to production at large companies. It has 5 phases and 13 steps. The first recommendation is almost counterintuitive coming from a model vendor: before building an agent, check whether simple code would do the job.
+
+## What happened
+
+The piece, written by Abby Sticha with contributions from the FDE team, appeared on the Claude blog and was picked up on December 8 by The Decoder and Crypto Briefing. Its core argument is that building a prototype takes days. The time goes elsewhere: getting access to systems, security reviews, and getting business experts to test and sign off.
+
+The five phases are:
+
+1. **Prioritize.** Companies often have tens to hundreds of proposed use cases. Two checkpoints narrow the list. The first asks whether the problem is "agent-shaped": does it need judgment, orchestration and a verifiable output? Do volume, error tolerance and compensating controls justify it? And, above all, would an off-the-shelf product, a classic ML model, a solver, plain code or a single API call do it better? The second checkpoint asks whether the company is ready: systems, data, process knowledge, a business owner, experts with dedicated time, an executive sponsor and a security review.
+2. **Discover and design.** Observe the real workflow, record baseline metrics (volume, cycle time, error rate) and write an Agent Requirement Document (ARD). This is also where the architecture, the shared platform and, above all, the acceptance criteria get defined, in writing.
+3. **Build, evaluate and prove it in production.** A prototype built from the standard operating procedure and the ARD, an eval set built from production-like data, improvement cycles against that set and, finally, the agent running in shadow mode: it processes real cases, but nobody acts on its output.
+4. **Go live.** The go/no-go decision should be close to mechanical, because the criteria were agreed in phase 2 and the evidence came from phase 3.
+5. **Sustain.** A rollout plan with a defined rollback trigger, user training and a named owner who maintains the evals, prompts and runbooks.
+
+## Why it matters
+
+Little in the guide is new to anyone who has shipped systems to production. Its value lies in who is saying it and where it puts the emphasis. Three points strike me as the most useful.
+
+**The bottleneck is organizational, and it starts on day one.** The guide recommends opening access requests, provisioning environments and starting security reviews at the very beginning of discovery, because those are the items that usually slip the schedule. Teams that only ask for access after the prototype impresses lose weeks.
+
+**Acceptance criteria agreed up front prevent a moving target.** The text notes that a bar that keeps moving is a common reason go-lives slip. The proposal is to agree on accuracy, critical errors, human review points and business metrics before building, and to lock those numbers before production testing. The bar is a gate, not a ceiling.
+
+**Evals built on real data, not hand-picked cases.** The reference set should come from snapshots of production systems, with inputs frozen as the agent sees them, in the same case mix as the operation, and with a held-out portion that is never used to tune the agent. Errors are weighted by the cost of each type. And every change, including a model version upgrade, goes through regression again.
+
+There is also an architecture point: the guide argues for a single platform per company or business unit (MCP servers, sandboxed runtime, session storage and observability), rather than new infrastructure for each use case.
+
+Keep the context in mind: this is Anthropic's own material, written from its experience with customers. Beyond saying a prototype takes days, the text gives no timelines or measured results. It is a method, not a study.
+
+## What to do in practice
+
+If I had a queue of agent requests today, this is what I would do:
+
+1. **Put a "does this really need an agent?" filter at the intake.** For each request, write down why a rule, a script, a classic model or a single API call is not enough. Many cases stop here, and that is a good thing.
+2. **Require an owner, experts with time and a sponsor before starting.** Without a business owner and reserved hours from the people who know the process, the project goes to "delay", not "build".
+3. **Open access and security review on day one.** Treat it as project work, with an owner and a deadline, not as a later step.
+4. **Sign off on acceptance criteria before the prototype.** Include which errors are unacceptable and where human review sits. After that, moving the bar requires an explicit decision.
+5. **Build the eval set from production.** Version it, keep a portion nobody uses for tuning, and rerun everything on every prompt, tool or model change.
+6. **Use shadow mode before switching on.** Score the agent and the current process with the same rubric. The agent's errors become new test cases.
+7. **Name the operations owner and the rollback trigger before go-live.** If nobody knows who maintains the agent and when to switch it off, it is not ready.
+
+## In short
+
+Anthropic's playbook says out loud what many teams learn the hard way: the model is rarely what delays an agent. What delays it is access, the eval set nobody built, the bar that keeps moving and the missing owner. For anyone leading AI in production, the guide is a good checklist to bring to the steering committee, with one question that should come first in every request queue: does this really need an agent?
