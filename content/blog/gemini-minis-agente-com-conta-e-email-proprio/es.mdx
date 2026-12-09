@@ -1,0 +1,56 @@
+---
+title: "Gemini minis: el agente recibe cuenta y correo propios, y se convierte en una identidad a gobernar"
+description: "Google lanzó en preview los minis, agentes de Workspace con cuenta, correo y Drive propios. Qué cambia cuando el agente deja de actuar en nombre de alguien y pasa a ser alguien en el directorio."
+date: "2026-12-09T18:40:00-03:00"
+tags: ["Agentes", "Identidad", "Gobernanza", "Google Workspace", "IA en producción"]
+sources:
+  - title: "Google Workspace Blog — Welcome to the agentic workspace: introducing the Gemini agent and minis in Google Workspace"
+    url: "https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace"
+  - title: "Google Cloud Blog — What's new with the Gemini agent"
+    url: "https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent"
+  - title: "Google Workspace Help — Turn access to Google Workspace with Gemini Beta on or off"
+    url: "https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/turn-access-to-google-workspace-with-gemini-beta-on-or-off"
+  - title: "ITdaily — Google rolls out Gemini agent with specialised AI colleagues (with their own email address)"
+    url: "https://itdaily.com/blogs/software/google-gemini-agent-worldwide-rollout-businesses/"
+---
+
+Este miércoles 9 de diciembre, Google empezó a habilitar el Gemini agent en Workspace y presentó los "minis", agentes especializados en una función, un rol o un proyecto. El detalle que más pesa para quien gobierna IA en producción no es el modelo. Es que el mini de equipo recibe una cuenta propia en Workspace, con dirección de correo, Drive, Calendar y una computadora en la nube.
+
+Hasta ahora, la mayoría de los agentes corporativos actuaba en nombre de una persona, con los permisos de esa persona. Con los minis de equipo, el agente existe en el directorio como una identidad propia. Eso cambia el tipo de control que la empresa necesita.
+
+## Qué pasó
+
+Según los anuncios oficiales de Workspace y de Google Cloud, publicados el mismo día:
+
+- **Dos tipos de mini.** El mini personal trabaja bajo la identidad del propio usuario, tiene memoria persistente y solo accede a lo que esa persona le concede. El mini de equipo es un "compañero" compartido, con cuenta verificada y una dirección con el formato nombre@agents.tuempresa.com.
+- **Acceso cero por defecto.** El mini de equipo empieza sin acceso a correos, chats ni archivos privados. El equipo le da contexto compartiendo carpetas de Drive, reenviando hilos o invitándolo a un espacio de Chat.
+- **Controles básicos.** Cada mini tiene una insignia visible de agente, un responsable humano designado, registro de auditoría y puntos de aprobación antes de acciones sensibles, como enviar un correo fuera de la empresa.
+- **Una sola consola.** Una nueva consola de administración muestra agentes, responsables, conectores, skills y modelos, y sigue el uso y el gasto en tiempo real. Cada tarea corre en una micro-VM temporal y aislada.
+- **Directorios.** El Gemini agent y los minis personales funcionan con Google Cloud Identity y Microsoft Entra ID. Los minis de equipo se crean en Google Cloud Identity; el soporte nativo de Entra ID para ellos "llegará pronto", según Google.
+- **Modelos.** El agente está optimizado para Gemini 4 Neon, y los pasos simples se envían a modelos más baratos. Los administradores pueden habilitar Claude Opus 5.5 y Sonnet 5.5, y los modelos de OpenAI llegan en preview la próxima semana.
+
+Los minis están en preview, empezando por los de equipo, con un despliegue previsto para los próximos diez días. En las empresas, la creación de minis de equipo viene desactivada y el administrador la habilita por grupo.
+
+## Por qué importa
+
+Cuando el agente tiene correo propio, entra en todos los flujos que hoy suponen que del otro lado hay una persona: listas de distribución, invitaciones a reuniones, carpetas compartidas, aprobación de documentos. Google acertó al empezar con acceso cero y un responsable humano obligatorio. Pero el acceso no se queda quieto. Cada carpeta compartida y cada hilo reenviado amplía lo que el agente ve, y casi nadie lo revisa después.
+
+Es el mismo problema de las cuentas de servicio, solo que ahora con una cuenta que conversa, recibe correos de afuera y actúa en varios sistemas vía MCP, como Jira, Microsoft 365, Salesforce, ServiceNow y Slack. Un correo externo que llega a la bandeja de un mini es una entrada no confiable leída por un modelo con herramientas. Google describe capas de protección, como el gateway de agentes para llamadas externas y la detección de prompt injection, pero la política sobre quién puede escribirle al agente sigue siendo tuya.
+
+También hay vacíos que el propio Google reconoce. Las políticas de DLP personalizadas para agentes están "por llegar"; en el lanzamiento solo hay detectores básicos de datos sensibles. Los controles de residencia y cumplimiento para sectores regulados llegan de forma progresiva a principios de 2027. Y la página del programa Gemini Beta advierte que, en el acceso anticipado, funciones centrales como la eliminación de datos pueden estar degradadas o funcionar de otra manera.
+
+Por último, la elección de modelo se volvió una opción de consola: el administrador activa Claude o, pronto, OpenAI dentro del mismo agente. Es práctico, pero cada modelo habilitado es un proveedor más procesando datos de la empresa y debe pasar por la misma revisión de contrato y retención.
+
+## Qué hacer en la práctica
+
+- **Trata al mini de equipo como a un empleado nuevo, no como un recurso.** Define quién aprueba su creación, quién es el responsable, cuál es su alcance y cuándo se da de baja. Incluye a los agentes en el offboarding: si el responsable deja la empresa, el mini necesita un nuevo responsable o debe desactivarse.
+- **Revisa el acceso acumulado.** Programa una revisión periódica de lo que ve cada mini (carpetas, espacios, hilos). El punto de partida es cero; el riesgo está en lo que se suma después.
+- **Controla quién le escribe al agente.** Evalúa restringir los correos externos hacia las direcciones de agents.tuempresa.com, o exigir aprobación para cualquier acción disparada por un mensaje de afuera.
+- **Mantén los pilotos lejos de datos regulados por ahora.** Sin DLP personalizado y con residencia recién en 2027, empieza con equipos y datos de bajo riesgo.
+- **Activa solo los modelos que el área legal ya aprobó.** Habilitar Claude u OpenAI en la consola debe seguir la misma revisión que cualquier proveedor nuevo.
+- **Usa la auditoría desde el primer día.** Decide quién revisa los registros de los agentes y con qué frecuencia, y prueba si puedes responder "qué hizo este agente ayer y por qué".
+- **Si tu directorio principal es Entra ID**, confirma cómo se manejarán las identidades de los minis de equipo hasta que llegue el soporte nativo, para no crear una isla de cuentas fuera de tu control de acceso.
+
+## En resumen
+
+Los minis de equipo convierten al agente en un integrante del directorio, con correo, archivos y responsable. Los valores por defecto de Google son sensatos: acceso cero, aprobación humana, auditoría y creación desactivada para empresas. Lo que queda es trabajo de gestión de identidades: ciclo de vida, revisión de accesos y control de quién habla con el agente. Quien ya gestiona cuentas de servicio con disciplina sale con ventaja. Quien no, va a descubrir el problema con el primer agente olvidado con acceso a carpetas que nadie recuerda haber compartido.
