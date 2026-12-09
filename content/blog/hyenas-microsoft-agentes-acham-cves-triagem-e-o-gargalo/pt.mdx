@@ -1,0 +1,53 @@
+---
+title: "Hyenas, da Microsoft: agentes acharam 266 CVEs, e o gargalo agora é a triagem"
+description: "Um sistema de agentes rodando no pipeline de build do Windows gerou 266 CVEs. Os números do paper mostram onde está o custo real: precisão baixa, prova de conceito e revisão humana."
+date: "2026-12-09T08:40:00-03:00"
+tags: ["Agentes", "Segurança", "Avaliação", "Custo"]
+sources:
+  - title: "arXiv — Hyenas: Scalable Repository-Wide Vulnerability Discovery with Coordinated Agents"
+    url: "https://arxiv.org/html/2612.04546v1"
+  - title: "Help Net Security — AI vulnerability discovery runs inside the Windows build pipeline"
+    url: "https://www.helpnetsecurity.com/2026/12/08/microsoft-ai-finds-windows-vulnerabilities/"
+  - title: "AI Weekly — Microsoft Hyenas agents log new Windows CVEs in build pipeline"
+    url: "https://aiweekly.co/alerts/microsoft-hyenas-agents-log-225-new-windows-cves-in-build-pipeline"
+---
+
+Pesquisadores da Microsoft, com a Arizona State University e a UC San Diego, descreveram o Hyenas, um sistema de agentes de IA que procura vulnerabilidades e roda dentro do pipeline que compila e testa o Windows. O resultado divulgado é grande: 266 CVEs novos, 225 deles no Windows. O dado mais útil para quem coloca IA em produção, porém, está nos números menos chamativos do paper: só 22,9% dos alertas batem com uma falha conhecida.
+
+## O que aconteceu
+
+O paper foi publicado no arXiv no início de dezembro e ganhou cobertura em 8 de dezembro. O Hyenas divide o trabalho em etapas. Primeiro, um agente lê o código, puxa o histórico de bugs e escreve um modelo de ameaças. Depois, cada função relevante passa por um auditor geral, um auditor que procura variantes de bugs antigos e até cinco especialistas escolhidos de uma biblioteca de 151, cada um focado em uma classe de falha. Um validador descarta o que parece falso positivo. Por fim, um agente "provador" escreve uma prova de conceito e a executa de novo numa máquina limpa. No Windows, essa reexecução roda como usuário comum, sem depurador.
+
+Os números divulgados:
+
+- **266 CVEs**: 225 no Windows, 33 no kernel Linux e 8 em outros projetos. Segundo o paper e a Help Net Security, todos já foram corrigidos.
+- **73,7% graves**: 196 foram classificados como críticos ou altos no CVSS. Dois exemplos permitiam execução remota de código sem autenticação, um deles no `tcpip.sys`.
+- **No benchmark** com seis projetos abertos (entre eles curl, OpenSSL e Jenkins), o sistema encontrou 60,7% de 294 vulnerabilidades divulgadas depois do treino do modelo. A precisão foi de 22,9%, com cerca de 2 mil relatórios por execução e custo médio de US$ 4.718 em chamadas de modelo.
+- **No Linux**, uma varredura de cerca de 5% do kernel gerou 621 casos com prova de conceito funcionando. Depois de juntar duplicatas, sobraram 355. Desses, 163 tinham impacto limitado e 133 já eram conhecidos. Foram 59 relatos com patch, que viraram 33 CVEs.
+
+Os autores fazem uma ressalva justa: bugs reais que ainda não são públicos contam como erro no benchmark, então a precisão provavelmente está subestimada. Mesmo assim, o número indica que a maior parte dos alertas exige alguém para olhar.
+
+## Por que importa
+
+A conversa sobre agentes de segurança costuma parar na manchete: "a IA achou N falhas". O paper do Hyenas é valioso porque mostra o funil inteiro. E o funil diz três coisas.
+
+**Achar ficou barato; confirmar continua caro.** No Linux, de 621 casos reproduzidos, 59 viraram relato. A diferença não é desperdício do modelo. É o trabalho de decidir o que é duplicado, o que tem impacto e o que já foi corrigido. Esse trabalho continua sendo de gente, apoiado por agentes.
+
+**A prova de conceito é o filtro que dá confiança.** O Hyenas não entrega só uma suspeita; entrega um teste que reproduz o problema numa máquina limpa. É a diferença entre um alerta que o time ignora e um alerta que entra no backlog. A Help Net Security nota que modelos de uso geral às vezes se recusam a escrever esse código por regras de segurança, o que pode travar essa etapa.
+
+**Complexidade nem sempre paga a conta.** No benchmark, o auditor geral sozinho achou a grande maioria das falhas encontradas na varredura; os 151 especialistas acrescentaram poucas exclusivas. E o enriquecimento de contexto subiu o recall de 49,7% para 60,7%, mas o custo da execução foi de US$ 2.000 para US$ 4.718. Pode valer a pena, mas é uma escolha de orçamento, não um detalhe técnico.
+
+## O que fazer na prática
+
+Se você está avaliando agentes para revisão de segurança, ou qualquer agente que gera alertas, o que eu faria:
+
+1. **Meça a capacidade de triagem antes de ligar o agente.** Quantos alertas por semana o time consegue analisar? Com precisão perto de 25%, cada alerta que bate com uma falha real pode vir acompanhado de mais de três que não batem.
+2. **Exija evidência executável.** Um alerta só sobe de prioridade se vier com uma reprodução automática num ambiente limpo. Sem isso, trate como pista, não como achado.
+3. **Comece pelo caso simples.** Rode um auditor geral e compare com a versão cheia de especialistas no seu código. Só mantenha a complexidade que achar falhas que o simples não acha.
+4. **Calcule custo por achado confirmado, não por execução.** Some a conta do modelo e as horas de revisão humana. É essa a métrica que você leva para o comitê.
+5. **Planeje o que acontece se o modelo recusar.** Defina qual modelo ou ambiente gera provas de conceito e quem autoriza esse uso, antes de precisar.
+6. **Guarde as provas de conceito com cuidado.** No Linux, a equipe construiu exploits funcionais para 8 dos CVEs e não os publicou. Esse material é sensível e precisa de controle de acesso.
+
+## Em resumo
+
+O Hyenas mostra que agentes já encontram vulnerabilidades graves em escala, dentro de um pipeline real. Mas o mesmo paper mostra que menos de um em quatro alertas se confirma e que o funil até o CVE passa por muita triagem. Para quem lidera IA em produção, a pergunta deixou de ser "o agente acha bugs?". Passou a ser "meu time consegue confirmar o que ele acha, e quanto isso custa por falha real?".
