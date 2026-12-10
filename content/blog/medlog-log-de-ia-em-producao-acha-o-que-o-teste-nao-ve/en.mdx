@@ -1,0 +1,70 @@
+---
+title: "MedLog: logging every call exposed failures that pre-launch testing missed"
+description: "Harvard published MedLog in Nature, an open protocol that records every call a model makes in production. In four hospitals, the logs revealed failures even the developers didn't know about."
+date: "2026-12-10T08:45:00-03:00"
+tags: ["Observability", "Production", "Evaluation", "Governance"]
+sources:
+  - title: "Nature — A universal log for medical AI"
+    url: "https://www.nature.com/articles/s41586-026-11510-7"
+  - title: "arXiv — A global log for medical AI (preprint of the article)"
+    url: "https://arxiv.org/abs/2510.04033v1"
+  - title: "EurekAlert! (Harvard Medical School) — Monitoring medical AI in the real world"
+    url: "https://www.eurekalert.org/news-releases/1155100"
+  - title: "Zitnik Lab, Harvard — MedLog API Specification"
+    url: "https://zitniklab.hms.harvard.edu/medlog/"
+  - title: "i10X — MedLog: Open Protocol to Monitor Medical AI in Hospitals"
+    url: "https://i10x.ai/news/medlog-medical-ai-monitoring-protocol-nature-hospital-findings"
+---
+
+A team led by Harvard Medical School published MedLog in Nature on December 8: an open protocol for recording every call an AI model makes in real use. Tested in four health systems, it surfaced behaviors the developers themselves didn't know about. The subject is medicine, but the lesson applies to any company running AI in production: pre-launch testing doesn't show what the model does afterwards.
+
+## What happened
+
+MedLog defines a common log format for AI models, whether classic predictive models, LLMs or agents. Each record corresponds to one model call and has nine fields, according to the article and the specification published by the lab:
+
+- **Header**: event ID, timestamp, execution context and protocol version.
+- **Model instance**: name, version and a link to the model card.
+- **User**: who made the call, whether a person or another system.
+- **Target**: who or what the output is about (optional).
+- **Inputs**: the data sent to the model.
+- **Internal artifacts**: reasoning, retrieved context, uncertainty estimates (optional).
+- **Output**: what was shown to a person.
+- **Outcome**: what happened next, when it can be linked.
+- **Feedback**: explicit ratings from the user.
+
+Records are write-once and arrive as separate events: call start, artifact, output, outcome and feedback. That way, the real-world result can be tied back to the prediction days later.
+
+The protocol was tested at four sites, adding up to more than 3.1 million records:
+
+- **Bern University Hospital (Switzerland)**: an ICU early-warning model issued fewer alerts the longer it had been since the last blood draw, even as the patient got worse.
+- **Hospital for Tropical Diseases in Ho Chi Minh City (Vietnam)**: a model using wearable data alerted so often about severe cases already being treated that it caused alert fatigue.
+- **UC San Diego Health (US)**: an LLM that helps prepare sepsis quality reports.
+- **Mount Sinai (New York)**: a model that predicts missed appointments, with more than 2.9 million records, became less accurate during heatwaves and snowstorms.
+
+The work brings together 54 institutions from 11 countries. The documentation is freely available at medlogprotocol.ai.
+
+## Why it matters
+
+**A benchmark measures the model; a log measures the system.** None of the four problems is an obvious error a test set would catch. They are interactions with the real world: a lab result going stale, a team that already knows about the severe case, weather changing how people behave. These only show up over time, in usage data.
+
+**The outcome is the most valuable field and the most neglected.** Most AI teams log inputs and outputs, if anything. Few link the output to what happened next. Without that link, you can't tell whether the model helped or hurt. MedLog makes the outcome part of the record and, according to the preprint, lets you note how strong that link is.
+
+**Logging everything is expensive, and the protocol admits it.** The preprint describes a minimal version, with only header, model and output, plus risk-based sampling policies: keep the full trace during a pilot or right after a model change, and sample during steady-state use. That's a realistic stance for anyone paying for storage and handling sensitive data.
+
+**A common format is worth more than a pretty dashboard.** When every vendor logs its own way, comparing models or auditing an incident turns into archaeology. According to the preprint, MedLog maps to existing standards such as OpenTelemetry and can be plugged in through an API gateway or an LLM proxy without touching the model.
+
+## What to do in practice
+
+You don't need to be in a hospital to use the idea. Here's what I would do in any AI operation:
+
+1. **Define a single log schema for all models and agents.** Use MedLog's nine fields as a checklist and see which ones you already have. Start with the minimal version: event, model version and output.
+2. **Record the exact model and prompt version on every call.** Without it, you can't tell whether a regression started with a model swap or with new data.
+3. **Link outputs to outcomes.** Pick one or two business results (a reopened ticket, a returned order, a human review that changed the answer) and connect them to the original event through an ID.
+4. **Slice quality by context.** Break metrics down by time of day, region, season and the "age" of the input data. That's how the problems in Bern and New York came to light.
+5. **Measure alert fatigue.** If the system notifies people, track how many alerts are ignored or arrive about something already being handled.
+6. **Sample by risk and by phase.** Full traces during pilots, after model changes and for high-impact cases; sampling for the rest. Write that policy down before someone asks.
+7. **Treat logs as sensitive data.** Inputs and outputs can contain personal data. Set retention, access and anonymization from day one.
+
+## In short
+
+MedLog is a logging protocol, not a new model. Even so, in four hospitals it exposed failures no one had seen before launch. For anyone leading AI in production, the question isn't just "did the model pass the tests?". It's "can I see, call by call, what it does once it's in use and what happens next?".

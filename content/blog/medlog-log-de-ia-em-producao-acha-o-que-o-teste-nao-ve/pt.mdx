@@ -1,0 +1,70 @@
+---
+title: "MedLog: o log de cada chamada mostrou falhas que o teste antes do lançamento não viu"
+description: "Harvard publicou na Nature o MedLog, protocolo aberto que registra cada chamada de um modelo em produção. Em quatro hospitais, os logs revelaram falhas que nem os desenvolvedores conheciam."
+date: "2026-12-10T08:45:00-03:00"
+tags: ["Observabilidade", "Produção", "Avaliação", "Governança"]
+sources:
+  - title: "Nature — A universal log for medical AI"
+    url: "https://www.nature.com/articles/s41586-026-11510-7"
+  - title: "arXiv — A global log for medical AI (versão preliminar do artigo)"
+    url: "https://arxiv.org/abs/2510.04033v1"
+  - title: "EurekAlert! (Harvard Medical School) — Monitoring medical AI in the real world"
+    url: "https://www.eurekalert.org/news-releases/1155100"
+  - title: "Zitnik Lab, Harvard — MedLog API Specification"
+    url: "https://zitniklab.hms.harvard.edu/medlog/"
+  - title: "i10X — MedLog: Open Protocol to Monitor Medical AI in Hospitals"
+    url: "https://i10x.ai/news/medlog-medical-ai-monitoring-protocol-nature-hospital-findings"
+---
+
+Um grupo liderado pela Harvard Medical School publicou em 8 de dezembro, na Nature, o MedLog: um protocolo aberto para registrar cada chamada de um modelo de IA em uso real. Testado em quatro sistemas de saúde, ele revelou comportamentos que os próprios desenvolvedores não conheciam. O tema é medicina, mas a lição vale para qualquer empresa com IA em produção: o teste antes do lançamento não mostra o que o modelo faz depois.
+
+## O que aconteceu
+
+O MedLog define um formato comum de log para modelos de IA, sejam modelos preditivos clássicos, LLMs ou agentes. Cada registro corresponde a uma chamada do modelo e tem nove campos, segundo o artigo e a especificação publicada pelo laboratório:
+
+- **Cabeçalho**: identificador do evento, horário, contexto de execução e versão do protocolo.
+- **Instância do modelo**: nome, versão e link para o model card.
+- **Usuário**: quem chamou, seja uma pessoa ou outro sistema.
+- **Alvo**: sobre quem ou o quê é a resposta (opcional).
+- **Entradas**: os dados enviados ao modelo.
+- **Artefatos internos**: raciocínio, contexto recuperado, estimativas de incerteza (opcional).
+- **Saída**: o que foi mostrado a uma pessoa.
+- **Desfecho**: o que aconteceu depois, quando dá para ligar.
+- **Feedback**: avaliação explícita do usuário.
+
+Os registros são de escrita única e chegam em eventos separados: início da chamada, artefato, saída, desfecho e feedback. Assim, o resultado real pode ser ligado à previsão dias depois.
+
+O protocolo foi testado em quatro lugares, somando mais de 3,1 milhões de registros:
+
+- **Hospital Universitário de Berna (Suíça)**: um modelo de alerta precoce na UTI emitia menos avisos quanto mais tempo passava desde a última coleta de sangue, mesmo com o paciente piorando.
+- **Hospital de Doenças Tropicais de Ho Chi Minh (Vietnã)**: um modelo com dados de dispositivos vestíveis alertava tanto sobre casos graves já em tratamento que gerava fadiga de alertas.
+- **UC San Diego Health (EUA)**: um LLM que ajuda a preparar relatórios de qualidade sobre sepse.
+- **Mount Sinai (Nova York)**: um modelo que prevê faltas em consultas, com mais de 2,9 milhões de registros, ficava menos preciso em ondas de calor e nevascas.
+
+O trabalho reúne 54 instituições de 11 países. A documentação está disponível de graça em medlogprotocol.ai.
+
+## Por que importa
+
+**O benchmark mede o modelo; o log mede o sistema.** Nenhum dos quatro problemas é um erro óbvio que um conjunto de teste pegaria. São interações com o mundo real: um exame que fica velho, uma equipe que já sabe do caso grave, o clima que muda o comportamento das pessoas. Isso só aparece com o tempo, em dados de uso.
+
+**O desfecho é o campo mais valioso e o mais esquecido.** A maioria dos times de IA registra entrada e saída, quando registra. Poucos ligam a saída ao que aconteceu depois. Sem esse elo, não dá para saber se o modelo ajudou ou atrapalhou. O MedLog trata o desfecho como parte do registro e, segundo a versão preliminar do artigo, permite anotar o quão forte é essa ligação.
+
+**Logar tudo custa caro, e o protocolo admite isso.** A versão preliminar do artigo descreve uma versão mínima, só com cabeçalho, modelo e saída, e políticas de amostragem por risco: guardar o rastro completo no piloto ou logo depois de trocar o modelo, e amostrar no uso estável. É uma postura realista para quem paga armazenamento e lida com dados sensíveis.
+
+**Um formato comum vale mais que um painel bonito.** Quando cada fornecedor loga do seu jeito, comparar modelos ou auditar um incidente vira arqueologia. Segundo a versão preliminar, o MedLog conversa com padrões existentes, como OpenTelemetry, e pode ser plugado via gateway de API ou proxy de LLM sem mexer no modelo.
+
+## O que fazer na prática
+
+Você não precisa estar num hospital para usar a ideia. O que eu faria em qualquer operação de IA:
+
+1. **Defina um esquema de log único para todos os modelos e agentes.** Use os nove campos do MedLog como checklist e veja quais você já tem. Comece pela versão mínima: evento, versão do modelo e saída.
+2. **Registre a versão exata do modelo e do prompt em cada chamada.** Sem isso, você não consegue dizer se uma piora começou numa troca de modelo ou num dado novo.
+3. **Ligue saída a desfecho.** Escolha um ou dois resultados de negócio (ticket reaberto, pedido devolvido, revisão humana que mudou a resposta) e conecte ao evento original por um identificador.
+4. **Fatie a qualidade por contexto.** Separe as métricas por horário, região, época do ano e "idade" dos dados de entrada. Foi assim que os problemas de Berna e Nova York apareceram.
+5. **Meça a fadiga de alertas.** Se o sistema avisa pessoas, acompanhe quantos avisos são ignorados ou chegam sobre algo que já estava sendo tratado.
+6. **Amostre por risco e por fase.** Rastro completo em pilotos, depois de trocas de modelo e em casos de alto impacto; amostragem no resto. Escreva essa política antes de alguém perguntar.
+7. **Trate o log como dado sensível.** Entradas e saídas podem conter dados pessoais. Defina retenção, acesso e anonimização desde o começo.
+
+## Em resumo
+
+O MedLog é um protocolo de log, não um modelo novo. Ainda assim, mostrou em quatro hospitais falhas que ninguém tinha visto antes do lançamento. Para quem lidera IA em produção, a pergunta não é só "o modelo passou nos testes?". É "eu consigo ver, chamada a chamada, o que ele faz depois que entra em uso e o que acontece em seguida?".
