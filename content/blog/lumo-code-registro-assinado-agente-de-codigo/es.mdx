@@ -1,0 +1,62 @@
+---
+title: "Lumo Code, de Proton: el agente de código llega con un registro firmado de cada sesión"
+description: "Proton lanzó Lumo Code, un agente de código para la terminal con registro de sesión verificable, enmascaramiento de datos y modelos locales. Qué cambia en la auditoría de agentes de código."
+date: "2026-12-10T11:55:00-03:00"
+tags: ["Agentes", "Código", "Gobernanza", "Privacidad"]
+sources:
+  - title: "Proton — Lumo Code: Private AI coding for your terminal"
+    url: "https://proton.me/lumo/code"
+  - title: "Proton Support — Use other models and providers in Lumo Code"
+    url: "https://proton.me/support/lumo-code-use-other-models-and-providers"
+  - title: "Proton Support — Lumo Code: Signing in, plans, and API keys"
+    url: "https://proton.me/support/lumo-code-signing-in-plans-and-api-keys"
+  - title: "Techzine Global — Proton challenges AI coding privacy risks with Lumo Code"
+    url: "https://www.techzine.eu/blogs/applications/146496/proton-challenges-ai-coding-privacy-risks-with-lumo-code/"
+  - title: "The New Stack — Proton takes on Claude Code with Lumo Code"
+    url: "https://thenewstack.io/proton-lumo-code-privacy/"
+  - title: "CyberInsider — Proton launches Lumo Code, a privacy-focused AI coding agent"
+    url: "https://cyberinsider.com/proton-lumo-code-private-ai-coding-agent/"
+---
+
+Proton, la empresa suiza conocida por el correo cifrado, lanzó este jueves 10 de diciembre Lumo Code: un agente de código que corre en la terminal, al estilo de Claude Code y Codex. Lo que llama la atención son los controles que trae, en especial un registro firmado de cada sesión que se puede comprobar con un solo comando. Para quien lidera IA en producción, ayuda a definir qué exigirle a cualquier agente que toque código.
+
+## Qué pasó
+
+Lumo Code trabaja dentro de la carpeta del proyecto: lee el código, hace cambios, ejecuta comandos y pruebas. Según la página del producto y la cobertura de prensa, sus principales funciones son:
+
+- **Modos de permiso.** Hay un modo de planificación, que no edita archivos, un modo que pide autorización antes de cada cambio o comando, y niveles con más autonomía.
+- **Revisión de cambios.** Una pantalla muestra los cambios y permite comentar líneas específicas y pedir revisiones.
+- **Registro firmado de la sesión.** Cada sesión genera un registro firmado. El comando `lumo verify` comprueba si ese registro fue alterado y si los archivos editados siguen coincidiendo con lo que hizo el agente. Proton no detalla públicamente el esquema de firma.
+- **Modo de privacidad.** Opcional, reemplaza correos, teléfonos, números de tarjeta, claves de API y términos definidos por el usuario por marcadores antes de que la solicitud salga de la máquina, y restaura los valores en la respuesta.
+- **Hunting.** Monitorea fuentes conectadas (errores, CI fallido, tickets de soporte), investiga la causa en el código y, si está habilitado, prepara un parche y abre un merge request en borrador. Según Proton, nunca hace merge sin aprobación.
+- **MCP.** Conecta el agente con otros servicios, como GitHub, Jira, Slack y Sentry.
+
+El modelo por defecto es el de Proton, procesado en infraestructura en Suiza y la Unión Europea. La empresa dice que esas solicitudes no generan logs en el servidor y no se usan para entrenar modelos. También se pueden usar otros proveedores, como OpenAI, OpenRouter o cualquier servicio compatible con la API de OpenAI, y modelos locales con Ollama o LM Studio.
+
+Proton describe Lumo Code como open source. Junto con él, lanzó una API compatible con la de OpenAI. El plan Lumo Ultra incluye US$ 50 al mes en créditos de API, compartidos entre Lumo Code y otros proyectos.
+
+## Por qué importa
+
+**La pista de auditoría se volvió una función del producto.** Hoy, cuando un agente de código se equivoca, reconstruir lo que pasó suele depender del historial de la terminal, del diff y de la memoria de quien estaba mirando. Un registro de sesión que delata alteraciones cambia esa conversación: se puede probar qué hizo el agente y si alguien tocó los archivos después. Es el tipo de evidencia que piden auditoría y seguridad, y que la mayoría de las herramientas no entrega de fábrica.
+
+**Pero una firma no es gobernanza completa.** Un registro firmado prueba integridad, no corrección. Muestra que el agente hizo algo, no que estuviera bien. Y su utilidad depende de dónde está la clave, quién puede verificarla y si el registro sale de la máquina del desarrollador hacia un lugar que la empresa controla. Esos detalles todavía no son públicos.
+
+**El enmascaramiento ayuda, pero no reemplaza un DLP.** Cambiar claves y correos por marcadores reduce lo que se filtra al proveedor. Pero cubre patrones conocidos y términos que alguien recordó registrar. Un secreto de negocio escrito en lenguaje común, como el nombre de un proyecto o una regla de precios en el código, pasa de largo. La propia documentación recomienda el modo de privacidad cuando la solicitud va a otra empresa, lo que confirma que es una capa adicional, no una garantía.
+
+**Modelo local no significa fuera de la nube.** Según la documentación de soporte, usar cualquier proveedor, salvo el modo de prueba offline, exige iniciar sesión en Lumo. Las sesiones se sincronizan con la cuenta, cifradas, a menos que se use la opción `--no-sync`. Para quien elige un modelo local justamente para aislar su código, este es el tipo de detalle que debe estar en el checklist.
+
+## Qué hacer en la práctica
+
+Aunque no vayas a adoptar Lumo Code, el lanzamiento sirve de vara de medida. Lo que yo haría:
+
+1. **Exige una pista verificable a cualquier agente de código.** Pregúntale al proveedor: ¿cada sesión genera un registro? ¿Detecta alteraciones? ¿Se puede exportar a tu SIEM o repositorio de logs?
+2. **Centraliza los registros.** Un log que solo existe en la laptop del desarrollador desaparece con la laptop. Define a dónde van los registros y cuánto tiempo se guardan.
+3. **Fija el modo de permiso según el contexto.** Planificación o aprobación paso a paso en repositorios sensibles; más autonomía solo en sandboxes y proyectos sin datos críticos.
+4. **Mapea el camino de los datos por configuración.** Para cada combinación de agente y proveedor, registra dónde corre la inferencia, qué se retiene y quién puede leerlo. Incluye la sincronización de sesiones.
+5. **Trata el enmascaramiento como una capa, no como el control principal.** Mantén los secretos fuera del código y del contexto del agente, con un gestor de secretos y acceso mínimo.
+6. **Agentes que actúan solos, solo en borrador.** Funciones como Hunting deben abrir propuestas, nunca publicar. La revisión humana y las pruebas siguen siendo obligatorias antes del merge.
+7. **Revisa la licencia y el código antes de adoptar.** "Open source" es lo que dice el proveedor. Verifica el repositorio y la licencia antes de poner la herramienta en el flujo de la empresa.
+
+## En resumen
+
+Lumo Code entra en un mercado saturado, pero trae una idea que todo agente de código debería tener: un registro de sesión que se puede verificar. Eso por sí solo no resuelve la gobernanza. La clave, el destino de los logs, el enmascaramiento y la sincronización siguen requiriendo decisiones tuyas. La pregunta para quien lidera IA no es qué agente escribe el mejor código. Es cuál permite probar, después, lo que se hizo.

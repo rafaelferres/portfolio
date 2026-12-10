@@ -1,0 +1,62 @@
+---
+title: "Proton's Lumo Code: a coding agent that ships with a signed record of every session"
+description: "Proton launched Lumo Code, a terminal coding agent with a verifiable session record, data masking and local models. What it changes in how we audit coding agents."
+date: "2026-12-10T11:55:00-03:00"
+tags: ["Agents", "Coding", "Governance", "Privacy"]
+sources:
+  - title: "Proton — Lumo Code: Private AI coding for your terminal"
+    url: "https://proton.me/lumo/code"
+  - title: "Proton Support — Use other models and providers in Lumo Code"
+    url: "https://proton.me/support/lumo-code-use-other-models-and-providers"
+  - title: "Proton Support — Lumo Code: Signing in, plans, and API keys"
+    url: "https://proton.me/support/lumo-code-signing-in-plans-and-api-keys"
+  - title: "Techzine Global — Proton challenges AI coding privacy risks with Lumo Code"
+    url: "https://www.techzine.eu/blogs/applications/146496/proton-challenges-ai-coding-privacy-risks-with-lumo-code/"
+  - title: "The New Stack — Proton takes on Claude Code with Lumo Code"
+    url: "https://thenewstack.io/proton-lumo-code-privacy/"
+  - title: "CyberInsider — Proton launches Lumo Code, a privacy-focused AI coding agent"
+    url: "https://cyberinsider.com/proton-lumo-code-private-ai-coding-agent/"
+---
+
+Proton, the Swiss company best known for encrypted email, launched Lumo Code on Thursday, December 10: a coding agent that runs in the terminal, in the style of Claude Code and Codex. What stands out are the controls that come with it, especially a signed record of every session that can be checked with a single command. For anyone leading AI in production, it helps define what to demand from any agent that touches code.
+
+## What happened
+
+Lumo Code works inside the project folder: it reads code, makes changes, and runs commands and tests. According to the product page and press coverage, the main features are:
+
+- **Permission modes.** There is a planning mode that does not edit files, a mode that asks for approval before each change or command, and levels with more autonomy.
+- **Change review.** A review screen shows the changes and lets you comment on specific lines and ask for revisions.
+- **Signed session record.** Each session produces a signed record. The `lumo verify` command checks whether that record was altered and whether the edited files still match what the agent did. Proton has not publicly detailed the signing scheme.
+- **Privacy mode.** Optional. It replaces emails, phone numbers, card numbers, API keys and user-defined terms with placeholders before the request leaves the machine, and restores the values in the response.
+- **Hunting.** It watches connected sources (errors, failed CI runs, support tickets), investigates the cause in the code and, if enabled, prepares a patch and opens a draft merge request. According to Proton, it never merges without approval.
+- **MCP.** It connects the agent to other services, such as GitHub, Jira, Slack and Sentry.
+
+The default model is Proton's own, processed on infrastructure in Switzerland and the European Union. The company says these requests leave no server logs and are not used to train models. You can also use other providers, such as OpenAI, OpenRouter or any service compatible with the OpenAI API, and local models through Ollama or LM Studio.
+
+Proton describes Lumo Code as open source. Alongside it, the company launched an OpenAI-compatible API. The Lumo Ultra plan includes US$50 a month in API credits, shared between Lumo Code and other projects.
+
+## Why it matters
+
+**The audit trail became a product feature.** Today, when a coding agent gets something wrong, reconstructing what happened usually depends on terminal history, the diff and the memory of whoever was watching. A session record that flags tampering changes that conversation: you can prove what the agent did and whether someone touched the files afterwards. That is the kind of evidence audit and security teams ask for, and that most tools do not provide out of the box.
+
+**But a signature is not full governance.** A signed record proves integrity, not correctness. It shows the agent did something, not that it was right. And its usefulness depends on where the key lives, who can verify it, and whether the record leaves the developer's machine for a place the company controls. Those details are not public yet.
+
+**Masking helps, but it does not replace DLP.** Swapping keys and emails for placeholders reduces what leaks to the provider. But it covers known patterns and terms someone remembered to add. Business secrets written in plain language, such as a project name or a pricing rule in the code, go straight through. The documentation itself recommends privacy mode when requests go to another company, which confirms it is an extra layer, not a guarantee.
+
+**A local model does not mean off the cloud.** According to the support documentation, using any provider other than the offline test mode requires signing in to Lumo. Sessions are synced to the account, encrypted, unless you use the `--no-sync` option. For teams that pick a local model precisely to isolate their code, this is the kind of detail that belongs on the checklist.
+
+## What to do in practice
+
+Even if you won't adopt Lumo Code, the launch is a useful yardstick. What I would do:
+
+1. **Require a verifiable trail from any coding agent.** Ask the vendor: does each session produce a record? Does it detect tampering? Can it be exported to your SIEM or log store?
+2. **Centralize the records.** A log that only exists on a developer's laptop disappears with the laptop. Decide where records go and how long they are kept.
+3. **Set the permission mode by context.** Planning or step-by-step approval in sensitive repositories; more autonomy only in sandboxes and projects without critical data.
+4. **Map the data path for each configuration.** For each agent and provider combination, record where inference runs, what is retained and who can read it. Include session sync.
+5. **Treat masking as a layer, not the main control.** Keep secrets out of the code and out of the agent's context, with a secrets vault and least-privilege access.
+6. **Agents that act on their own: drafts only.** Features like Hunting should open proposals, never publish. Human review and tests remain mandatory before merging.
+7. **Check the license and the code before adopting.** "Open source" is what the vendor says. Check the repository and the license before putting the tool into your company's workflow.
+
+## In short
+
+Lumo Code enters a crowded market, but it brings an idea every coding agent should have: a session record you can verify. That alone does not solve governance. The key, where logs go, masking and sync still require your decisions. The question for AI leaders is not which agent writes the best code. It is which one lets you prove, afterwards, what was done.
