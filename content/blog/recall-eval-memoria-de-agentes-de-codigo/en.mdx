@@ -1,0 +1,60 @@
+---
+title: "recall-eval: coding-agent memory fails where keyword search can't reach"
+description: "Hugging Face's new benchmark shows that, on coding-agent transcripts, keyword search misses the answer for up to a third of questions. What that changes for anyone giving agents memory."
+date: "2026-12-11T11:40:00-03:00"
+tags: ["Agents", "Memory", "Evaluation", "RAG", "Coding agents"]
+sources:
+  - title: "Hugging Face — Can Your Agent's Memory Find the Answer? Introducing recall-eval"
+    url: "https://huggingface.co/blog/recall-eval"
+  - title: "Let's Data Science — Hugging Face releases recall-eval benchmark for coding-agent memory tools"
+    url: "https://letsdatascience.com/news/hugging-face-releases-recall-eval-benchmark-for-coding-agent-11a547ab"
+---
+
+On December 9, Hugging Face published recall-eval, a benchmark that measures whether a coding agent's memory can find, weeks later, what was decided or checked in a session. The most useful result isn't about Hugging Face's own tool. It's about the technique many teams use by default: on agent transcripts, keyword search leaves the answer out for up to a third of questions, and no reranker can fix that afterwards.
+
+## What happened
+
+The benchmark exists because the best-known memory tests, such as LongMemEval, were built from chat histories. A coding-agent session is different: most of it is tool calls and their results, not conversation.
+
+The dataset has 676 questions across six sets and three languages (English, Chinese and Portuguese):
+
+- **Four sets of real coding-agent transcripts**, from tools such as Claude Code, Codex, Cursor, Gemini CLI and pi. One of them, with 36 questions, is in Portuguese.
+- **Two control sets** of programming chats with no tool calls at all.
+
+Questions come in three kinds: a **decision** the user made, an **investigation** they asked the agent to run, or a **verdict** (the outcome of a test, build or benchmark). They're phrased the way someone would ask weeks later, and they can't share any run of four words with the message that holds the answer. That keeps search from scoring just by matching the text.
+
+The metrics include found@8 (the answer is among the first 8 hits), hit@1, hit@5 and MRR. Plus one that's usually missing: the tool's median reply size, in characters. Without it, a memory can "succeed" by dumping whole transcripts into the agent's context.
+
+## What the numbers show
+
+According to Hugging Face:
+
+- **On ordinary chat, simple search is enough.** On the control sets, BM25 (keyword) search finds the answer for 96% of questions.
+- **On agent transcripts, it isn't.** On the coding-agent sets, the answer doesn't show up even in BM25's top 30 results for 19% to 33% of questions. If it isn't among those 30 candidates, the reranker, which only reorders what it gets, never sees it.
+- **The ceiling matters more than the reranker.** On one set, BM25 alone reaches 47% found@8. Five open rerankers lift that to 54% to 58%, but the best possible with those 30 candidates is 67%.
+- **How you index changes a lot.** Hugging Face's own tool, called funes, indexes each exchange together with the opening request, the agent's closing message and the next request. That alone added 15 to 30 points of found@8 on agent transcripts, and almost nothing on ordinary chat. At default settings, funes scored between 82% and 92% on the four agent sets.
+
+One caveat Hugging Face states itself: funes was tuned on this same data. Its numbers show what the benchmark can measure, not an independent comparison. So far there are no published results for other memory tools and no external replication.
+
+## Why it matters
+
+Giving agents memory has become a common ask: the agent should remember why a library was ruled out or which test failed last week. The fastest solution is to store transcripts and search them by keyword, or to build a generic RAG pipeline with a reranker. recall-eval suggests that this works well on conversation and poorly on exactly the kind of session that matters most for coding agents.
+
+The reason is simple. Whoever asks later uses different words ("why did we stop using that queue?"), and the answer is scattered across tool outputs, logs and code snippets. The failure doesn't show up in demos, because whoever tests tends to ask with the same words that are already in the history.
+
+There's also cost. A memory that gets it right by returning huge blocks of text spends tokens on every call and pushes useful information out of the context. Measuring hits without measuring reply size gives an incomplete picture.
+
+## What to do in practice
+
+If I were adding memory to coding agents, this is what I'd do:
+
+- **Build a test from your own sessions.** Copy the recall-eval format: decision, investigation and verdict questions, written without reusing the answer's words. A few dozen are enough to show where memory fails.
+- **Measure the ceiling before swapping rerankers.** Check whether the answer is among the candidates the first search returns. If it isn't, the problem is retrieval or indexing, not ranking.
+- **Index the context of the exchange, not just the lone message.** The request, the agent's conclusion and the next request help connect a future question to the right answer.
+- **Track reply size alongside hits.** Set a character budget per memory call and treat growth as cost.
+- **Break results down by question kind.** In the published example, investigation questions had a lower MRR than decision and verdict ones.
+- **Be skeptical of vendor numbers.** This one included: run the benchmark on your own data before picking a tool.
+
+## In short
+
+recall-eval shows that coding-agent memory isn't a chat problem with more text. On transcripts full of tool calls, keyword search loses the answer in up to a third of cases, and the reranker can't recover what never reached it. Before buying or building memory for agents, it's worth measuring where it fails on your sessions, and how much context it spends to get things right.

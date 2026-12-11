@@ -1,0 +1,60 @@
+---
+title: "recall-eval: a memória do agente de código falha onde a busca por palavra-chave não chega"
+description: "O novo benchmark da Hugging Face mostra que, em transcrições de agentes de código, a busca por palavra-chave deixa de fora a resposta em até um terço das perguntas. O que isso muda para quem dá memória a agentes."
+date: "2026-12-11T11:40:00-03:00"
+tags: ["Agentes", "Memória", "Avaliação", "RAG", "Agentes de código"]
+sources:
+  - title: "Hugging Face — Can Your Agent's Memory Find the Answer? Introducing recall-eval"
+    url: "https://huggingface.co/blog/recall-eval"
+  - title: "Let's Data Science — Hugging Face releases recall-eval benchmark for coding-agent memory tools"
+    url: "https://letsdatascience.com/news/hugging-face-releases-recall-eval-benchmark-for-coding-agent-11a547ab"
+---
+
+A Hugging Face publicou em 9 de dezembro o recall-eval, um benchmark que mede se a memória de um agente de código consegue achar, semanas depois, o que foi decidido ou verificado numa sessão. O resultado mais útil não é sobre a ferramenta da própria Hugging Face. É sobre a técnica que muita gente usa por padrão: em transcrições de agentes, a busca por palavra-chave deixa a resposta de fora em até um terço das perguntas, e nenhum reranker resolve isso depois.
+
+## O que aconteceu
+
+O benchmark nasceu porque os testes de memória mais conhecidos, como o LongMemEval, foram montados com históricos de chat. Uma sessão de agente de código é diferente: a maior parte dela são chamadas de ferramenta e seus resultados, não conversa.
+
+O conjunto tem 676 perguntas, divididas em seis grupos e três idiomas (inglês, chinês e português):
+
+- **Quatro grupos com transcrições reais de agentes de código**, vindas de ferramentas como Claude Code, Codex, Cursor, Gemini CLI e pi. Um deles, com 36 perguntas, é em português.
+- **Dois grupos de controle** com conversas de programação sem nenhuma chamada de ferramenta.
+
+As perguntas são de três tipos: uma **decisão** que o usuário tomou, uma **investigação** que ele pediu ao agente, ou um **veredito** (o resultado de um teste, build ou benchmark). Elas são escritas como alguém perguntaria semanas depois e não podem repetir uma sequência de quatro palavras da mensagem que contém a resposta. Isso impede que a busca acerte só por copiar o texto.
+
+As métricas incluem found@8 (a resposta está entre os 8 primeiros resultados), hit@1, hit@5 e MRR. E uma que costuma faltar: o tamanho mediano da resposta da ferramenta, em caracteres. Sem ela, uma memória pode "acertar" despejando transcrições inteiras no contexto do agente.
+
+## O que os números mostram
+
+Segundo a Hugging Face, os números são estes:
+
+- **No chat comum, a busca simples basta.** Nos grupos de controle, a busca BM25 (palavra-chave) encontra a resposta em 96% das perguntas.
+- **Na transcrição de agente, não.** Nos grupos de agentes de código, a resposta não aparece nem entre os 30 primeiros resultados do BM25 em 19% a 33% das perguntas. Se ela não entra nesses 30 candidatos, o reranker, que só reordena o que recebe, nunca a vê.
+- **O teto pesa mais que o reranker.** Num dos grupos, o BM25 sozinho chega a 47% de found@8. Cinco rerankers abertos sobem isso para 54% a 58%, mas o máximo possível com aqueles 30 candidatos é 67%.
+- **A forma de indexar muda muito o resultado.** A ferramenta da própria Hugging Face, chamada funes, indexa cada troca junto com o pedido inicial, a mensagem final do agente e o pedido seguinte. Só isso acrescentou de 15 a 30 pontos de found@8 nas transcrições de agentes, e quase nada no chat comum. Com as configurações padrão, a funes ficou entre 82% e 92% nos quatro grupos de agentes.
+
+Uma ressalva que a própria Hugging Face faz: a funes foi ajustada com esses mesmos dados. Os números dela mostram o que o benchmark consegue medir, não uma comparação independente. Até agora, não há resultados publicados de outras ferramentas de memória nem replicação externa.
+
+## Por que importa
+
+Dar memória a agentes virou pedido comum: o agente deveria lembrar por que uma biblioteca foi descartada ou qual teste falhou na semana passada. A solução mais rápida é guardar as transcrições e buscar por palavra-chave, ou montar um RAG genérico com reranker. O recall-eval sugere que essa solução funciona bem em conversa e mal justamente no tipo de sessão que mais importa para agentes de código.
+
+O motivo é simples. Quem pergunta depois usa outras palavras ("por que paramos de usar aquela fila?"), e a resposta está espalhada entre saídas de ferramenta, logs e trechos de código. A falha não aparece em demonstração, porque quem testa costuma perguntar com as mesmas palavras que estão no histórico.
+
+Há também o custo. Uma memória que acerta trazendo blocos enormes de texto gasta tokens em toda chamada e empurra informação útil para fora do contexto. Medir o acerto sem medir o tamanho da resposta dá uma visão incompleta.
+
+## O que fazer na prática
+
+Se eu estivesse colocando memória em agentes de código, faria assim:
+
+- **Monte um teste com suas próprias sessões.** Copie o formato do recall-eval: perguntas de decisão, investigação e veredito, escritas sem repetir as palavras da resposta. Algumas dezenas já mostram onde a memória falha.
+- **Meça o teto antes de trocar o reranker.** Verifique se a resposta está entre os candidatos que a primeira busca devolve. Se não está, o problema é na recuperação ou na indexação, não na ordenação.
+- **Indexe o contexto da troca, não só a mensagem solta.** O pedido, a conclusão do agente e o pedido seguinte ajudam a ligar a pergunta futura à resposta certa.
+- **Acompanhe o tamanho da resposta junto com o acerto.** Defina um limite de caracteres por chamada de memória e trate o aumento como custo.
+- **Separe os resultados por tipo de pergunta.** No exemplo publicado, as perguntas de investigação tiveram MRR mais baixo que as de decisão e veredito.
+- **Desconfie de número de fornecedor.** Inclusive deste: rode o benchmark com seus dados antes de escolher uma ferramenta.
+
+## Em resumo
+
+O recall-eval mostra que a memória de agentes de código não é um problema de chat com mais texto. Em transcrições cheias de chamadas de ferramenta, a busca por palavra-chave perde a resposta em até um terço dos casos, e o reranker não recupera o que nunca chegou até ele. Antes de comprar ou construir uma memória para agentes, vale medir onde ela falha nas suas sessões, e quanto contexto ela gasta para acertar.
