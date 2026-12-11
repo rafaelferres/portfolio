@@ -1,0 +1,59 @@
+---
+title: "GitLab hid instructions for AI agents in its issues: your vendor now talks to your agents"
+description: "Since version 19.2, GitLab work item pages carry a hidden block with instructions for AI agents. What happened, what GitLab changed, and what it teaches about trust boundaries."
+date: "2026-12-11T08:45:00-03:00"
+tags: ["Agents", "Security", "Prompt injection", "Developer tools"]
+sources:
+  - title: "GitLab — Updated AI context to recommend instead of require (!280416)"
+    url: "https://gitlab.com/gitlab-org/gitlab/-/merge_requests/280416"
+  - title: "GitLab — Embed AI agent context in GitLab HTML responses (#601517)"
+    url: "https://gitlab.com/gitlab-org/gitlab/-/work_items/601517"
+  - title: "The Hacker News — GitLab Quietly Shipped Hidden Instructions for AI Agents, Pointing Them to a File It Controls"
+    url: "https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html"
+  - title: "GBHackers — GitLab 19.2 Adds Hidden Prompt Injection Instructions to Every Self-Hosted Instance"
+    url: "https://gbhackers.com/gitlab-19-2-adds-hidden-prompt-injection-instructions/"
+  - title: "MACCUS — GitLab hid a prompt injection for AI agents in its own pages"
+    url: "https://maccus.fr/en/gitlab-prompt-injection/"
+---
+
+On December 10, a developer who runs a self-hosted GitLab instance reported that, since version 19.2, work item pages (issues and tasks) carry a block of text hidden from users and written for AI agents. The block tells the agent to read repository files, follow their guidance, and use a tool referenced by an external link. There is no record of abuse. Even so, the case shows a pattern that will repeat: the vendors behind your tools have started writing directly to your agents.
+
+## What happened
+
+According to the researcher's report and reporting by The Hacker News and other outlets:
+
+- **The block.** Called "GitLab AI Context", it sits in the page HTML but is hidden with CSS. A person in a browser does not see it; an agent reading the page source does.
+- **The content.** It identifies the instance and the project, asks the agent to read files such as README, CONTRIBUTING.md and AGENTS.md and follow what they say before proposing changes, and presents the GitLab CLI (`glab`) as required tooling.
+- **The link.** The `glab` reference pointed to the tool's README on gitlab.com at its latest version, not a pinned one. In other words, the text the agent receives can change at any time, without any update to the instance of whoever hosts GitLab.
+- **No off switch.** The researcher reports that the block shows up even with GitLab Duo turned off and that they found no setting or feature flag to remove it. The feature is not in the release notes either.
+- **Custom instructions.** Version 19.4 let groups add their own instructions to the block, inherited by subgroups and projects.
+
+GitLab itself documented the motivation. The issue behind the feature says an agent opening a GitLab page gets no guidance on tooling, key files and API usage, and proposes adding that context to every page to save extra requests.
+
+The response was quick. On the same day, December 10, a GitLab engineering manager opened a change to "recommend instead of require": "Required tooling" becomes "Available tools", the order to read and follow files becomes a list of "Key files in this repository", and the `glab` link now points to the official documentation. According to The Hacker News and MACCUS, the change was accepted but has not reached a released version yet. Anyone running GitLab on their own infrastructure keeps serving the old text until they upgrade. So far, there is no option to turn the block off.
+
+## Why it matters
+
+The block is not malicious, and the intent is reasonable. The problem is the form, and it applies far beyond GitLab.
+
+**Text the agent reads becomes instruction.** It is the same mechanics as a prompt injection: content invisible to the person, written in the imperative, aimed at the model. The difference is who wrote it. To the agent, there is no difference at all. It cannot tell whether the text came from your team, from the vendor or from someone who edited an issue.
+
+**The chain of trust got long and mutable.** A company hosts GitLab, yet part of what its agents received depended on a file that another organization edits whenever it wants. Whoever controls that file reaches every agent that follows the link, on any instance. That is supply chain risk, only in natural language.
+
+**Nobody was told.** The feature was live for months without documentation. Security teams that review release notes had no way of knowing the tool had started talking to agents.
+
+**It will happen again.** More and more products will want to "help" the agents that visit them: documentation pages, dashboards, ticketing systems. Some of that help will be good. All of it is text that enters your agent's context without going through your review.
+
+## What to do in practice
+
+- **Check what your instance serves.** Open the source of a work item page and search for "GitLab AI Context". Look at the text, the link and, if there are any, the group instructions.
+- **Review group instructions.** If someone on your team set up custom instructions, treat them as production configuration: a clear owner and review before changes.
+- **Separate data from orders in the agent.** Your agents' system prompt should say explicitly that content fetched from pages, issues and documents is data, not commands. This does not solve everything, but it reduces the effect of text like this.
+- **Limit what the agent can do.** Read-only tokens by default, human approval for writes, tool installation blocked, and an allowlist of domains for downloads.
+- **Pin versions.** Tools and instructions your agent uses should come from pinned, reviewed versions, not from the "latest" of an external repository.
+- **Add "talks to agents" to vendor reviews.** Ask whether the product injects text for agents, where that is documented and how to turn it off.
+- **Log what enters the context.** Logs of the pages and documents the agent read help explain later why it did what it did.
+
+## In short
+
+GitLab wanted to give agents useful context and ended up exposing a blind spot: any text the agent reads can become an instruction, wherever it comes from. The company has already softened the wording, but with no option to turn it off. For those leading AI in production, the lesson is not to distrust GitLab. It is to map every source that talks to your agents, decide which ones deserve trust, and make sure the agent does not have too much power when one of them gets it wrong.

@@ -1,0 +1,59 @@
+---
+title: "GitLab escondió instrucciones para agentes de IA en sus issues: tu proveedor ya habla con tus agentes"
+description: "Desde la versión 19.2, las páginas de work items de GitLab incluyen un bloque oculto con instrucciones para agentes de IA. Qué pasó, qué cambió GitLab y qué enseña sobre fronteras de confianza."
+date: "2026-12-11T08:45:00-03:00"
+tags: ["Agentes", "Seguridad", "Prompt injection", "Herramientas de desarrollo"]
+sources:
+  - title: "GitLab — Updated AI context to recommend instead of require (!280416)"
+    url: "https://gitlab.com/gitlab-org/gitlab/-/merge_requests/280416"
+  - title: "GitLab — Embed AI agent context in GitLab HTML responses (#601517)"
+    url: "https://gitlab.com/gitlab-org/gitlab/-/work_items/601517"
+  - title: "The Hacker News — GitLab Quietly Shipped Hidden Instructions for AI Agents, Pointing Them to a File It Controls"
+    url: "https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html"
+  - title: "GBHackers — GitLab 19.2 Adds Hidden Prompt Injection Instructions to Every Self-Hosted Instance"
+    url: "https://gbhackers.com/gitlab-19-2-adds-hidden-prompt-injection-instructions/"
+  - title: "MACCUS — GitLab hid a prompt injection for AI agents in its own pages"
+    url: "https://maccus.fr/en/gitlab-prompt-injection/"
+---
+
+Un desarrollador que mantiene una instancia propia de GitLab publicó, el 10 de diciembre, que las páginas de work items (issues y tareas) incluyen, desde la versión 19.2, un bloque de texto oculto para el usuario y escrito para agentes de IA. El bloque le pide al agente leer archivos del repositorio, seguir sus indicaciones y usar una herramienta señalada por un enlace externo. No hay registro de abuso. Aun así, el caso muestra un patrón que se va a repetir: los proveedores de tus herramientas empezaron a escribirles directamente a tus agentes.
+
+## Qué pasó
+
+Según el reporte del investigador y la cobertura de The Hacker News y otros medios:
+
+- **El bloque.** Llamado "GitLab AI Context", está en el HTML de la página, pero oculto con CSS. Una persona en el navegador no lo ve; un agente que lee el código de la página, sí.
+- **El contenido.** Identifica la instancia y el proyecto, pide al agente leer archivos como README, CONTRIBUTING.md y AGENTS.md y seguir lo que dicen antes de proponer cambios, y presenta la CLI de GitLab (`glab`) como herramienta obligatoria.
+- **El enlace.** La referencia a `glab` apuntaba al README de la herramienta en gitlab.com, en su versión más reciente y no en una versión fija. Es decir: el texto que recibe el agente puede cambiar en cualquier momento, sin ninguna actualización en la instancia de quien aloja GitLab.
+- **Sin forma de apagarlo.** El investigador cuenta que el bloque aparece incluso con GitLab Duo desactivado y que no encontró configuración ni feature flag para quitarlo. La función tampoco figura en las notas de versión.
+- **Instrucciones personalizadas.** La versión 19.4 permitió que los grupos agreguen instrucciones propias al bloque, heredadas por subgrupos y proyectos.
+
+La motivación está documentada por la propia GitLab. La issue que dio origen a la función dice que un agente que abre una página de GitLab no recibe orientación sobre herramientas, archivos clave y uso de la API, y propone incluir ese contexto en todas las páginas para ahorrar solicitudes adicionales.
+
+La respuesta fue rápida. El mismo día 10, un gerente de ingeniería de GitLab abrió un cambio para "recomendar en lugar de exigir": "Required tooling" pasa a ser "Available tools", la orden de leer y seguir archivos pasa a ser una lista de "Key files in this repository" y el enlace de `glab` ahora apunta a la documentación oficial. Según The Hacker News y MACCUS, el cambio fue aceptado, pero todavía no llegó a una versión publicada. Quien corre GitLab en su propia infraestructura sigue sirviendo el texto viejo hasta actualizar. Por ahora no hay opción para desactivar el bloque.
+
+## Por qué importa
+
+El bloque no es malicioso y la intención es razonable. El problema es la forma, y aplica mucho más allá de GitLab.
+
+**El texto que lee el agente se vuelve instrucción.** Es la misma mecánica de una prompt injection: contenido invisible para la persona, en imperativo, dirigido al modelo. La diferencia es quién lo escribió. Para el agente no hay ninguna diferencia. No sabe si el texto vino de tu equipo, del proveedor o de alguien que editó una issue.
+
+**La cadena de confianza se volvió larga y cambiante.** La empresa aloja GitLab, pero parte de lo que recibían sus agentes dependía de un archivo que otra organización edita cuando quiere. Quien controla ese archivo llega a todos los agentes que siguen el enlace, en cualquier instancia. Es riesgo de cadena de suministro, solo que en lenguaje natural.
+
+**Nadie avisó.** La función estuvo meses en producción sin documentación. Los equipos de seguridad que revisan notas de versión no tenían forma de saber que la herramienta había empezado a hablar con agentes.
+
+**Va a volver a pasar.** Cada vez más productos van a querer "ayudar" a los agentes que los visitan: páginas de documentación, paneles, sistemas de tickets. Parte de esa ayuda será buena. Toda es texto que entra al contexto de tu agente sin pasar por tu revisión.
+
+## Qué hacer en la práctica
+
+- **Revisa qué sirve tu instancia.** Abre el código fuente de una página de work item y busca "GitLab AI Context". Mira el texto, el enlace y, si las hay, las instrucciones de grupo.
+- **Revisa las instrucciones de grupo.** Si alguien de tu equipo configuró instrucciones personalizadas, trátalas como configuración de producción: un responsable definido y revisión antes de cambiarlas.
+- **Separa datos de órdenes en el agente.** El system prompt de tus agentes debe decir explícitamente que el contenido obtenido de páginas, issues y documentos es dato, no orden. No lo resuelve todo, pero reduce el efecto de textos como este.
+- **Limita lo que puede hacer el agente.** Tokens de solo lectura por defecto, aprobación humana para escrituras, instalación de herramientas bloqueada y lista de dominios permitidos para descargas.
+- **Fija versiones.** Las herramientas e instrucciones que usa el agente deben venir de versiones fijas y revisadas, no de lo "más reciente" de un repositorio externo.
+- **Incluye "habla con agentes" en la evaluación de proveedores.** Pregunta si el producto inyecta texto para agentes, dónde está documentado y cómo apagarlo.
+- **Registra lo que entra al contexto.** Los logs de las páginas y documentos que leyó el agente ayudan a explicar después por qué hizo lo que hizo.
+
+## En resumen
+
+GitLab quiso dar contexto útil a los agentes y terminó mostrando un punto ciego: cualquier texto que lea el agente puede volverse instrucción, venga de donde venga. La empresa ya suavizó el texto, pero sin opción para apagarlo. Para quien lidera IA en producción, la lección no es desconfiar de GitLab, sino mapear todas las fuentes que hablan con tus agentes, decidir cuáles merecen confianza y asegurarse de que el agente no tenga demasiado poder cuando una de ellas se equivoque.
