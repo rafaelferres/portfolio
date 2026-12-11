@@ -1,0 +1,65 @@
+---
+title: "MHRA y los planes de cambio: actualizar un modelo de IA dentro de un margen acordado"
+description: "El regulador británico de dispositivos médicos propuso que los fabricantes de software con IA acuerden de antemano qué cambios pueden hacer sin una nueva evaluación. La idea sirve para cualquier IA en producción."
+date: "2026-12-11T18:45:00-03:00"
+tags: ["Regulación", "Gobernanza de IA", "MLOps", "Gestión de cambios"]
+sources:
+  - title: "GOV.UK — MHRA seeks views on software and AI medical devices improvements"
+    url: "https://www.gov.uk/government/news/mhra-seeks-views-on-software-and-ai-medical-devices-improvements"
+  - title: "GOV.UK — Draft guidance on Predetermined Change Control Plans (PCCPs)"
+    url: "https://www.gov.uk/government/consultations/draft-guidance-on-predetermined-change-control-plans-pccps"
+  - title: "FDA — Predetermined Change Control Plans for Medical Devices (draft guidance)"
+    url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/predetermined-change-control-plans-medical-devices"
+  - title: "The Pharmacist — New MHRA proposals to make it easier to change and improve AI devices"
+    url: "https://www.thepharmacist.co.uk/news/new-mhra-proposals-to-make-it-easier-to-change-and-improve-ai-devices/"
+---
+
+La MHRA, la agencia que regula medicamentos y dispositivos médicos en el Reino Unido, publicó este viernes 11 de diciembre una propuesta de guía sobre planes de control de cambios predeterminados, los PCCP. La idea es simple: el fabricante de un software médico con IA acuerda de antemano qué cambios puede hacer en el producto, y cómo los va a probar, en lugar de pasar por un nuevo proceso regulatorio en cada actualización.
+
+El texto es de salud, pero el problema que intenta resolver aparece en cualquier empresa con IA en producción: cómo cambiar un modelo con frecuencia sin perder el control sobre lo que se cambió.
+
+## Qué pasó
+
+Según la MHRA, la propuesta permite que los fabricantes de software médico, incluido el que usa IA, planifiquen ciertos cambios y los acuerden con los organismos de certificación ya durante la certificación del producto. El plan debe indicar:
+
+- **qué puede cambiar**;
+- **cómo se hará y se evaluará el cambio**;
+- **qué evidencias, pruebas, controles y monitoreo** se aplican.
+
+Los cambios pueden describirse uno a uno o como un "margen" de cambios permitidos, con límites claros. Con el plan aprobado, el fabricante puede hacer modificaciones dentro de ese alcance sin enviar una notificación aparte ni pasar por una nueva evaluación de conformidad cada vez. Dos condiciones se mantienen: el cambio tiene que quedarse dentro de la finalidad prevista del dispositivo y seguir el plan aprobado. Lo que salga de los límites sigue sujeto a las reglas habituales.
+
+Algunos detalles importan para leer la noticia con cuidado:
+
+- El PCCP es **opcional**.
+- La guía todavía es un **borrador** y no está en vigor. Se publicó antes de que el nuevo reglamento de dispositivos médicos llegue al Parlamento y puede cambiar para ajustarse al texto final.
+- Aplica a productos comercializados en **Gran Bretaña**. Irlanda del Norte sigue otro régimen.
+- La consulta pública está abierta hasta el **12 de febrero de 2027**.
+
+La MHRA dice que esta es la primera recomendación de la comisión nacional sobre regulación de la IA en salud que se concreta. En octubre, el gobierno británico aceptó las 44 recomendaciones de esa comisión. El director ejecutivo de la agencia, Lawrence Tallon, dijo que quiere escuchar "qué funciona y qué no" antes de cerrar el texto.
+
+El concepto no es nuevo. En Estados Unidos, la FDA publicó en agosto de 2024 una guía, también en borrador, sobre PCCP para dispositivos médicos. El paso británico refuerza que esa es la dirección de los reguladores de salud para el software que aprende y cambia.
+
+## Por qué importa
+
+Quien opera IA en producción vive una tensión constante. Por un lado, los modelos tienen que cambiar: el proveedor lanza una versión nueva, los datos cambian, el prompt necesita ajustes, el equipo quiere reentrenar. Por el otro, cada cambio puede alterar el comportamiento de una forma que ninguna prueba unitaria detecta.
+
+En la práctica, muchas empresas resuelven esa tensión de dos maneras malas. O congelan todo, y cada cambio de modelo se vuelve un proyecto de semanas con comité. O liberan todo, y el prompt de producción cambia un viernes por la tarde sin registro.
+
+El PCCP propone un tercer camino: decidir de antemano, con calma, cuál es el espacio seguro de cambio y qué evidencia demuestra que un cambio quedó dentro de él. Dentro del margen, el equipo avanza rápido. Fuera de él, se detiene y pide revisión. La aprobación deja de ser sobre cada cambio y pasa a ser sobre el proceso que genera los cambios.
+
+Hay otro punto. Después de un incidente, la primera pregunta suele ser "¿qué cambió y por qué?". Un plan de cambios escrito de antemano la responde sin que nadie tenga que reconstruir la historia a partir de mensajes sueltos.
+
+## Qué hacer en la práctica
+
+No hace falta estar en el sector salud, ni esperar la versión final, para usar la idea. Lo que yo haría:
+
+1. **Escribir el margen de cada sistema de IA relevante.** Listar qué puede cambiar sin nueva aprobación (una versión menor del mismo modelo, un ajuste de prompt, nuevos ejemplos en el RAG) y qué exige revisión (cambio de proveedor, nuevo caso de uso, nueva fuente de datos sensibles).
+2. **Definir criterios de aceptación antes del cambio, no después.** Un conjunto fijo de evaluaciones, con umbrales numéricos que el propio equipo define, que todo cambio dentro del margen debe superar.
+3. **Atar la finalidad.** Si el cambio hace que el sistema atienda un uso nuevo, está fuera del margen, por pequeño que sea técnicamente.
+4. **Monitorear después de publicar.** El plan británico incluye el monitoreo como parte del acuerdo. Comparar métricas de producción antes y después de cada cambio, con un camino de vuelta listo.
+5. **Registrar cada cambio contra el plan.** Versión anterior, versión nueva, resultado de las evaluaciones y quién aprobó. Eso se convierte en la pista de auditoría.
+6. **Si trabajas en salud en el Reino Unido, responde a la consulta.** El plazo es el 12 de febrero de 2027, y la agencia pidió explícitamente opiniones sobre la claridad y la usabilidad del texto.
+
+## En resumen
+
+La MHRA propuso que el software médico con IA pueda cambiar dentro de un margen acordado de antemano, con pruebas y monitoreo definidos. El texto todavía es un borrador y aplica a Gran Bretaña. La lección, sin embargo, es general: en IA, lo que hay que aprobar no es cada cambio, sino las reglas que dicen qué cambios son seguros.

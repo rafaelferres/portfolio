@@ -1,0 +1,65 @@
+---
+title: "MHRA and change control plans: updating an AI model inside an agreed envelope"
+description: "The UK medical device regulator proposed that makers of AI software agree in advance which changes they can make without a new assessment. The idea works for any AI in production."
+date: "2026-12-11T18:45:00-03:00"
+tags: ["Regulation", "AI Governance", "MLOps", "Change management"]
+sources:
+  - title: "GOV.UK — MHRA seeks views on software and AI medical devices improvements"
+    url: "https://www.gov.uk/government/news/mhra-seeks-views-on-software-and-ai-medical-devices-improvements"
+  - title: "GOV.UK — Draft guidance on Predetermined Change Control Plans (PCCPs)"
+    url: "https://www.gov.uk/government/consultations/draft-guidance-on-predetermined-change-control-plans-pccps"
+  - title: "FDA — Predetermined Change Control Plans for Medical Devices (draft guidance)"
+    url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/predetermined-change-control-plans-medical-devices"
+  - title: "The Pharmacist — New MHRA proposals to make it easier to change and improve AI devices"
+    url: "https://www.thepharmacist.co.uk/news/new-mhra-proposals-to-make-it-easier-to-change-and-improve-ai-devices/"
+---
+
+The MHRA, the UK agency that regulates medicines and medical devices, published draft guidance on Friday, December 11, on predetermined change control plans, or PCCPs. The idea is simple: the maker of AI-enabled medical software agrees in advance which changes it may make to the product, and how it will test them, instead of going through a new regulatory process for every update.
+
+The text is about healthcare, but the problem it tackles shows up in any company running AI in production: how do you change a model often without losing control over what changed?
+
+## What happened
+
+According to the MHRA, the proposal lets makers of medical software, including software that uses AI, plan certain changes and agree them with approved bodies during the product's certification. The plan has to state:
+
+- **what can change**;
+- **how the change will be made and assessed**;
+- **which evidence, testing, controls and monitoring** apply.
+
+Changes can be described one by one or as a clearly bounded "envelope" of allowed change. Once the plan is approved, the manufacturer can make modifications within that scope without filing a separate change notification or going through a new conformity assessment each time. Two conditions stay in place: the change must remain within the device's intended purpose and follow the approved plan. Anything outside the boundaries is still subject to the usual rules.
+
+A few details matter for reading the news carefully:
+
+- A PCCP is **optional**.
+- The guidance is still a **draft** and not in force. It was published before the new medical device regulations are laid before Parliament, and it may change to match the final text.
+- It applies to products placed on the market in **Great Britain**. Northern Ireland follows different arrangements.
+- The public consultation is open until **February 12, 2027**.
+
+The MHRA says this is the first recommendation of the national commission on regulating AI in healthcare to be delivered. In October, the UK government accepted all 44 of the commission's recommendations. The agency's chief executive, Lawrence Tallon, said it wants to hear "what works and what doesn't" before finalising the text.
+
+The concept is not new. In the United States, the FDA published draft guidance on PCCPs for medical devices in August 2024. The British move reinforces that this is where health regulators are heading for software that learns and changes.
+
+## Why it matters
+
+Anyone running AI in production lives with a constant tension. On one side, models have to change: the vendor ships a new version, the data shifts, the prompt needs tuning, the team wants to retrain. On the other, every change can alter behavior in ways no unit test will catch.
+
+In practice, many companies resolve this tension in one of two bad ways. Either they freeze everything, and each model swap becomes a weeks-long project with a committee. Or they allow everything, and the production prompt changes on a Friday afternoon with no record.
+
+The PCCP offers a third path: decide in advance, calmly, what the safe space for change is and what evidence proves a change stayed inside it. Inside the envelope, the team moves fast. Outside it, the team stops and asks for review. Approval is no longer about each change but about the process that produces the changes.
+
+There is one more point. After an incident, the first question is usually "what changed, and why?". A change plan written in advance answers it without anyone having to rebuild the story from scattered messages.
+
+## What to do in practice
+
+You don't need to be in healthcare, or wait for the final version, to use the idea. Here is what I would do:
+
+1. **Write the envelope for each relevant AI system.** List what can change without new approval (a minor version of the same model, a prompt tweak, new examples in the RAG index) and what requires review (switching vendors, a new use case, a new source of sensitive data).
+2. **Set acceptance criteria before the change, not after.** A fixed set of evaluations, with numeric thresholds the team itself defines, that every change inside the envelope must pass.
+3. **Pin down the purpose.** If a change makes the system serve a new use, it is outside the envelope, however small it is technically.
+4. **Monitor after release.** The British plan treats monitoring as part of the agreement. Compare production metrics before and after each change, with a rollback path ready.
+5. **Log each change against the plan.** Previous version, new version, evaluation results and who approved. That becomes the audit trail.
+6. **If you work in healthcare in the UK, respond to the consultation.** The deadline is February 12, 2027, and the agency explicitly asked for views on the text's clarity and usability.
+
+## In short
+
+The MHRA proposed that AI-enabled medical software be allowed to change within an envelope agreed in advance, with defined testing and monitoring. The text is still a draft and applies to Great Britain. The lesson, though, is general: in AI, what needs approval is not each change but the rules that say which changes are safe.

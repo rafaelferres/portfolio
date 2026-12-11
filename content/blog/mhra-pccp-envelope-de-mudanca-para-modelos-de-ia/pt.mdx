@@ -1,0 +1,65 @@
+---
+title: "MHRA e os planos de mudança: atualizar um modelo de IA dentro de um envelope combinado"
+description: "O regulador britânico de dispositivos médicos propôs que fabricantes de software com IA combinem antes quais mudanças podem fazer sem nova avaliação. A ideia serve para qualquer IA em produção."
+date: "2026-12-11T18:45:00-03:00"
+tags: ["Regulação", "Governança de IA", "MLOps", "Gestão de mudanças"]
+sources:
+  - title: "GOV.UK — MHRA seeks views on software and AI medical devices improvements"
+    url: "https://www.gov.uk/government/news/mhra-seeks-views-on-software-and-ai-medical-devices-improvements"
+  - title: "GOV.UK — Draft guidance on Predetermined Change Control Plans (PCCPs)"
+    url: "https://www.gov.uk/government/consultations/draft-guidance-on-predetermined-change-control-plans-pccps"
+  - title: "FDA — Predetermined Change Control Plans for Medical Devices (draft guidance)"
+    url: "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/predetermined-change-control-plans-medical-devices"
+  - title: "The Pharmacist — New MHRA proposals to make it easier to change and improve AI devices"
+    url: "https://www.thepharmacist.co.uk/news/new-mhra-proposals-to-make-it-easier-to-change-and-improve-ai-devices/"
+---
+
+A MHRA, agência que regula medicamentos e dispositivos médicos no Reino Unido, publicou nesta sexta-feira, 11 de dezembro, uma proposta de orientação sobre planos de controle de mudanças predeterminadas, os PCCPs. A ideia é simples: o fabricante de um software médico com IA combina antes quais mudanças pode fazer no produto, e como vai testá-las, em vez de passar por um novo processo regulatório a cada atualização.
+
+O texto é de saúde, mas o problema que ele tenta resolver aparece em qualquer empresa que tem IA em produção: como mudar um modelo com frequência sem perder o controle sobre o que foi mudado.
+
+## O que aconteceu
+
+Segundo a MHRA, a proposta permite que fabricantes de software médico, incluindo os que usam IA, planejem certas mudanças e as acordem com os organismos de certificação já na certificação do produto. O plano precisa dizer:
+
+- **o que pode mudar**;
+- **como a mudança será feita e avaliada**;
+- **quais evidências, testes, controles e monitoramento** se aplicam.
+
+As mudanças podem ser descritas uma a uma ou como um "envelope" de mudanças permitidas, com limites claros. Com o plano aprovado, o fabricante pode fazer alterações dentro desse escopo sem enviar uma notificação separada nem passar por nova avaliação de conformidade a cada vez. Duas condições não mudam: a alteração precisa ficar dentro da finalidade pretendida do dispositivo e seguir o plano aprovado. O que sair dos limites continua sujeito às regras normais.
+
+Alguns detalhes importam para ler a notícia com cuidado:
+
+- O PCCP é **opcional**.
+- A orientação ainda é um **rascunho** e não está em vigor. Ela foi publicada antes de o novo regulamento de dispositivos médicos ser levado ao Parlamento e pode mudar para acompanhar o texto final.
+- Vale para produtos vendidos na **Grã-Bretanha**. A Irlanda do Norte segue outro regime.
+- A consulta pública fica aberta até **12 de fevereiro de 2027**.
+
+A MHRA diz que esta é a primeira recomendação da comissão nacional sobre regulação de IA na saúde a ser entregue. Em outubro, o governo britânico aceitou as 44 recomendações dessa comissão. O executivo-chefe da agência, Lawrence Tallon, disse que quer ouvir "o que funciona e o que não funciona" antes de fechar o texto.
+
+O conceito não é novo. A FDA, nos Estados Unidos, publicou em agosto de 2024 uma orientação, também em rascunho, sobre PCCPs para dispositivos médicos. O movimento britânico reforça que essa é a direção dos reguladores de saúde para software que aprende e muda.
+
+## Por que importa
+
+Quem opera IA em produção vive uma tensão constante. De um lado, modelos precisam mudar: o fornecedor lança uma versão nova, os dados mudam, o prompt precisa de ajuste, o time quer retreinar. Do outro, cada mudança pode alterar o comportamento de um jeito que nenhum teste unitário pega.
+
+Na prática, muitas empresas resolvem essa tensão de dois jeitos ruins. Ou travam tudo, e cada troca de modelo vira um projeto de semanas com comitê. Ou liberam tudo, e o prompt de produção muda numa sexta à tarde sem registro.
+
+O PCCP propõe um terceiro caminho: decidir antes, com calma, qual é o espaço seguro de mudança e qual evidência prova que uma mudança ficou dentro dele. Dentro do envelope, o time anda rápido. Fora dele, para e pede revisão. A aprovação deixa de ser sobre cada mudança e passa a ser sobre o processo que gera as mudanças.
+
+Há outro ponto. Depois de um incidente, a primeira pergunta costuma ser "o que mudou e por quê?". Um plano de mudanças escrito antes responde a ela sem que ninguém precise reconstruir a história a partir de mensagens soltas.
+
+## O que fazer na prática
+
+Não é preciso estar no setor de saúde, nem esperar a versão final, para usar a ideia. O que eu faria:
+
+1. **Escrever o envelope de cada sistema de IA relevante.** Listar o que pode mudar sem nova aprovação (versão menor do mesmo modelo, ajuste de prompt, novos exemplos no RAG) e o que exige revisão (troca de fornecedor, novo caso de uso, nova fonte de dados sensíveis).
+2. **Definir critérios de aceite antes da mudança, não depois.** Um conjunto fixo de avaliações, com limites numéricos que o próprio time define, que toda mudança dentro do envelope precisa passar.
+3. **Amarrar a finalidade.** Se a mudança faz o sistema atender um uso novo, ela está fora do envelope, por menor que seja tecnicamente.
+4. **Monitorar depois de publicar.** O plano britânico inclui monitoramento como parte do acordo. Comparar métricas de produção antes e depois de cada mudança, com um caminho de volta pronto.
+5. **Registrar cada mudança contra o plano.** Versão anterior, versão nova, resultado das avaliações e quem aprovou. Isso vira a trilha de auditoria.
+6. **Se você atua em saúde no Reino Unido, responder à consulta.** O prazo é 12 de fevereiro de 2027, e a agência pediu explicitamente opiniões sobre clareza e usabilidade do texto.
+
+## Em resumo
+
+A MHRA propôs que software médico com IA possa mudar dentro de um envelope combinado antes, com testes e monitoramento definidos. O texto ainda é rascunho e vale para a Grã-Bretanha. A lição, porém, é geral: em IA, o que precisa ser aprovado não é cada mudança, e sim as regras que dizem quais mudanças são seguras.
