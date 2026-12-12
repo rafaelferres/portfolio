@@ -1,0 +1,60 @@
+---
+title: "Anthropic aplaza su próximo modelo y admite brechas en el monitoreo: lo que enseña a quien usa IA"
+description: "Anthropic reclasificó riesgos por el Model 7, aplazó su próximo preentrenamiento al menos seis semanas y creó un periodo de espera de 14 días para modelos nuevos. Qué llevar de esto a la operación."
+date: "2026-12-12T18:50:00-03:00"
+tags: ["Seguridad de IA", "Gobernanza", "Anthropic", "Agentes"]
+sources:
+  - title: "Anthropic — AI R&D Risk Update: December 2026 (PDF)"
+    url: "https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf"
+  - title: "Anthropic — December 2026 Alignment Risk Update"
+    url: "https://www.anthropic.com/dec-2026-alignment-risk-update"
+  - title: "SiliconANGLE — Anthropic shares AI risk update based on data from internal 'Model 7'"
+    url: "https://siliconangle.com/2026/12/11/anthropic-shares-ai-risk-update-based-on-data-from-internal-model-7/"
+  - title: "Let's Data Science — Anthropic Raises Misalignment and AI R&D Risk Ratings in Report Update"
+    url: "https://letsdatascience.com/news/anthropic-raises-misalignment-and-ai-rd-risk-ratings-in-repo-94ebe83b"
+---
+
+Anthropic publicó esta semana dos actualizaciones de su informe de riesgos de agosto. El motivo es el Model 7, un modelo interno, sin lanzamiento previsto, que la empresa dice que es mucho más capaz que sus modelos públicos. La consecuencia más concreta: el preentrenamiento del próximo modelo de frontera se aplazó al menos seis semanas, de noviembre de 2026 a enero de 2027.
+
+El Model 7 no está en ninguna API. Aun así, el documento deja lecciones directas para quien pone modelos y agentes en producción.
+
+## Qué pasó
+
+Según la actualización sobre investigación automatizada de IA, fechada el 10 de diciembre:
+
+- el riesgo catastrófico ligado a la automatización de la investigación y el desarrollo de IA pasó de "bajo", en la evaluación de agosto, a "incierto". La empresa dice que llamarlo "medio" o "alto" sería exagerado;
+- el Model 7 cruzó el umbral de "I+D automatizada en dominios clave" previsto en la política de escalado responsable (RSP) de Anthropic, por el criterio de una aceleración fuerte del ritmo de investigación. La empresa dice que no cree que los modelos ya puedan automatizar por completo la investigación de IA;
+- según el índice interno de capacidad de la propia Anthropic, la pendiente de la curva de progreso se volvió 2,17 veces más pronunciada tras un cambio de tendencia. Es una medida de la empresa, sin verificación independiente;
+- el aplazamiento del preentrenamiento sirve, sobre todo, para reforzar la seguridad de los pesos del modelo, además de avanzar en alineamiento.
+
+En la otra actualización, sobre desalineamiento, el riesgo catastrófico subió de "muy bajo" a "bajo", según SiliconANGLE y Let's Data Science. Ambos medios dicen que el cambio no vino de un incidente. Refleja la mayor dificultad de evaluar con confianza un modelo más capaz.
+
+Anthropic también enumeró cambios de proceso:
+
+- **periodo de espera de 14 días**: de forma experimental, un modelo que avanza la frontera no se usará en investigación de capacidades durante los primeros 14 días después del entrenamiento. La regla no se aplicaba a los modelos descritos en el informe y puede cambiar;
+- **aprobación nominal**: el Responsible Scaling Officer debe aprobar cada entrenamiento o despliegue sustancialmente más potente;
+- **clústeres restringidos** para entrenar y ejecutar los modelos más capaces.
+
+E hizo una admisión poco común. La empresa dice que reforzó el monitoreo del uso interno de los modelos, pero que siguen existiendo "brechas importantes". Dice también que el monitoreo todavía no es robusto frente a una manipulación activa.
+
+## Por qué importa
+
+El primer punto es de humildad. Si un laboratorio de frontera, con equipos dedicados y acceso total a sus propios modelos, dice que su monitoreo de agentes internos tiene brechas, el monitoreo de una empresa común probablemente tiene brechas mayores. No es motivo para detenerse. Es motivo para no tratar un único monitor o un único panel como garantía.
+
+El segundo punto es de planificación. El próximo modelo de un proveedor puede retrasarse por decisiones de seguridad que usted no controla. Quien ata una hoja de ruta de producto a "cuando salga el próximo modelo" asume un riesgo de calendario que ni el proveedor puede asegurar.
+
+El tercer punto es el más útil: los controles que Anthropic se aplica a sí misma son buenos modelos para quien consume IA. Un periodo de espera antes de dar más poder a un modelo nuevo y la aprobación de una persona con nombre antes de un despliegue más potente son ideas simples. Y funcionan fuera de un laboratorio.
+
+Una salvedad: el informe trata riesgos internos de Anthropic, ligados al uso de modelos para acelerar su propia investigación. No dice que los modelos que los clientes usan hoy se hayan vuelto más peligrosos, ni anuncia cambios en ellos.
+
+## Qué hacer en la práctica
+
+- **Cree su propio periodo de espera.** Un modelo nuevo entra primero en modo sombra o con permisos reducidos, durante un plazo definido, antes de tener acceso a herramientas que escriben, borran o pagan. Defina el plazo y el criterio de salida antes del cambio, no después.
+- **Ponga nombre a quien aprueba.** Aumentar la autonomía de un agente, cambiar de modelo o dar acceso a un sistema nuevo necesita un responsable que firme. Registre la decisión y el motivo.
+- **Monitoree en capas.** Combine registros de cada llamada, límites rígidos fuera del modelo (permisos, tope de gasto, listas de acciones permitidas) y revisión humana por muestreo. Parta de que el monitor dejará pasar algo.
+- **Separe la hoja de ruta de los lanzamientos de modelos.** Planifique con lo que ya está disponible. Trate un modelo nuevo como una posible ganancia, no como una dependencia de fecha.
+- **Lea los informes de riesgo de sus proveedores.** Incluya estos documentos en la evaluación de proveedores y siga los cambios de clasificación como sigue los cambios de SLA. Pregunte a quien no publica nada equivalente qué puede compartir.
+
+## En resumen
+
+Anthropic subió sus clasificaciones de riesgo por un modelo que nadie de fuera usa. Aun así, aplazó su próximo entrenamiento y reconoció que su monitoreo tiene brechas. Para quien opera IA, la lección no es el Model 7. Es copiar los controles: periodo de espera para modelos nuevos, aprobación de una persona responsable, monitoreo en capas y una hoja de ruta que no dependa de la fecha de lanzamiento de nadie.

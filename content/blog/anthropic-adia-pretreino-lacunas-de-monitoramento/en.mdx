@@ -1,0 +1,60 @@
+---
+title: "Anthropic delays its next model and admits monitoring gaps: lessons for anyone running AI"
+description: "Anthropic reclassified risks because of Model 7, delayed its next pretraining run by at least six weeks and created a 14-day waiting period for new models. What to take from it into operations."
+date: "2026-12-12T18:50:00-03:00"
+tags: ["AI Safety", "Governance", "Anthropic", "Agents"]
+sources:
+  - title: "Anthropic — AI R&D Risk Update: December 2026 (PDF)"
+    url: "https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf"
+  - title: "Anthropic — December 2026 Alignment Risk Update"
+    url: "https://www.anthropic.com/dec-2026-alignment-risk-update"
+  - title: "SiliconANGLE — Anthropic shares AI risk update based on data from internal 'Model 7'"
+    url: "https://siliconangle.com/2026/12/11/anthropic-shares-ai-risk-update-based-on-data-from-internal-model-7/"
+  - title: "Let's Data Science — Anthropic Raises Misalignment and AI R&D Risk Ratings in Report Update"
+    url: "https://letsdatascience.com/news/anthropic-raises-misalignment-and-ai-rd-risk-ratings-in-repo-94ebe83b"
+---
+
+This week Anthropic published two updates to its August risk report. The reason is Model 7, an internal model with no planned release that the company says is far more capable than its public models. The most concrete consequence: pretraining of the next frontier model has been delayed by at least six weeks, from November 2026 to January 2027.
+
+Model 7 is not available through any API. Even so, the document holds direct lessons for anyone putting models and agents into production.
+
+## What happened
+
+According to the update on automated AI research, dated December 10:
+
+- the catastrophic risk tied to automating AI research and development moved from "low," in the August assessment, to "uncertain." The company says calling it "medium" or "high" would be an overstatement;
+- Model 7 crossed the "automated R&D in key domains" threshold set in Anthropic's Responsible Scaling Policy (RSP), under the criterion of a dramatic acceleration in the pace of research. The company says it does not believe models can yet fully automate AI research;
+- on Anthropic's own internal capability index, the slope of the progress curve became 2.17 times steeper after a trend break. This is the company's own measure, with no independent verification;
+- the pretraining delay is mainly meant to strengthen the security of the model weights, along with progress on alignment.
+
+In the other update, on misalignment, the catastrophic risk rose from "very low" to "low," according to SiliconANGLE and Let's Data Science. Both reports say the change did not come from an incident. It reflects how much harder it is to assess a more capable model with confidence.
+
+Anthropic also listed process changes:
+
+- **a 14-day waiting period**: on an experimental basis, a model that advances the frontier will not be used for capabilities research during the first 14 days after training. The rule did not apply to the models described in the report and may change;
+- **named approval**: the Responsible Scaling Officer must approve each substantially more powerful training run or deployment;
+- **restricted clusters** for training and running the most capable models.
+
+It also made an unusual admission. The company says it has strengthened monitoring of internal model use, but that "important gaps" remain. It also says monitoring is not yet robust against active tampering.
+
+## Why it matters
+
+The first point is about humility. If a frontier lab, with dedicated teams and full access to its own models, says its monitoring of internal agents has gaps, an ordinary company's monitoring probably has bigger ones. That is not a reason to stop. It is a reason not to treat a single monitor or a single dashboard as a guarantee.
+
+The second point is about planning. A vendor's next model can slip because of safety decisions you do not control. Anyone who ties a product roadmap to "when the next model ships" is taking on a schedule risk that not even the vendor can pin down.
+
+The third point is the most useful: the controls Anthropic applies to itself are good templates for anyone consuming AI. A waiting period before giving a new model more power, and approval by a named person before a more powerful deployment, are simple ideas. And they work outside a lab.
+
+One caveat: the report covers Anthropic's internal risks, tied to using models to speed up its own research. It does not say that the models customers can use today have become more dangerous, and it announces no changes to them.
+
+## What to do in practice
+
+- **Create your own waiting period.** A new model starts in shadow mode or with reduced permissions, for a set period, before it gets access to tools that write, delete or pay. Define the duration and the exit criteria before the switch, not after.
+- **Name who approves.** Increasing an agent's autonomy, switching models or granting access to a new system needs an owner who signs off. Record the decision and the reason.
+- **Monitor in layers.** Combine per-call logs, hard limits outside the model (permissions, spending caps, allowlists of actions) and sampled human review. Assume the monitor will miss something.
+- **Decouple your roadmap from model launches.** Plan with what is already available. Treat a new model as a possible gain, not a date dependency.
+- **Read your vendors' risk reports.** Include these documents in vendor assessments and track rating changes the way you track SLA changes. Ask vendors that publish nothing comparable what they can share.
+
+## In short
+
+Anthropic raised its risk ratings because of a model no outsider uses. Even so, it delayed its next training run and acknowledged that its monitoring has gaps. For anyone running AI, the lesson is not Model 7. It is to copy the controls: a waiting period for new models, approval by an accountable person, layered monitoring and a roadmap that does not depend on anyone's launch date.
