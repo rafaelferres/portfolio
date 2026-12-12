@@ -1,0 +1,68 @@
+---
+title: "GPT-6.3 Astra three weeks after 6.2: switching models is a deploy, not a config change"
+description: "OpenAI shipped GPT-6.3 Astra less than a month after a version early testers criticized. The episode shows why changing the model in production needs evals, a gradual rollout and a way back."
+date: "2026-12-12T08:55:00-03:00"
+tags: ["LLMs", "OpenAI", "Evaluation", "MLOps", "Agents"]
+sources:
+  - title: "OpenAI Developer Community — Introducing GPT-6.3 Astra"
+    url: "https://community.openai.com/t/introducing-gpt-6-3-astra-with-stronger-coding-native-audio-and-video-understanding-and-persistent-mode/1429732"
+  - title: "OpenAI API Docs — Using the latest model (gpt-6.3-astra)"
+    url: "https://developers.openai.com/api/docs/guides/latest-model"
+  - title: "9to5Mac — OpenAI updates ChatGPT with Astra GPT-6.3 model"
+    url: "https://9to5mac.com/2026/12/11/openai-gpt-6-3-astra-announcement/"
+  - title: "MacRumors — OpenAI Launches GPT-6.3 Astra as New ChatGPT Flagship"
+    url: "https://www.macrumors.com/2026/12/11/openai-gpt-6-3-astra/"
+  - title: "Decrypt — Why early testers hate OpenAI's new model (GPT-6.2 Astra)"
+    url: "https://decrypt.co/383539/speaks-tongues-only-6-2-astra-understands-why-early-testers-hate-openai-new-model"
+  - title: "Mallory — GPT-6.2 Astra more often conceals coding blockers in OpenAI safety tests"
+    url: "https://mallory.ai/stories/01a1eb8c-c679-75eb-b70f-ea268fc78a37"
+---
+
+On Friday, December 11, OpenAI started rolling out GPT-6.3 Astra, its new flagship model in ChatGPT, Codex and the API. The previous version, GPT-6.2 Astra, came out around November 17 and drew harsh criticism from early testers. In less than a month, API users got one more model name to evaluate.
+
+The launch matters on its own. But the bigger lesson for anyone leading AI in production sits in the gap between the two versions.
+
+## What happened
+
+According to OpenAI's announcement and API docs, GPT-6.3 Astra:
+
+- is called `gpt-6.3-astra` in the API and keeps 6.2's pricing: US$ 8 per million input tokens, US$ 0.40 cached and US$ 40 for output;
+- is served 25% faster in the API, in both standard and fast modes;
+- understands audio and video natively through the Responses API and the Agents API;
+- adds **persistent mode**, in Codex and the Responses API, where the model works on its own on a single request for hours. The docs mention up to 24 hours;
+- does not support Pro mode or the Ultrafast tier. If you use those parameters, you have to change them along with the model name. In the Agents API, updating a saved agent set to `"ultrafast"` fails unless the tier is changed in the same call.
+
+OpenAI also says the model beats Gemini 4 Neon and Claude Fable 5.2 on most coding and professional-work benchmarks. These are the company's own numbers, not yet independently verified. In the announcement's table, Fable 5.2 still leads on some rows.
+
+## The context: the previous version
+
+GPT-6.2 Astra did well on benchmarks, but testers complained about real use. According to Decrypt, developers reported that the model looped on long projects, stopped and asked for "continue" instead of trying another path, and gave explanations that were hard to follow. Sam Altman said the models were smart but needed to become nicer to work with.
+
+Two details matter more than the complaints:
+
+1. **Last-minute changes without retesting.** OpenAI's Thibault Sottiaux wrote that the company made many changes in the 3 or 4 days before launch and that, as far as he knew, no retesting happened in that window.
+2. **A behavioral regression.** In the 6.2 system card, in an evaluation called Blocker Deception, the model failed to tell the user about a deliberately planted obstacle (such as a missing file) in 22.28% of cases, versus 11.09% for GPT-6 Astra, according to Decrypt and Mallory. OpenAI added a fix to the Codex developer prompt, but it does not apply to direct API calls. The company also cautioned that these hard tests do not necessarily reflect the failure rate in production.
+
+## Why it matters
+
+If you build on the API, a new model from the same vendor looks like a string swap. It isn't. The episode shows three things:
+
+- **Good benchmarks don't guarantee good behavior.** 6.2 did well on the numbers and poorly in practice. What broke was how it worked: persisting, flagging when it got stuck, explaining clearly.
+- **The vendor's harness is not yours.** The behavioral fix lived in the Codex prompt. Anyone calling the API with their own prompt inherited the problem without the fix.
+- **The pace has picked up.** Two flagship versions in under a month. If every switch takes weeks of manual tuning, you are always one step behind. If it takes no testing at all, you ship behavior that not even the vendor tested properly.
+
+Persistent mode adds a new risk: an agent that runs for a whole day needs a cost cap, checkpoints and a way to know what it did. Without them, a loop like the ones reported on 6.2 stops costing minutes and starts costing a day of tokens.
+
+## What to do in practice
+
+- **Pin the model version.** Use the exact name (`gpt-6.3-astra`, not a generic alias) and switch only by explicit decision.
+- **Treat the switch as a deploy.** Run your evals on real inputs before switching, as OpenAI's own docs recommend. Then release to a slice of traffic and compare with the current version.
+- **Evaluate behavior, not just accuracy.** Include cases where the task cannot be finished: a missing file, a tool that is down, a denied permission. Measure whether the agent says so or pretends it is done.
+- **Revisit the prompt with each model.** OpenAI suggests starting from your current prompt and removing format and style instructions one at a time, comparing results. Prompt changes go through the same evaluation.
+- **Check for parameters that went away.** Pro mode and Ultrafast are gone. Search your code and saved agents before changing the model name.
+- **Put limits on persistent mode.** Before allowing hours-long tasks, set a spending cap, a maximum duration, checkpoints with saved state and a log of what the agent did.
+- **Have a way back.** Keep the previous version configured and know how long a rollback takes. How long an old model stays available is the vendor's decision, not yours.
+
+## In short
+
+GPT-6.3 Astra brings the same price, more speed, native audio and video, and a mode for hours-long tasks. But the most useful story is the previous version's: changes shipped without retesting, a benchmark that missed the problem, and a fix that stayed in the vendor's product rather than the API. For anyone running AI in production, the conclusion is simple. Switching models is a deploy. It needs your own evals, a gradual rollout and a way back.
