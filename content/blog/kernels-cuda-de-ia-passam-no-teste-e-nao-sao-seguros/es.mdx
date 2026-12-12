@@ -1,0 +1,64 @@
+---
+title: "Kernels CUDA escritos por IA: pasar las pruebas no significa que el código sea seguro"
+description: "Un estudio de investigadores de NVIDIA encontró fallas de memoria en cerca de 1 de cada 17 kernels generados por IA que ya habían pasado sus pruebas. Qué cambia en la revisión de código generado por agentes."
+date: "2026-12-12T11:45:00-03:00"
+tags: ["Código generado por IA", "Seguridad", "GPU", "Pruebas", "Agentes"]
+sources:
+  - title: "arXiv — Correct but Unsafe: Memory- and Thread-Safety Violations in LLM-Generated CUDA Kernels (2612.06798)"
+    url: "https://arxiv.org/abs/2612.06798"
+  - title: "Help Net Security — AI-written CUDA kernels can pass their tests and still be unsafe"
+    url: "https://helpnetsecurity.com/2026/12/10/nvidia-ai-generated-cuda-kernels"
+---
+
+Un kernel CUDA escrito por un modelo de IA pasa todas las pruebas, entra en el pipeline y corre más rápido. Un estudio de investigadores de NVIDIA, publicado en arXiv el 4 de diciembre y difundido esta semana, muestra que en cerca de 1 de cada 17 de esos casos el código lee memoria que no debería, y las pruebas no lo detectan.
+
+Poca gente escribe kernels de GPU, pero la lección vale para cualquier código generado por agentes que se aprueba solo porque "las pruebas pasaron".
+
+## Qué pasó
+
+El artículo *Correct but Unsafe* analizó kernels CUDA, los pequeños programas que hacen las cuentas pesadas de los modelos en la GPU. Los kernels fueron generados por ocho modelos, de laboratorios de punta y de pesos abiertos, en dos benchmarks públicos, en un framework agéntico usado en producción y en bucles de optimización automática.
+
+Según los autores y la cobertura de Help Net Security:
+
+- de 2.876 kernels que el benchmark aceptó como correctos, el 5,9% (170) tenía una violación confirmada de seguridad de memoria o de hilos;
+- las fallas eran de tres tipos: lectura más allá del final de un buffer, lectura de memoria nunca escrita y dos hilos disputando el mismo dato (data race);
+- casi la mitad de los kernels con fallas seguía devolviendo la salida correcta, así que comparar resultados no los detectaría;
+- cerca de la mitad de las violaciones solo aparece con entradas que las pruebas nunca usaron, así que ejecutar un sanitizer solo sobre las entradas de prueba tampoco lo resuelve;
+- entre los 12 kernels que un framework de optimización en producción eligió como los mejores, 2 tenían una violación confirmada.
+
+El ejemplo más concreto del reportaje: un kernel de atención para Qwen3-8B, generado por Gemini 3.1 Pro, calculaba un índice de 32 bits que se desbordaba en 8.193 tokens, uno más que el mayor caso de prueba. Con prompts de entre 8.193 y 32.768 tokens, el modelo completo falló en los 18 intentos.
+
+## Qué no lo resolvió y qué ayudó
+
+**Cambiar el prompt tuvo poco efecto.** Quitar el pedido de velocidad, pedir seguridad de forma explícita y exigir corrección para todas las entradas posibles no tuvo un efecto detectable por separado. Con los tres cambios juntos, el 2,5% de los kernels aceptados todavía tenía alguna violación. La elección del modelo pesó más que el texto del prompt.
+
+**La autorrevisión del modelo fue débil.** Pedirle al modelo que revisara su propio código detectó cerca de un tercio de los bugs reales y marcó como sospechosos casi tantos kernels limpios. Cuando se le dijo que había un bug, señaló un problema en 9 de 10 kernels que estaban correctos.
+
+**Verificar la seguridad dentro del bucle funcionó.** En un bucle de optimización de diez rondas, un auditor (también un LLM) buscó entradas que rompieran el kernel en cada ronda. Para uno de los modelos, los kernels finales inseguros bajaron de 17 a 2 de 157. La verificación más simple, con sanitizer, costó cerca del 14% de la velocidad final.
+
+**Darle más contexto al modelo ayudó.** Informar los tamaños exactos y el layout de memoria de las entradas redujo las violaciones fuera de las entradas probadas del 2,7% al 1,1%, según el reportaje.
+
+Conviene notar: son números de un solo estudio, todavía en preprint, hecho por investigadores de la propia NVIDIA. Aún no hay replicación independiente.
+
+## Por qué importa
+
+Muchos equipos ya usan agentes de código con una regla simple: si la suite de pruebas pasa, el código entra. El estudio muestra el límite de esa regla. Una prueba demuestra que el código funciona con las entradas que elegiste. No demuestra que sea seguro con las entradas que no elegiste.
+
+Esto pesa más en el código generado por agentes por dos motivos. Primero, el volumen: un bucle de optimización genera y descarta decenas de versiones, y nadie revisa cada una. Segundo, el incentivo: cuando el objetivo es "más rápido y pasando las pruebas", el optimizador elige lo que satisface esas dos métricas, atajos inseguros incluidos. El estudio no encontró una ganancia clara de velocidad en los kernels inseguros, pero tampoco hay nada en el proceso que los frene.
+
+El mismo razonamiento vale fuera de la GPU: parsers, código con aritmética de índices, serialización, cualquier cosa en C, C++ o Rust con `unsafe`.
+
+## Qué hacer en la práctica
+
+Lo que yo haría en un equipo que acepta código generado por agentes en rutas críticas:
+
+1. **Separar "correcto" de "seguro" en el pipeline.** Las pruebas de salida siguen, pero no alcanzan. Para código de bajo nivel, incluye sanitizers de memoria y de concurrencia como etapa obligatoria y bloqueante.
+2. **Probar fuera del rango probado.** Genera entradas en los bordes y más allá: tamaño máximo más uno, tamaños que no son múltiplos del bloque, secuencias largas. El bug del índice de 32 bits aparecía justo un paso después de la prueba más grande.
+3. **Poner la verificación dentro del bucle del agente, no solo al final.** El estudio indica que auditar en cada ronda reduce mucho lo que queda al final. Acepta el costo de rendimiento como precio del control y mide ese costo.
+4. **No confiar en la autorrevisión como filtro.** El modelo revisando su propio código sirve como señal adicional, nunca como criterio de aprobación.
+5. **Darle al agente el contrato de las entradas.** Tamaños, límites y layout de memoria en el prompt redujeron las fallas. Es la especificación que también necesitaría un ingeniero humano.
+6. **Tratar el cambio de modelo como un cambio de riesgo.** El mismo pipeline tuvo tasas de falla muy distintas según el modelo. Cambiar el modelo generador exige una nueva ronda de evaluación de seguridad, no solo de rendimiento.
+
+## En resumen
+
+El estudio de NVIDIA pone números a algo que mucha gente intuía: el código generado por IA puede pasar todas las pruebas y seguir siendo inseguro, y los mejores prompts no lo resuelven por sí solos. Lo que funciona es la verificación automática de seguridad dentro del proceso, con entradas que van más allá de las pruebas. Para quien lidera IA en producción, el criterio de aceptación del código generado por agentes tiene que incluir la seguridad, no solo "las pruebas pasaron".

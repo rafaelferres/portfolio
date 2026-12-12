@@ -1,0 +1,64 @@
+---
+title: "Kernels CUDA escritos por IA: passar no teste não quer dizer que o código é seguro"
+description: "Estudo de pesquisadores da NVIDIA achou falhas de memória em cerca de 1 a cada 17 kernels gerados por IA que já tinham passado nos testes. O que isso muda na revisão de código gerado por agentes."
+date: "2026-12-12T11:45:00-03:00"
+tags: ["Código gerado por IA", "Segurança", "GPU", "Testes", "Agentes"]
+sources:
+  - title: "arXiv — Correct but Unsafe: Memory- and Thread-Safety Violations in LLM-Generated CUDA Kernels (2612.06798)"
+    url: "https://arxiv.org/abs/2612.06798"
+  - title: "Help Net Security — AI-written CUDA kernels can pass their tests and still be unsafe"
+    url: "https://helpnetsecurity.com/2026/12/10/nvidia-ai-generated-cuda-kernels"
+---
+
+Um kernel CUDA escrito por um modelo de IA passa em todos os testes, entra no pipeline e roda mais rápido. Um estudo de pesquisadores da NVIDIA, publicado no arXiv em 4 de dezembro e repercutido nesta semana, mostra que em cerca de 1 a cada 17 desses casos o código lê memória que não devia, e os testes não percebem.
+
+Pouca gente escreve kernels de GPU, mas a lição vale para qualquer código gerado por agentes e aprovado só porque "os testes passaram".
+
+## O que aconteceu
+
+O artigo *Correct but Unsafe* analisou kernels CUDA, os pequenos programas que fazem as contas pesadas dos modelos na GPU. Os kernels foram gerados por oito modelos, de laboratórios de ponta e de pesos abertos, em dois benchmarks públicos, em um framework agêntico usado em produção e em loops de otimização automática.
+
+Segundo os autores e a cobertura da Help Net Security:
+
+- de 2.876 kernels que o benchmark aceitou como corretos, 5,9% (170) tinham uma violação confirmada de segurança de memória ou de threads;
+- as falhas eram de três tipos: leitura além do fim de um buffer, leitura de memória nunca escrita e duas threads disputando o mesmo dado (data race);
+- quase metade dos kernels com falha ainda devolvia a saída correta, então comparar resultados não os pegaria;
+- cerca de metade das violações só aparece com entradas que os testes nunca usaram, então rodar um sanitizer apenas nas entradas de teste também não resolve;
+- entre os 12 kernels que um framework de otimização em produção escolheu como os melhores, 2 tinham violação confirmada.
+
+O exemplo mais concreto da reportagem: um kernel de atenção para o Qwen3-8B, gerado pelo Gemini 3.1 Pro, calculava um índice de 32 bits que estourava em 8.193 tokens, um a mais que o maior caso de teste. Com prompts entre 8.193 e 32.768 tokens, o modelo completo falhou em todas as 18 tentativas.
+
+## O que não resolveu, e o que ajudou
+
+**Mudar o prompt teve pouco efeito.** Tirar o pedido de velocidade, pedir segurança de forma explícita e exigir correção para todas as entradas possíveis não trouxe efeito detectável quando aplicado isoladamente. Com as três mudanças juntas, 2,5% dos kernels aceitos ainda tinham violação. A escolha do modelo pesou mais que o texto do prompt.
+
+**A autorrevisão do modelo foi fraca.** Pedir ao modelo que revisasse o próprio código pegou cerca de um terço dos bugs reais e marcou como suspeitos quase tantos kernels limpos. Quando ouviu que havia um bug, apontou problema em 9 de 10 kernels que estavam corretos.
+
+**Checar a segurança dentro do loop funcionou.** Em um loop de otimização de dez rodadas, um auditor (também um LLM) procurou entradas que quebrassem o kernel a cada rodada. Para um dos modelos, os kernels finais inseguros caíram de 17 para 2 em 157. A checagem mais simples, com sanitizer, custou cerca de 14% da velocidade final.
+
+**Dar mais contexto ao modelo ajudou.** Informar os tamanhos exatos e o layout de memória das entradas reduziu as violações fora das entradas testadas de 2,7% para 1,1%, segundo a reportagem.
+
+Vale notar: são números de um único estudo, ainda em preprint, feito por pesquisadores da própria NVIDIA. Ainda não há replicação independente.
+
+## Por que importa
+
+Muita gente já usa agentes de código com uma regra simples: se a suíte de testes passa, o código entra. O estudo mostra o limite dessa regra. Um teste prova que o código funciona nas entradas que você escolheu. Ele não prova que o código é seguro nas entradas que você não escolheu.
+
+Isso pesa mais em código gerado por agentes por dois motivos. Primeiro, o volume: um loop de otimização gera e descarta dezenas de versões, e ninguém revisa cada uma. Segundo, o incentivo: quando o objetivo é "mais rápido e passando nos testes", o otimizador escolhe o que satisfaz essas duas métricas, inclusive atalhos inseguros. O estudo não encontrou ganho de velocidade claro nos kernels inseguros, mas também não há nada no processo que os barre.
+
+O mesmo raciocínio vale fora da GPU: parsers, código com aritmética de índices, serialização, qualquer coisa em C, C++ ou Rust com `unsafe`.
+
+## O que fazer na prática
+
+O que eu faria em um time que aceita código gerado por agentes em caminhos críticos:
+
+1. **Separar "correto" de "seguro" no pipeline.** Testes de saída continuam, mas não bastam. Para código de baixo nível, inclua sanitizers de memória e de concorrência como etapa obrigatória, com resultado bloqueante.
+2. **Testar fora do intervalo testado.** Gere entradas nas bordas e além delas: tamanho máximo mais um, tamanhos que não são múltiplos do bloco, sequências longas. O bug do índice de 32 bits aparecia exatamente um passo depois do maior teste.
+3. **Colocar a checagem dentro do loop do agente, não só no fim.** O estudo indica que auditar a cada rodada reduz muito o que sobra no final. Aceite o custo de desempenho como preço do controle e meça esse custo.
+4. **Não confiar na autorrevisão como portão.** O modelo revisando o próprio código serve como sinal extra, nunca como critério de aprovação.
+5. **Dar ao agente o contrato das entradas.** Tamanhos, limites e layout de memória no prompt reduziram falhas. É a especificação que um engenheiro humano também precisaria.
+6. **Tratar a troca de modelo como mudança de risco.** O mesmo pipeline teve taxas de falha bem diferentes conforme o modelo. Trocar o modelo gerador pede nova rodada de avaliação de segurança, não só de desempenho.
+
+## Em resumo
+
+O estudo da NVIDIA dá números a algo que muita gente intuía: código gerado por IA pode passar em todos os testes e continuar inseguro, e prompts melhores não resolvem isso sozinhos. O que funciona é checagem automática de segurança dentro do processo, com entradas que vão além dos testes. Para quem lidera IA em produção, o critério de aceite de código gerado por agentes precisa incluir segurança, não apenas "os testes passaram".
