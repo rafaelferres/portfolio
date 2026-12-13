@@ -1,0 +1,64 @@
+---
+title: "PostHog atacada: 329 claves de IA salieron de traces de LLM, no de una bóveda"
+description: "Un atacante encadenó fallas en PostHog, empezando por su servidor MCP, y se llevó 329 claves de proveedores de IA guardadas en texto plano en traces y logs. Lo que esto enseña sobre observabilidad de LLM."
+date: "2026-12-13T18:40:00-03:00"
+tags: ["Seguridad", "Observabilidad", "LLMs", "MCP", "Credenciales"]
+sources:
+  - title: "PostHog — PostHog got attacked. Here's what we're doing about it"
+    url: "https://posthog.com/blog/posthog-attack-dec-2026"
+  - title: "LavX News — PostHog breach exposes 329 AI provider keys and 321 customer records"
+    url: "https://news.lavx.hu/article/posthog-breach-exposes-329-ai-provider-keys-and-321-customer-records"
+  - title: "Skylance Security — PostHog confirms multi-vulnerability intrusion exposing 329 AI inference keys"
+    url: "https://skylancesecurity.com/briefings/global-2026-12-11-posthog-security-breach"
+---
+
+El 11 de diciembre, PostHog, plataforma de analítica de producto que también ofrece observabilidad de LLM, publicó el relato de un ataque. Entre el 6 y el 8 de diciembre, un atacante encadenó varias fallas y llegó a 329 claves de proveedores de IA. Ninguna estaba en una bóveda de secretos. Estaban en texto plano, dentro de traces de LLM, logs de consultas y campos donde nadie debió pegar una clave.
+
+Lo que importa a quien opera IA en producción no es PostHog. Es dónde estaban las claves: en el registro de lo que hicieron los modelos.
+
+## Qué pasó
+
+Según el relato de la propia PostHog, confirmado por los análisis de LavX News y Skylance Security:
+
+- el atacante leyó el código fuente público de PostHog para encontrar fallas y sondeó la aplicación durante bastante tiempo;
+- la puerta de entrada fue un bug en el servidor MCP de la empresa, usado desde el 6 de diciembre para hacer solicitudes a servicios internos y, después, leer métricas y logs internos;
+- a través del servidor MCP llegó a un endpoint interno obsoleto con inyección SQL, ejecutó 32 consultas en la base de datos de EE. UU. y obtuvo acceso elevado;
+- una falla de validación amplió ese acceso hasta el proyecto interno de PostHog y un servidor de data warehouse, donde revisó 14 días de logs de consultas y traces internos de IA en busca de secretos;
+- la última solicitud autenticada exitosa fue el 8 de diciembre, y PostHog cerró cada camino entre el 8 y el 9 de diciembre.
+
+Lo que salió, según la empresa: 329 claves de proveedores de IA (250 de Google, 26 de OpenAI, 25 de Anthropic, 13 de Groq, 12 de OpenRouter y 3 de xAI) y nombres y correos de 321 clientes. PostHog dice que menos del 0,5% de las organizaciones fueron afectadas y que no hay evidencia de descarga de eventos, grabaciones de sesión u otros datos de producto. Son cifras del propio fabricante, aún sin verificación independiente.
+
+## De dónde salieron las claves
+
+Esta es la parte más útil del relato. Las claves vinieron de tres lugares:
+
+- clientes que pegaron claves en el asistente de configuración o en consultas SQL;
+- claves de los propios usuarios de los clientes, que aparecieron en traces de LLM enviados a PostHog;
+- las funciones de IA de la propia PostHog, que guardaron traces en el proyecto interno, con las claves que contuvieran.
+
+Las claves guardadas en la configuración de observabilidad de IA estaban cifradas y no hay señal de que se accediera a ellas. Aun así, la empresa las trató como expuestas y avisó a 2.365 dueños y administradores, además de 760 personas cuyos proyectos enviaron alguna clave expuesta.
+
+Es decir: el lugar protegido resistió. Se filtró lo que estaba en el lugar que nadie trata como sensible.
+
+## Por qué importa
+
+Los traces de LLM están diseñados para guardarlo todo: prompt, contexto, llamadas a herramientas, respuesta. Eso los hace útiles para depurar y evaluar. También los convierte en un depósito accidental de secretos. Una clave que el usuario pegó en el chat, un encabezado de autenticación devuelto por una herramienta, un token dentro de un documento recuperado: todo termina en el trace, en texto plano, durante todo el plazo de retención.
+
+Hay un segundo efecto. La herramienta de observabilidad suele verse como parte de la operación, no como un sistema que guarda datos de producción. Recibe menos atención en revisiones de acceso, retención y clasificación de datos que la base principal. Y, como muestra el caso, las propias funciones de IA del proveedor pueden copiar esos traces a otros lugares.
+
+Por último, la entrada fue un servidor MCP. Cuantas más herramientas ganan interfaces para agentes, más superficies nuevas aparecen, muchas veces con acceso interno amplio y menos tiempo de revisión.
+
+## Qué hacer en la práctica
+
+Si liderara IA en producción hoy, haría esto esta semana:
+
+- **Buscar secretos en los traces que ya existen.** Pasa un escáner de secretos por los traces y logs de LLM guardados, en tu herramienta o en la del proveedor. Lo que aparezca, revócalo y cámbialo en el origen.
+- **Redactar antes de enviar.** Elimina claves, tokens y datos personales en el SDK o en el colector, antes de que el trace salga de tu infraestructura. Redactar solo en el proveedor llega tarde.
+- **Clasificar la observabilidad como dato sensible.** Un trace de LLM debe tener la misma política de acceso, retención y auditoría que el dato que pasó por él. Reduce la retención a lo que la depuración realmente necesita.
+- **No depender de una clave fija por mucho tiempo.** Prefiere credenciales de corta duración, con alcance y tope de gasto por clave, y monitorea el consumo por clave para detectar uso extraño a tiempo.
+- **Preguntar al proveedor.** Dónde quedan los traces, quién accede, si sus funciones de IA copian tus datos, si hay redacción automática y cómo funciona el servidor MCP que ofrece.
+- **Orientar a los usuarios.** Si tu producto tiene chat, avisa que no se deben pegar claves ni contraseñas ahí, y trata como expuesta cualquiera que aparezca.
+
+## En resumen
+
+El ataque a PostHog muestra que el registro de lo que hizo el modelo puede ser el punto más vulnerable de tu stack de IA. La bóveda resistió; el trace, no. Trata los traces de LLM como datos de producción, quita los secretos antes de enviarlos y asume que cualquier clave que haya pasado por un prompt está expuesta.

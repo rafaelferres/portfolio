@@ -1,0 +1,64 @@
+---
+title: "PostHog invadida: 329 chaves de IA saíram de traces de LLM, não de um cofre"
+description: "Um invasor encadeou falhas na PostHog, começando pelo servidor MCP, e levou 329 chaves de provedores de IA gravadas em texto puro em traces e logs. O que isso ensina sobre observabilidade de LLM."
+date: "2026-12-13T18:40:00-03:00"
+tags: ["Segurança", "Observabilidade", "LLMs", "MCP", "Credenciais"]
+sources:
+  - title: "PostHog — PostHog got attacked. Here's what we're doing about it"
+    url: "https://posthog.com/blog/posthog-attack-dec-2026"
+  - title: "LavX News — PostHog breach exposes 329 AI provider keys and 321 customer records"
+    url: "https://news.lavx.hu/article/posthog-breach-exposes-329-ai-provider-keys-and-321-customer-records"
+  - title: "Skylance Security — PostHog confirms multi-vulnerability intrusion exposing 329 AI inference keys"
+    url: "https://skylancesecurity.com/briefings/global-2026-12-11-posthog-security-breach"
+---
+
+Em 11 de dezembro, a PostHog, plataforma de analytics de produto que também oferece observabilidade de LLM, publicou o relato de uma invasão. Entre 6 e 8 de dezembro, um atacante encadeou várias falhas e chegou a 329 chaves de provedores de IA. Nenhuma delas estava em um cofre de segredos. Estavam em texto puro, dentro de traces de LLM, logs de consulta e campos onde ninguém deveria ter colado uma chave.
+
+O ponto que interessa a quem opera IA em produção não é a PostHog. É onde as chaves estavam: no registro do que os modelos fizeram.
+
+## O que aconteceu
+
+Segundo o relato da própria PostHog, confirmado pelas análises da LavX News e da Skylance Security:
+
+- o atacante leu o código-fonte público da PostHog para achar falhas e sondou a aplicação por um bom tempo;
+- a porta de entrada foi um bug no servidor MCP da empresa, usado a partir de 6 de dezembro para fazer requisições a serviços internos e, depois, ler métricas e logs internos;
+- pelo servidor MCP, ele chegou a um endpoint interno descontinuado com injeção de SQL, rodou 32 consultas no banco dos EUA e conseguiu acesso elevado;
+- uma falha de validação ampliou esse acesso até o projeto interno da PostHog e um servidor de data warehouse, onde ele vasculhou 14 dias de logs de consulta e traces internos de IA atrás de segredos;
+- a última requisição autenticada bem-sucedida foi em 8 de dezembro, e a PostHog fechou cada caminho entre 8 e 9 de dezembro.
+
+O que saiu, segundo a empresa: 329 chaves de provedores de IA (250 do Google, 26 da OpenAI, 25 da Anthropic, 13 da Groq, 12 da OpenRouter e 3 da xAI) e nomes e e-mails de 321 clientes. A PostHog diz que menos de 0,5% das organizações foram afetadas e que não há evidência de download de eventos, gravações de sessão ou outros dados de produto. São números do próprio fabricante, ainda sem verificação independente.
+
+## De onde vieram as chaves
+
+Essa é a parte mais útil do relato. As chaves vieram de três lugares:
+
+- clientes que colaram chaves no assistente de configuração ou em consultas SQL;
+- chaves dos usuários dos próprios clientes, que apareceram em traces de LLM enviados à PostHog;
+- os recursos de IA da própria PostHog, que guardaram traces no projeto interno, com as chaves que estivessem neles.
+
+As chaves salvas nas configurações de observabilidade de IA estavam criptografadas e não há sinal de que foram acessadas. Mesmo assim, a empresa as tratou como expostas e avisou 2.365 donos e administradores, além de 760 pessoas cujos projetos enviaram alguma chave exposta.
+
+Ou seja: o lugar protegido resistiu. Vazou o que estava no lugar que ninguém trata como sensível.
+
+## Por que importa
+
+Traces de LLM são desenhados para guardar tudo: prompt, contexto, chamadas de ferramenta, resposta. É isso que os torna úteis para depurar e avaliar. Também é isso que os torna um depósito acidental de segredos. Uma chave que o usuário colou no chat, um cabeçalho de autenticação devolvido por uma ferramenta, um token dentro de um documento recuperado: tudo vai parar no trace, em texto puro, e fica lá pelo prazo de retenção.
+
+Há um segundo efeito. A ferramenta de observabilidade costuma ser vista como parte da operação, não como um sistema que guarda dados de produção. Ela recebe menos atenção em revisão de acesso, retenção e classificação de dados do que o banco principal. E, como mostra o caso, os próprios recursos de IA do fornecedor podem copiar esses traces para outros lugares.
+
+Por fim, a entrada foi um servidor MCP. Quanto mais ferramentas ganham interfaces para agentes, mais superfícies novas aparecem, muitas vezes com acesso interno amplo e menos tempo de revisão.
+
+## O que fazer na prática
+
+Se eu liderasse IA em produção hoje, faria isto nesta semana:
+
+- **Procurar segredos nos traces que já existem.** Rode um scanner de segredos sobre os traces e logs de LLM guardados, na ferramenta própria ou no fornecedor. O que aparecer, revogue e troque na origem.
+- **Redigir antes de enviar.** Coloque a remoção de chaves, tokens e dados pessoais no SDK ou no coletor, antes de o trace sair da sua infraestrutura. Redação só no fornecedor chega tarde.
+- **Classificar a observabilidade como dado sensível.** Trace de LLM deve ter a mesma política de acesso, retenção e auditoria do dado que passou por ele. Reduza a retenção ao que a depuração realmente precisa.
+- **Não depender de uma chave fixa por muito tempo.** Prefira credenciais de curta duração, com escopo e teto de gasto por chave, e monitore o consumo por chave para notar uso estranho cedo.
+- **Perguntar ao fornecedor.** Onde os traces ficam, quem acessa, se os recursos de IA dele copiam seus dados, se há redação automática e como funciona o servidor MCP que ele oferece.
+- **Orientar os usuários.** Se o seu produto tem chat, avise que chaves e senhas não devem ser coladas ali, e trate como exposta qualquer uma que aparecer.
+
+## Em resumo
+
+O ataque à PostHog mostra que o registro do que o modelo fez pode ser o lugar mais vulnerável da sua pilha de IA. O cofre resistiu; o trace, não. Trate traces de LLM como dado de produção, retire os segredos antes de enviá-los e assuma que qualquer chave que já passou por um prompt está exposta.

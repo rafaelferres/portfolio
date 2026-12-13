@@ -1,0 +1,64 @@
+---
+title: "PostHog breach: 329 AI keys came out of LLM traces, not a vault"
+description: "An attacker chained flaws at PostHog, starting with its MCP server, and took 329 AI provider keys stored in plain text in traces and logs. What this teaches about LLM observability."
+date: "2026-12-13T18:40:00-03:00"
+tags: ["Security", "Observability", "LLMs", "MCP", "Credentials"]
+sources:
+  - title: "PostHog — PostHog got attacked. Here's what we're doing about it"
+    url: "https://posthog.com/blog/posthog-attack-dec-2026"
+  - title: "LavX News — PostHog breach exposes 329 AI provider keys and 321 customer records"
+    url: "https://news.lavx.hu/article/posthog-breach-exposes-329-ai-provider-keys-and-321-customer-records"
+  - title: "Skylance Security — PostHog confirms multi-vulnerability intrusion exposing 329 AI inference keys"
+    url: "https://skylancesecurity.com/briefings/global-2026-12-11-posthog-security-breach"
+---
+
+On December 11, PostHog, a product analytics platform that also offers LLM observability, published an account of a breach. Between December 6 and 8, an attacker chained several flaws and reached 329 AI provider keys. None of them were in a secrets vault. They sat in plain text inside LLM traces, query logs and fields where nobody should have pasted a key.
+
+What matters for anyone running AI in production is not PostHog itself. It is where the keys were: in the record of what the models did.
+
+## What happened
+
+According to PostHog's own account, confirmed by write-ups from LavX News and Skylance Security:
+
+- the attacker read PostHog's public source code to find flaws and probed the application for an extended period;
+- the way in was a bug in the company's MCP server, used from December 6 to send requests to internal services and later to read internal metrics and logs;
+- through the MCP server, the attacker reached a deprecated internal endpoint with a SQL injection flaw, ran 32 queries against the US database and gained elevated access;
+- a validation bug widened that access to PostHog's internal project and a data warehouse server, where the attacker searched 14 days of query logs and internal AI traces for secrets;
+- the last successful authenticated request was on December 8, and PostHog closed each path between December 8 and 9.
+
+What was taken, according to the company: 329 AI provider keys (250 from Google, 26 from OpenAI, 25 from Anthropic, 13 from Groq, 12 from OpenRouter and 3 from xAI) and the names and emails of 321 customers. PostHog says fewer than 0.5% of organizations were affected and that there is no evidence of downloads of events, session recordings or other product data. These are the vendor's own figures, not yet independently verified.
+
+## Where the keys came from
+
+This is the most useful part of the report. The keys came from three places:
+
+- customers who pasted keys into the setup wizard or into SQL queries;
+- keys belonging to customers' own users, which showed up in LLM traces sent to PostHog;
+- PostHog's own AI features, which stored traces in its internal project, along with any keys they contained.
+
+Keys saved in the AI observability settings were encrypted, and there is no sign they were accessed. Even so, the company treated them as exposed and notified 2,365 owners and admins, plus 760 people whose projects sent an exposed key.
+
+In other words: the protected place held. What leaked was what sat in the place nobody treats as sensitive.
+
+## Why it matters
+
+LLM traces are designed to keep everything: prompt, context, tool calls, response. That is what makes them useful for debugging and evaluation. It is also what turns them into an accidental secrets store. A key a user pasted into the chat, an auth header returned by a tool, a token inside a retrieved document: it all ends up in the trace, in plain text, for as long as the retention period lasts.
+
+There is a second effect. The observability tool is usually seen as part of operations, not as a system that holds production data. It gets less attention in access reviews, retention and data classification than the main database. And, as this case shows, the vendor's own AI features may copy those traces somewhere else.
+
+Finally, the way in was an MCP server. As more tools gain agent-facing interfaces, new surfaces appear, often with broad internal access and less review time.
+
+## What to do in practice
+
+If I were leading AI in production today, I would do this week:
+
+- **Look for secrets in the traces you already have.** Run a secrets scanner over stored LLM traces and logs, in your own tooling or at the vendor. Revoke and rotate whatever turns up at its source.
+- **Redact before sending.** Strip keys, tokens and personal data in the SDK or collector, before the trace leaves your infrastructure. Redaction only at the vendor comes too late.
+- **Classify observability as sensitive data.** An LLM trace should get the same access, retention and audit policy as the data that flowed through it. Cut retention to what debugging actually needs.
+- **Don't rely on one long-lived key.** Prefer short-lived credentials, with scope and a spend cap per key, and monitor usage per key to spot odd activity early.
+- **Ask your vendor.** Where traces live, who can access them, whether its AI features copy your data, whether there is automatic redaction and how the MCP server it offers works.
+- **Guide your users.** If your product has a chat, tell people not to paste keys and passwords there, and treat any that appear as exposed.
+
+## In short
+
+The PostHog attack shows that the record of what the model did can be the weakest spot in your AI stack. The vault held; the trace did not. Treat LLM traces as production data, strip secrets before sending them and assume any key that has ever passed through a prompt is exposed.
