@@ -1,0 +1,60 @@
+---
+title: "Seu modelo tem fornecedores: Google pausa a Mercor e estudo mostra dados de IA concentrados"
+description: "O Google teria pausado o trabalho com a Mercor, e um estudo de Cambridge mostra que OpenAI, Google e Anthropic dividem os mesmos fornecedores de dados. O que isso muda na gestão de risco de IA."
+date: "2026-12-13T08:50:00-03:00"
+tags: ["Cadeia de suprimentos", "Dados de treinamento", "Governança", "Risco de fornecedor"]
+sources:
+  - title: "arXiv — Shared roots, national divides: Mapping the commercial data supply network for large language models (Zhao, Long, Brintrup)"
+    url: "https://arxiv.org/abs/2612.15301"
+  - title: "arXiv — versão HTML completa do estudo (2612.15301v1)"
+    url: "https://arxiv.org/html/2612.15301v1"
+  - title: "Forbes — Google Pauses Work With AI Data Labeler Mercor"
+    url: "https://www.forbes.com/sites/rashishrivastava/2026/12/11/google-pauses-work-with-ai-data-labeler-mercor/"
+  - title: "Chip Dispatch — Google Pauses Work With Data Labeler Mercor Amid China Distillation Claims"
+    url: "https://chipdispatch.com/articles/google-pauses-work-with-data-labeler-mercor-amid-china-distillation-firestorm"
+  - title: "Chip Dispatch — AI Data Supply Chains Are Highly Concentrated"
+    url: "https://chipdispatch.com/articles/cambridge-map-20-suppliers-hold-29-4-of-top-ai-labs-data-links"
+  - title: "The Decoder — OpenAI, Google, and Anthropic rely on the same small group of data suppliers, study finds"
+    url: "https://the-decoder.com/openai-google-and-anthropic-rely-on-the-same-small-group-of-data-suppliers-study-finds/"
+---
+
+Na sexta-feira (11), a Forbes informou que o Google pausou o trabalho com a Mercor, uma das maiores empresas de dados para treinar modelos de IA. No mesmo período, um estudo da Universidade de Cambridge mostrou algo que ajuda a entender o peso dessa notícia: os grandes laboratórios compram dados de um grupo pequeno e compartilhado de fornecedores.
+
+Quem usa modelos em produção costuma pensar em risco de fornecedor no nível da API: preço, disponibilidade, contrato. As duas notícias mostram que existe uma camada abaixo disso, e que ela é mais concentrada do que parece.
+
+## O que aconteceu
+
+**A pausa do Google.** Segundo a Forbes, com base em duas fontes anônimas, o Google suspendeu o trabalho com a Mercor. O Google não comentou. A Mercor disse que não comenta relações com clientes. A Forbes avalia a empresa em US$ 20 bilhões.
+
+A notícia chega no meio de uma disputa pública. Nas últimas semanas, a Mercor foi acusada, inclusive por um concorrente, de vender a empresas chinesas dados parecidos com os que vende a laboratórios americanos. O CEO, Brendan Foody, nega: diz que as acusações são falsas, que a China representa menos de 1% da receita e que a empresa tem uma política contra destilação. A Mercor também disse à The Economist que está encerrando o trabalho com clientes chineses. Uma das fontes da Forbes afirmou que a pausa do Google não tem relação com o caso chinês. Ou seja: o motivo não está confirmado.
+
+**O mapa de Cambridge.** O estudo, publicado no arXiv em 9 de dezembro por pesquisadores da Universidade de Cambridge e do Alan Turing Institute, reconstruiu a rede comercial de dados para LLMs a partir de fontes públicas, com buscas feitas em junho de 2026. O resultado tem 1.386 organizações e 1.950 relações de fornecimento. Os principais números:
+
+- OpenAI, Google e Anthropic dividem fornecedores diretos de dados e de mão de obra mais do que o acaso explicaria. Em 1.000 redes aleatórias de comparação, nenhuma chegou ao nível de sobreposição observado;
+- OpenAI e Google têm 18 fornecedores diretos em comum;
+- os fornecedores mais compartilhados são Scale AI, Mercor, Appen, Turing, Surge AI e TELUS International, nessa ordem;
+- tirar da rede os 20 fornecedores mais compartilhados corta 29,4% das ligações de dados e mão de obra dos 15 principais desenvolvedores e atinge 13 deles. Com 40 fornecedores, o corte vai a 44,6%. Remover 40 fornecedores ao acaso corta só 6%;
+- a rede se divide por país: das ligações entre empresas americanas e chinesas identificadas, 94,6% ficam dentro do mesmo país.
+
+Os próprios autores apontam limites. O estudo mede exposição, não contaminação: não diz se um lote de dados entrou de fato em algum treino nem se filtros posteriores barraram um problema. E depende do que é público, o que deixa de fora boa parte dos contratos.
+
+## Por que importa
+
+Para quem lidera IA em produção, a lição principal é que **usar modelos de vários fornecedores não garante diversidade**. Muita gente adota dois ou três provedores como redundância. Isso protege contra queda de API e mudança de preço. Mas, se os modelos foram ajustados com dados dos mesmos rotuladores, é razoável esperar pontos cegos parecidos. Essa é uma hipótese minha, não um resultado do estudo, e por isso vale medir em vez de supor.
+
+O segundo ponto é contratual. A disputa da Mercor gira em torno de uma pergunta simples: os dados feitos para um cliente podem, de alguma forma, servir a outro? Empresas que contratam rotulagem, dados de avaliação ou especialistas para ajuste fino estão na mesma rede que os laboratórios. Se o seu fornecedor atende concorrentes, a cláusula de exclusividade e o controle de reuso deixam de ser detalhe jurídico.
+
+O terceiro é de continuidade. Um fornecedor que perde um cliente grande, ou entra numa crise de reputação, pode mudar equipe, prazo e preço de uma hora para outra. Projetos que dependem de dados rotulados por terceiros sentem isso antes do laboratório de fronteira.
+
+## O que fazer na prática
+
+- **Mapeie a segunda camada.** Para cada modelo crítico, pergunte ao fornecedor o que ele divulga sobre origem dos dados de ajuste. Para cada fornecedor de dados que você contrata, pergunte quem são os subcontratados e onde está a mão de obra.
+- **Meça a correlação de erros.** Rode o mesmo conjunto de avaliação nos modelos que você usa como alternativa e veja se eles erram nos mesmos casos. Se errarem, a redundância protege menos do que o planejado.
+- **Revise contratos de dados.** Inclua cláusulas sobre propriedade, proibição de reuso e de revenda, uso para destilação, subcontratação e direito de auditoria. Peça aviso prévio em caso de mudança de controle ou de clientes relevantes.
+- **Tenha um segundo fornecedor de dados qualificado.** Não precisa dividir o volume. Basta ter alguém testado para assumir se o principal parar.
+- **Mantenha avaliações próprias.** Conjuntos de teste construídos dentro de casa, com especialistas seus, reduzem a dependência de quem também treina os modelos que você está avaliando.
+- **Leve o tema ao comitê de risco.** Concentração de fornecedores de dados é risco de terceiros, como nuvem ou pagamentos. Deve entrar no mesmo inventário.
+
+## Em resumo
+
+A pausa do Google com a Mercor ainda tem motivo incerto e se baseia em fontes anônimas. Mas o estudo de Cambridge mostra, com dados públicos, que a cadeia de dados dos grandes modelos depende de poucos fornecedores compartilhados. Para quem opera IA, a consequência é prática: trate dados de treino e de avaliação como cadeia de suprimentos, pergunte quem está por trás de cada camada e teste se a sua redundância é real.

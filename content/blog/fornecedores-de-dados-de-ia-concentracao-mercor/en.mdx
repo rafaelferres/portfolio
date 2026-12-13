@@ -1,0 +1,60 @@
+---
+title: "Your model has suppliers: Google pauses Mercor and a study shows AI data is concentrated"
+description: "Google has reportedly paused work with Mercor, and a Cambridge study shows OpenAI, Google and Anthropic share the same data suppliers. What this changes in AI risk management."
+date: "2026-12-13T08:50:00-03:00"
+tags: ["Supply chain", "Training data", "Governance", "Vendor risk"]
+sources:
+  - title: "arXiv — Shared roots, national divides: Mapping the commercial data supply network for large language models (Zhao, Long, Brintrup)"
+    url: "https://arxiv.org/abs/2612.15301"
+  - title: "arXiv — full HTML version of the study (2612.15301v1)"
+    url: "https://arxiv.org/html/2612.15301v1"
+  - title: "Forbes — Google Pauses Work With AI Data Labeler Mercor"
+    url: "https://www.forbes.com/sites/rashishrivastava/2026/12/11/google-pauses-work-with-ai-data-labeler-mercor/"
+  - title: "Chip Dispatch — Google Pauses Work With Data Labeler Mercor Amid China Distillation Claims"
+    url: "https://chipdispatch.com/articles/google-pauses-work-with-data-labeler-mercor-amid-china-distillation-firestorm"
+  - title: "Chip Dispatch — AI Data Supply Chains Are Highly Concentrated"
+    url: "https://chipdispatch.com/articles/cambridge-map-20-suppliers-hold-29-4-of-top-ai-labs-data-links"
+  - title: "The Decoder — OpenAI, Google, and Anthropic rely on the same small group of data suppliers, study finds"
+    url: "https://the-decoder.com/openai-google-and-anthropic-rely-on-the-same-small-group-of-data-suppliers-study-finds/"
+---
+
+On Friday (Dec. 11), Forbes reported that Google has paused work with Mercor, one of the largest companies supplying data to train AI models. Around the same time, a University of Cambridge study showed something that helps explain why this matters: the big labs buy data from a small, shared group of suppliers.
+
+People who run models in production usually think about vendor risk at the API level: price, availability, contract. These two stories show there is a layer below that, and it is more concentrated than it looks.
+
+## What happened
+
+**Google's pause.** According to Forbes, citing two anonymous sources, Google has suspended work with Mercor. Google did not comment. Mercor said it does not comment on customer relationships. Forbes puts the company's valuation at $20 billion.
+
+The news lands in the middle of a public dispute. In recent weeks, Mercor has been accused, including by a competitor, of selling Chinese companies data similar to what it sells to American labs. CEO Brendan Foody denies it: he says the allegations are false, that China accounts for less than 1% of revenue and that the company has a policy against distillation. Mercor also told The Economist it is winding down work with Chinese customers. One of Forbes' sources said Google's pause is unrelated to the China issue. In other words, the reason has not been confirmed.
+
+**The Cambridge map.** The study, posted on arXiv on December 9 by researchers from the University of Cambridge and the Alan Turing Institute, rebuilt the commercial data network for LLMs from public sources, with searches run in June 2026. The result covers 1,386 organizations and 1,950 supply relationships. The main numbers:
+
+- OpenAI, Google and Anthropic share direct data and labor suppliers more than chance would explain. Out of 1,000 random comparison networks, none reached the observed level of overlap;
+- OpenAI and Google have 18 direct suppliers in common;
+- the most shared suppliers are Scale AI, Mercor, Appen, Turing, Surge AI and TELUS International, in that order;
+- removing the 20 most shared suppliers cuts 29.4% of the data and labor links of the 15 leading developers and hits 13 of them. With 40 suppliers, the cut rises to 44.6%. Removing 40 suppliers at random cuts only 6%;
+- the network splits by country: of the identified links between American and Chinese companies, 94.6% stay within the same country.
+
+The authors point out the limits themselves. The study measures exposure, not contamination: it does not say whether a batch of data actually went into a training run or whether later filters stopped a problem. And it relies on what is public, which leaves out many contracts.
+
+## Why it matters
+
+For anyone leading AI in production, the main lesson is that **using models from several vendors does not guarantee diversity**. Many teams adopt two or three providers as redundancy. That protects against API outages and price changes. But if the models were tuned with data from the same labelers, it is reasonable to expect similar blind spots. That is my hypothesis, not a finding of the study, which is why it is worth measuring rather than assuming.
+
+The second point is contractual. The Mercor dispute turns on a simple question: can data made for one client end up, in some form, serving another? Companies that hire labeling, evaluation data or experts for fine-tuning sit in the same network as the labs. If your supplier also serves competitors, exclusivity clauses and reuse controls stop being a legal footnote.
+
+The third is continuity. A supplier that loses a large client, or goes through a reputational crisis, can change staff, timelines and prices overnight. Projects that depend on third-party labeled data feel this before the frontier lab does.
+
+## What to do in practice
+
+- **Map the second layer.** For each critical model, ask the vendor what it discloses about where its tuning data comes from. For each data supplier you hire, ask who the subcontractors are and where the workforce is.
+- **Measure error correlation.** Run the same evaluation set on the models you use as alternatives and check whether they fail on the same cases. If they do, your redundancy protects less than planned.
+- **Review data contracts.** Include clauses on ownership, bans on reuse and resale, use for distillation, subcontracting and audit rights. Ask for advance notice of changes of control or of major clients.
+- **Have a qualified second data supplier.** You do not need to split the volume. You just need someone tested who can take over if the main one stops.
+- **Keep your own evaluations.** Test sets built in-house, with your own experts, reduce dependence on the same people who also train the models you are evaluating.
+- **Take the topic to the risk committee.** Data supplier concentration is third-party risk, like cloud or payments. It belongs in the same inventory.
+
+## In short
+
+The reason for Google's pause with Mercor is still unclear and rests on anonymous sources. But the Cambridge study shows, with public data, that the data chain behind large models depends on a few shared suppliers. For anyone running AI, the consequence is practical: treat training and evaluation data as a supply chain, ask who is behind each layer and test whether your redundancy is real.
