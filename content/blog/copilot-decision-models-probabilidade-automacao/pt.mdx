@@ -1,0 +1,59 @@
+---
+title: "Decision models no Copilot: a resposta vem com probabilidade, e o limiar vira decisão sua"
+description: "O GitHub lançou em prévia pública modelos que respondem perguntas de sim/não, múltipla escolha e nota, com uma probabilidade por resposta. O que isso muda em pipelines com agentes."
+date: "2026-12-13T11:45:00-03:00"
+tags: ["GitHub Copilot", "Agentes", "Classificação", "Automação", "Avaliação"]
+sources:
+  - title: "GitHub Changelog — Decision models in GitHub Copilot"
+    url: "https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/"
+  - title: "Let's Data Science — GitHub Copilot Adds Decision Models in Public Preview"
+    url: "https://letsdatascience.com/news/github-copilot-adds-decision-models-in-public-preview-0ecde84f"
+  - title: "WindowsForum — GitHub Copilot Decision Models Enter Public Preview for SDK and Headless CLI Automation"
+    url: "https://windowsforum.com/news/github-copilot-decision-models-enter-public-preview-for-sdk-and-headless-cli-automation.456663/"
+---
+
+Em 12 de dezembro, o GitHub colocou em prévia pública os *decision models* do Copilot. Eles não conversam nem escrevem código. Respondem perguntas fechadas (sim ou não, múltipla escolha, uma nota) e devolvem uma probabilidade para cada resposta possível.
+
+Parece um detalhe de produto. Não é. Boa parte do trabalho de um agente em produção é decidir: escalar ou não, qual ferramenta chamar, se a saída está boa. Até agora essas decisões eram texto livre de um modelo de chat. Com uma probabilidade na mão, a pergunta passa a ser outra: a partir de quanto você deixa a automação agir sozinha?
+
+## O que aconteceu
+
+Segundo o changelog do GitHub, confirmado pela cobertura da Let's Data Science e do WindowsForum:
+
+- os modelos respondem perguntas estruturadas de três tipos: sim/não, múltipla escolha e pontuação, com uma probabilidade por resposta, em uma única passada e sem uma rodada completa de chat;
+- no Copilot SDK, a chamada `decisions.ask` aceita até 32 perguntas por requisição, todas sobre o mesmo contexto;
+- a chamada `models.list` mostra os modelos de decisão disponíveis; o anúncio cita `gpt-6-luna-decisions` e `microsoft-decision-1-1`;
+- no terminal, `copilot -p` ganhou a opção `--decision` (booleana ou de múltipla escolha), que recebe o contexto pela entrada padrão e devolve texto curto ou JSONL;
+- a prévia vale para todos os planos do Copilot, mas só para uso programático e sem interface: esses modelos não aparecem no seletor de modelos do chat.
+
+Os exemplos de uso do próprio anúncio são triagem (uma issue precisa ser escalada?), roteamento (qual ferramenta ou fluxo usar?) e avaliação (que nota essa saída merece?).
+
+O que o changelog não diz, segundo as duas reportagens: preço, como as chamadas contam na cota ou nos créditos do Copilot, limites de uso na prévia, latência e se as probabilidades são calibradas. Também não há benchmark independente dos dois modelos. É uma prévia, e os detalhes podem mudar até a versão final.
+
+## Por que importa
+
+Três motivos, do ponto de vista de quem opera IA em produção.
+
+**A decisão vira um componente separado.** Em muitos agentes, a escolha "isso é urgente?" fica escondida dentro de um prompt longo. Um modelo dedicado, com resposta fechada, torna essa escolha explícita. Ela passa a ter entrada, saída e formato definidos, e pode ser testada, registrada e trocada sem mexer no resto do fluxo.
+
+**A probabilidade não é uma garantia.** Um 0,92 parece confiança, mas só vale alguma coisa se, nos seus dados, as respostas com 0,92 acertarem perto de 92% das vezes. Isso se chama calibração, e o anúncio não diz nada sobre ela. Sem medir, um limiar de "agir acima de 0,9" é um número escolhido no escuro.
+
+**32 perguntas sobre o mesmo contexto mudam o desenho.** Em vez de várias chamadas a um modelo grande para classificar um ticket em várias dimensões, uma requisição responde todas. Isso tende a simplificar o pipeline. Mas o GitHub não publicou números de custo nem de latência, então a economia ainda precisa ser medida por quem adotar.
+
+## O que fazer na prática
+
+Se você tem agentes ou automações que tomam decisões fechadas, eu faria assim:
+
+1. **Liste as decisões que já existem.** Onde o seu fluxo pergunta "sim ou não" ou "qual destas opções" a um modelo de chat e depois faz parsing do texto? Essas são as candidatas naturais.
+2. **Monte um conjunto rotulado antes de trocar.** Algumas centenas de casos reais, com a resposta certa marcada por alguém que conhece o processo. Sem isso, não dá para comparar o modelo de decisão com o que você usa hoje.
+3. **Meça a calibração, não só a acurácia.** Agrupe as respostas por faixa de probabilidade e veja quanto cada faixa acerta. É isso que diz se o número serve para automatizar.
+4. **Defina três zonas.** Acima de um limiar alto, a automação age. Numa faixa intermediária, o caso vai para uma pessoa. Abaixo, a automação não age. Revise os limiares com dados, não com intuição.
+5. **Registre cada decisão.** Guarde a pergunta, o contexto, o modelo, as probabilidades e o que aconteceu depois. Quando algo der errado, é esse log que mostra se o problema foi o modelo ou o limiar.
+6. **Não fixe o nome do modelo no código.** Use a listagem de modelos disponíveis e trate a troca de modelo como mudança que passa por avaliação, como qualquer deploy.
+7. **Espere a regra de cobrança.** Antes de colocar volume alto, confirme como as chamadas entram na cota ou nos créditos do Copilot. O anúncio não diz.
+
+Ações irreversíveis ou de alto impacto continuam pedindo revisão humana, com ou sem probabilidade.
+
+## Em resumo
+
+Os decision models do GitHub transformam escolhas internas dos agentes em respostas fechadas com probabilidade. Isso ajuda a separar, testar e auditar decisões que hoje ficam escondidas em prompts. Mas o número só tem valor depois de medido nos seus dados. O trabalho de quem lidera IA passa a ser escolher bem o limiar e provar que ele se sustenta.

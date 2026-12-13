@@ -1,0 +1,59 @@
+---
+title: "Decision models in Copilot: answers come with a probability, and the threshold is your call"
+description: "GitHub released, in public preview, models that answer yes/no, multiple-choice and scoring questions with a probability for each answer. What this changes in agent pipelines."
+date: "2026-12-13T11:45:00-03:00"
+tags: ["GitHub Copilot", "Agents", "Classification", "Automation", "Evaluation"]
+sources:
+  - title: "GitHub Changelog — Decision models in GitHub Copilot"
+    url: "https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/"
+  - title: "Let's Data Science — GitHub Copilot Adds Decision Models in Public Preview"
+    url: "https://letsdatascience.com/news/github-copilot-adds-decision-models-in-public-preview-0ecde84f"
+  - title: "WindowsForum — GitHub Copilot Decision Models Enter Public Preview for SDK and Headless CLI Automation"
+    url: "https://windowsforum.com/news/github-copilot-decision-models-enter-public-preview-for-sdk-and-headless-cli-automation.456663/"
+---
+
+On December 12, GitHub put Copilot *decision models* into public preview. They don't chat and they don't write code. They answer closed questions (yes or no, multiple choice, a score) and return a probability for every possible answer.
+
+It looks like a product detail. It isn't. Much of what an agent does in production is deciding: escalate or not, which tool to call, whether the output is good enough. Until now those decisions were free text from a chat model. With a probability in hand, the question changes: at what point do you let the automation act on its own?
+
+## What happened
+
+According to GitHub's changelog, confirmed by coverage from Let's Data Science and WindowsForum:
+
+- the models answer three kinds of structured questions: yes/no, multiple choice and scoring, with a probability for each answer, in a single pass and without a full chat turn;
+- in the Copilot SDK, the `decisions.ask` call accepts up to 32 questions per request, all over the same context;
+- the `models.list` call shows the available decision models; the announcement names `gpt-6-luna-decisions` and `microsoft-decision-1-1`;
+- in the terminal, `copilot -p` gained a `--decision` option (boolean or multiple choice), which takes context from standard input and returns short text or JSONL;
+- the preview covers all Copilot plans, but only for programmatic, headless use: these models don't show up in the chat model picker.
+
+The announcement's own use cases are triage (does this issue need escalation?), routing (which tool or workflow should run?) and evaluation (what score does this output deserve?).
+
+What the changelog doesn't say, according to both reports: pricing, how calls count against Copilot quotas or credits, preview usage limits, latency, and whether the probabilities are calibrated. There is also no independent benchmark of the two models. It is a preview, and details may change before general availability.
+
+## Why it matters
+
+Three reasons, from the point of view of someone running AI in production.
+
+**The decision becomes a separate component.** In many agents, the "is this urgent?" choice is buried inside a long prompt. A dedicated model with a closed answer makes that choice explicit. It gets a defined input, output and format, and it can be tested, logged and swapped without touching the rest of the flow.
+
+**A probability is not a guarantee.** A 0.92 looks like confidence, but it only means something if, on your data, answers scored 0.92 are right about 92% of the time. That's called calibration, and the announcement says nothing about it. Without measuring it, an "act above 0.9" threshold is a number picked in the dark.
+
+**32 questions over one context change the design.** Instead of several calls to a large model to classify a ticket along several dimensions, one request answers them all. That tends to simplify the pipeline. But GitHub hasn't published cost or latency numbers, so the savings still have to be measured by whoever adopts it.
+
+## What to do in practice
+
+If you have agents or automations that make closed decisions, this is what I would do:
+
+1. **List the decisions you already have.** Where does your flow ask a chat model "yes or no" or "which of these options" and then parse the text? Those are the natural candidates.
+2. **Build a labeled set before switching.** A few hundred real cases, with the right answer marked by someone who knows the process. Without it, you can't compare the decision model with what you use today.
+3. **Measure calibration, not just accuracy.** Group answers by probability range and check how often each range is right. That tells you whether the number is usable for automation.
+4. **Define three zones.** Above a high threshold, the automation acts. In a middle band, the case goes to a person. Below, the automation doesn't act. Revisit the thresholds with data, not intuition.
+5. **Log every decision.** Store the question, the context, the model, the probabilities and what happened next. When something goes wrong, that log shows whether the problem was the model or the threshold.
+6. **Don't hardcode the model name.** Use the list of available models and treat a model change as a change that goes through evaluation, like any deploy.
+7. **Wait for the billing rules.** Before sending high volume, confirm how calls count against Copilot quotas or credits. The announcement doesn't say.
+
+Irreversible or high-impact actions still need human review, probability or not.
+
+## In short
+
+GitHub's decision models turn agents' internal choices into closed answers with a probability. That helps separate, test and audit decisions that today hide inside prompts. But the number is only worth something once it has been measured on your data. The job of whoever leads AI becomes choosing the threshold well and proving it holds.

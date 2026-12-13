@@ -1,0 +1,59 @@
+---
+title: "Decision models en Copilot: la respuesta llega con probabilidad, y el umbral lo decides tú"
+description: "GitHub lanzó en vista previa pública modelos que responden preguntas de sí/no, opción múltiple y puntuación, con una probabilidad por respuesta. Qué cambia en pipelines con agentes."
+date: "2026-12-13T11:45:00-03:00"
+tags: ["GitHub Copilot", "Agentes", "Clasificación", "Automatización", "Evaluación"]
+sources:
+  - title: "GitHub Changelog — Decision models in GitHub Copilot"
+    url: "https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/"
+  - title: "Let's Data Science — GitHub Copilot Adds Decision Models in Public Preview"
+    url: "https://letsdatascience.com/news/github-copilot-adds-decision-models-in-public-preview-0ecde84f"
+  - title: "WindowsForum — GitHub Copilot Decision Models Enter Public Preview for SDK and Headless CLI Automation"
+    url: "https://windowsforum.com/news/github-copilot-decision-models-enter-public-preview-for-sdk-and-headless-cli-automation.456663/"
+---
+
+El 12 de diciembre, GitHub puso en vista previa pública los *decision models* de Copilot. No conversan ni escriben código. Responden preguntas cerradas (sí o no, opción múltiple, una puntuación) y devuelven una probabilidad para cada respuesta posible.
+
+Parece un detalle de producto. No lo es. Buena parte del trabajo de un agente en producción es decidir: escalar o no, qué herramienta llamar, si la salida es buena. Hasta ahora esas decisiones eran texto libre de un modelo de chat. Con una probabilidad en la mano, la pregunta cambia: ¿a partir de cuánto dejas que la automatización actúe sola?
+
+## Qué pasó
+
+Según el changelog de GitHub, confirmado por la cobertura de Let's Data Science y WindowsForum:
+
+- los modelos responden tres tipos de preguntas estructuradas: sí/no, opción múltiple y puntuación, con una probabilidad por respuesta, en una sola pasada y sin un turno completo de chat;
+- en el Copilot SDK, la llamada `decisions.ask` acepta hasta 32 preguntas por solicitud, todas sobre el mismo contexto;
+- la llamada `models.list` muestra los modelos de decisión disponibles; el anuncio menciona `gpt-6-luna-decisions` y `microsoft-decision-1-1`;
+- en la terminal, `copilot -p` ganó la opción `--decision` (booleana o de opción múltiple), que recibe el contexto por la entrada estándar y devuelve texto corto o JSONL;
+- la vista previa vale para todos los planes de Copilot, pero solo para uso programático y sin interfaz: estos modelos no aparecen en el selector de modelos del chat.
+
+Los ejemplos de uso del propio anuncio son triaje (¿hay que escalar este issue?), enrutamiento (¿qué herramienta o flujo usar?) y evaluación (¿qué puntuación merece esta salida?).
+
+Lo que el changelog no dice, según los dos reportajes: precio, cómo cuentan las llamadas en la cuota o los créditos de Copilot, límites de uso en la vista previa, latencia y si las probabilidades están calibradas. Tampoco hay un benchmark independiente de los dos modelos. Es una vista previa, y los detalles pueden cambiar antes de la versión final.
+
+## Por qué importa
+
+Tres motivos, desde el punto de vista de quien opera IA en producción.
+
+**La decisión se vuelve un componente separado.** En muchos agentes, la elección "¿esto es urgente?" queda escondida dentro de un prompt largo. Un modelo dedicado, con respuesta cerrada, hace explícita esa elección. Pasa a tener entrada, salida y formato definidos, y se puede probar, registrar y reemplazar sin tocar el resto del flujo.
+
+**La probabilidad no es una garantía.** Un 0,92 parece confianza, pero solo vale algo si, en tus datos, las respuestas con 0,92 aciertan cerca del 92% de las veces. Eso se llama calibración, y el anuncio no dice nada al respecto. Sin medirla, un umbral de "actuar por encima de 0,9" es un número elegido a ciegas.
+
+**32 preguntas sobre el mismo contexto cambian el diseño.** En lugar de varias llamadas a un modelo grande para clasificar un ticket en varias dimensiones, una sola solicitud las responde todas. Eso tiende a simplificar el pipeline. Pero GitHub no publicó cifras de costo ni de latencia, así que el ahorro todavía tiene que medirlo quien lo adopte.
+
+## Qué hacer en la práctica
+
+Si tienes agentes o automatizaciones que toman decisiones cerradas, yo lo haría así:
+
+1. **Haz una lista de las decisiones que ya existen.** ¿Dónde tu flujo le pregunta "sí o no" o "cuál de estas opciones" a un modelo de chat y después hace parsing del texto? Esas son las candidatas naturales.
+2. **Arma un conjunto etiquetado antes de cambiar.** Unos cientos de casos reales, con la respuesta correcta marcada por alguien que conoce el proceso. Sin eso, no puedes comparar el modelo de decisión con lo que usas hoy.
+3. **Mide la calibración, no solo la precisión.** Agrupa las respuestas por rango de probabilidad y mira cuánto acierta cada rango. Eso te dice si el número sirve para automatizar.
+4. **Define tres zonas.** Por encima de un umbral alto, la automatización actúa. En una franja intermedia, el caso va a una persona. Por debajo, la automatización no actúa. Revisa los umbrales con datos, no con intuición.
+5. **Registra cada decisión.** Guarda la pregunta, el contexto, el modelo, las probabilidades y lo que pasó después. Cuando algo salga mal, ese log muestra si el problema fue el modelo o el umbral.
+6. **No fijes el nombre del modelo en el código.** Usa la lista de modelos disponibles y trata el cambio de modelo como un cambio que pasa por evaluación, como cualquier deploy.
+7. **Espera la regla de cobro.** Antes de enviar mucho volumen, confirma cómo cuentan las llamadas en la cuota o los créditos de Copilot. El anuncio no lo dice.
+
+Las acciones irreversibles o de alto impacto siguen pidiendo revisión humana, con o sin probabilidad.
+
+## En resumen
+
+Los decision models de GitHub convierten las elecciones internas de los agentes en respuestas cerradas con probabilidad. Eso ayuda a separar, probar y auditar decisiones que hoy quedan escondidas en prompts. Pero el número solo vale algo después de medirlo en tus datos. El trabajo de quien lidera IA pasa a ser elegir bien el umbral y demostrar que se sostiene.
