@@ -1,0 +1,61 @@
+---
+title: "Nvidia's Nanolize: the agent that rewrites the code can't see the tests"
+description: "Nvidia Research open-sourced Nanolize, which uses agents to rewrite repositories with 45% less code. The part worth copying is the wall between who writes and who tests."
+date: "2026-12-14T11:40:00-03:00"
+tags: ["Coding agents", "Verification", "Testing", "Token cost"]
+sources:
+  - title: "GitHub — NVlabs/nanolize (README)"
+    url: "https://github.com/NVlabs/nanolize"
+  - title: "arXiv — Nanolize Code with Agents (2612.10354)"
+    url: "https://arxiv.org/abs/2612.10354"
+  - title: "The Decoder — Nvidia's Nanolize uses AI agents to rebuild bloated codebases from scratch"
+    url: "https://the-decoder.com/nvidias-nanolize-uses-ai-agents-to-rebuild-bloated-codebases-from-scratch/"
+  - title: "Let's Data Science — Nvidia Research Releases Nanolize to Rewrite Codebases With Agents"
+    url: "https://letsdatascience.com/news/nvidia-research-releases-nanolize-to-rewrite-codebases-with-b4fe9e53"
+---
+
+Nvidia Research has released Nanolize, an open-source tool that asks a coding agent to rewrite a repository from scratch into a smaller version that keeps the same behavior. By the authors' numbers, nine Python repositories shrank by 45.3% on average, and all 715 behavior checks passed.
+
+The reduction gets the headlines, but for anyone running AI in production the more useful part is something else: how verification is designed. The agent that writes the code never sees the tests. And whoever writes the tests never sees the new code.
+
+## What happened
+
+The technical paper, by Yukang Chen, Song Han and colleagues at Nvidia and the University of Hong Kong, was submitted to arXiv on December 7. The code is on GitHub under the Apache 2.0 license, and coverage followed on December 13 in The Decoder and Let's Data Science.
+
+Nanolize is not a model. It is a harness that runs inside the agent a team already uses: there are plugins for Claude Code, Codex and Gemini (Antigravity CLI), plus an MCP server for other clients. The flow, according to the README and the paper:
+
+- a designer agent looks at the original repository and writes behavior checks. The checks are stabilized against the original and then frozen. "Knockout" tests confirm they catch it when a capability disappears;
+- an author agent rewrites from a behavioral spec. It cannot see the test files or run the original;
+- a deterministic verifier runs the frozen checks and returns only a summary of failures, not the test contents. The author fixes things without being able to memorize the answer key;
+- runs happen in a separate folder, on their own branches, with no merge or upload unless someone asks for it.
+
+The published results, all from the authors themselves and not yet independently replicated:
+
+- 9 full Python repositories, such as Detectron2, requests and accelerate: 45.3% fewer code tokens on average, 715 of 715 checks passing;
+- 14 repositories in seven languages, including C, C++, Rust and Go: 58.8% fewer tokens on average;
+- on Detectron2, agents spent 36.5% fewer tokens on code-understanding tasks with the rewrite than with the original.
+
+The material itself spells out the caveats. The token count excludes tests and unchanged files. In several cases, such as llama.cpp (−94.8%) and React (−85.6%), the scope was "selected": some features were dropped on purpose, so the reduction isn't only from leaner code. And the authors don't report how much a rewrite costs to run, in tokens or time.
+
+## Why it matters
+
+The authors argue that bloated code costs twice when an agent works on it: the team pays in tokens every time the agent reads, edits or runs the repository. That makes sense, but each company has to run that math on its own data. The paper concedes the savings only pay off if tasks on that code recur often enough.
+
+The more lasting point is the split between author and verifier. Anyone who has put a coding agent into production knows the risk: when the same agent writes the code and the test, it can bend the test until it passes. Nanolize treats this as an architecture rule, not a prompt instruction. The author agent simply has no access to the answer key.
+
+That applies well beyond rewriting repositories. Framework migrations, library swaps, large refactors done by agents: in all of these, the test that defines "done" should come from outside the agent doing the work.
+
+The authors' own warning also holds: passing every check means parity only on what the checks cover. A "1,318 of 1,318" says as much as the quality of those 1,318 checks.
+
+## What to do in practice
+
+- **Separate who writes from who verifies.** For large agent-driven tasks, generate or review the tests first, freeze them, and don't let the author agent edit them. Denying write access to the tests folder already covers a lot.
+- **Return failures, not answer keys.** If the agent needs feedback, send the error summary, not the test code.
+- **Measure behavior coverage before celebrating.** Knockout testing is a cheap idea: remove a function and see whether any test fails. If nothing fails, "100% passing" proves nothing.
+- **Do the token math on your own repository.** Before thinking about a rewrite, measure how much agents spend reading the code today and how often they come back to it.
+- **Treat a full rewrite as a project, not a task.** Run it on an isolated branch, compare performance and edge cases the tests don't cover, and only then decide whether it replaces the original.
+- **Be wary of "selected" scope.** Cutting features nobody uses can be great, but it is a product decision. Someone with business context needs to approve what goes.
+
+## In short
+
+Nanolize shows agents rewriting real code with far fewer lines and every check passing, according to the authors. The numbers still need independent verification, and the cost of a rewrite hasn't been disclosed. What can be adopted now is the principle: the agent doing the work should neither see nor be able to change the test that says whether the work is right.

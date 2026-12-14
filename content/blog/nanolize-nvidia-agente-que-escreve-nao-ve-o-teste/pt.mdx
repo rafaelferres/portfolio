@@ -1,0 +1,61 @@
+---
+title: "Nanolize, da Nvidia: o agente que reescreve o código não pode ver o teste"
+description: "A Nvidia Research abriu o Nanolize, que usa agentes para reescrever repositórios com 45% menos código. O que vale copiar é a separação entre quem escreve e quem testa."
+date: "2026-12-14T11:40:00-03:00"
+tags: ["Agentes de código", "Verificação", "Testes", "Custo de tokens"]
+sources:
+  - title: "GitHub — NVlabs/nanolize (README)"
+    url: "https://github.com/NVlabs/nanolize"
+  - title: "arXiv — Nanolize Code with Agents (2612.10354)"
+    url: "https://arxiv.org/abs/2612.10354"
+  - title: "The Decoder — Nvidia's Nanolize uses AI agents to rebuild bloated codebases from scratch"
+    url: "https://the-decoder.com/nvidias-nanolize-uses-ai-agents-to-rebuild-bloated-codebases-from-scratch/"
+  - title: "Let's Data Science — Nvidia Research Releases Nanolize to Rewrite Codebases With Agents"
+    url: "https://letsdatascience.com/news/nvidia-research-releases-nanolize-to-rewrite-codebases-with-b4fe9e53"
+---
+
+A Nvidia Research publicou o Nanolize, uma ferramenta de código aberto que pede a um agente de código para reescrever um repositório do zero, em versão menor, mantendo o comportamento. Nos números dos autores, nove repositórios Python ficaram em média 45,3% menores, e todos os 715 testes de comportamento passaram.
+
+A redução chama atenção, mas o mais útil para quem lidera IA em produção é outra coisa: o desenho da verificação. O agente que escreve o código não vê os testes. E quem escreve os testes não vê o código novo.
+
+## O que aconteceu
+
+O artigo técnico, assinado por Yukang Chen, Song Han e colegas da Nvidia e da Universidade de Hong Kong, foi submetido ao arXiv em 7 de dezembro. O código saiu no GitHub sob licença Apache 2.0, e a repercussão veio em 13 de dezembro, com reportagens da The Decoder e da Let's Data Science.
+
+O Nanolize não é um modelo. É um harness que roda dentro do agente que a equipe já usa: há plugins para Claude Code, Codex e Gemini (Antigravity CLI), e um servidor MCP para outros clientes. O fluxo, segundo o README e o artigo:
+
+- um agente projetista olha o repositório original e escreve testes de comportamento. Os testes são estabilizados no original e depois congelados. Testes de "nocaute" confirmam que eles detectam quando uma capacidade some;
+- o agente autor reescreve a partir de uma especificação de comportamento. Ele não vê os arquivos de teste nem executa o original;
+- um verificador determinístico roda os testes congelados e devolve só um resumo das falhas, não o conteúdo dos testes. O autor corrige sem poder "decorar" a prova;
+- a execução fica numa pasta separada, em branches próprias, sem merge nem upload a menos que alguém peça.
+
+Os resultados publicados, todos dos próprios autores e ainda sem replicação independente:
+
+- 9 repositórios Python completos, como Detectron2, requests e accelerate: 45,3% menos tokens de código em média, 715 de 715 testes passando;
+- 14 repositórios em sete linguagens, incluindo C, C++, Rust e Go: 58,8% menos tokens em média;
+- no Detectron2, agentes gastaram 36,5% menos tokens em tarefas de entender o código reescrito do que o original.
+
+Há ressalvas que o próprio material deixa claras. A contagem de tokens exclui testes e arquivos que não mudaram. Em vários casos, como llama.cpp (−94,8%) e React (−85,6%), o escopo foi "selecionado": parte das funções foi descartada de propósito, então a redução não vem só de código mais enxuto. E os autores não informam quanto custa, em tokens ou tempo, rodar uma reescrita.
+
+## Por que importa
+
+O argumento dos autores é que código inchado custa duas vezes quando quem mexe nele é um agente: a equipe paga em tokens cada vez que o agente lê, edita ou executa o repositório. Faz sentido, mas é uma conta que cada empresa precisa fazer com os próprios dados. O artigo admite que a economia só compensa se as tarefas sobre aquele código se repetem o bastante.
+
+O ponto mais duradouro é a separação entre autor e verificador. Quem já colocou agente de código em produção conhece o risco: quando o mesmo agente escreve o código e o teste, ele pode ajustar o teste para passar. O Nanolize trata isso como regra de arquitetura, não como instrução no prompt. O agente autor simplesmente não tem acesso ao gabarito.
+
+Isso vale muito além de reescrever repositórios. Migrações de framework, troca de biblioteca, refatorações grandes feitas por agentes: em todos esses casos, o teste que define "está pronto" deveria vir de fora do agente que faz o trabalho.
+
+Também vale o aviso dos autores: passar em todos os testes significa paridade só no que os testes cobrem. Um "1.318 de 1.318" diz tanto quanto a qualidade desses 1.318 testes.
+
+## O que fazer na prática
+
+- **Separe quem escreve de quem verifica.** Em tarefas grandes feitas por agentes, gere ou revise os testes antes, congele-os e não deixe o agente autor editá-los. Uma permissão de escrita negada na pasta de testes já resolve boa parte.
+- **Devolva falhas, não gabaritos.** Se o agente precisa de feedback, mande o resumo do erro, não o código do teste.
+- **Meça cobertura de comportamento antes de comemorar.** Teste de nocaute é uma ideia barata: remova uma função e veja se algum teste falha. Se nada falha, o "100% passando" não prova nada.
+- **Faça a conta de tokens do seu repositório.** Antes de pensar em reescrever, meça quanto os agentes gastam lendo o código hoje e com que frequência voltam a ele.
+- **Trate reescrita completa como projeto, não como tarefa.** Rode em branch isolada, compare desempenho e casos de borda que os testes não cobrem, e só depois decida se substitui o original.
+- **Desconfie do escopo "selecionado".** Cortar funções que ninguém usa pode ser ótimo, mas é decisão de produto. Alguém com contexto do negócio precisa aprovar o que sai.
+
+## Em resumo
+
+O Nanolize mostra agentes reescrevendo código real com bem menos linhas e todos os testes passando, segundo os autores. Os números ainda precisam de verificação independente, e o custo da reescrita não foi divulgado. O que dá para adotar já é o princípio: o agente que faz o trabalho não deve ver, nem poder mudar, o teste que diz se o trabalho está certo.

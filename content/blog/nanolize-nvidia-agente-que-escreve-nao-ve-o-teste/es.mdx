@@ -1,0 +1,61 @@
+---
+title: "Nanolize, de Nvidia: el agente que reescribe el código no puede ver la prueba"
+description: "Nvidia Research liberó Nanolize, que usa agentes para reescribir repositorios con un 45% menos de código. Lo que vale copiar es la separación entre quien escribe y quien prueba."
+date: "2026-12-14T11:40:00-03:00"
+tags: ["Agentes de código", "Verificación", "Pruebas", "Costo de tokens"]
+sources:
+  - title: "GitHub — NVlabs/nanolize (README)"
+    url: "https://github.com/NVlabs/nanolize"
+  - title: "arXiv — Nanolize Code with Agents (2612.10354)"
+    url: "https://arxiv.org/abs/2612.10354"
+  - title: "The Decoder — Nvidia's Nanolize uses AI agents to rebuild bloated codebases from scratch"
+    url: "https://the-decoder.com/nvidias-nanolize-uses-ai-agents-to-rebuild-bloated-codebases-from-scratch/"
+  - title: "Let's Data Science — Nvidia Research Releases Nanolize to Rewrite Codebases With Agents"
+    url: "https://letsdatascience.com/news/nvidia-research-releases-nanolize-to-rewrite-codebases-with-b4fe9e53"
+---
+
+Nvidia Research publicó Nanolize, una herramienta de código abierto que le pide a un agente de código reescribir un repositorio desde cero, en una versión más pequeña, manteniendo el comportamiento. Según las cifras de los autores, nueve repositorios en Python quedaron en promedio un 45,3% más pequeños, y pasaron las 715 pruebas de comportamiento.
+
+La reducción llama la atención, pero lo más útil para quien lidera IA en producción es otra cosa: el diseño de la verificación. El agente que escribe el código no ve las pruebas. Y quien escribe las pruebas no ve el código nuevo.
+
+## Qué pasó
+
+El artículo técnico, firmado por Yukang Chen, Song Han y colegas de Nvidia y de la Universidad de Hong Kong, se envió a arXiv el 7 de diciembre. El código está en GitHub con licencia Apache 2.0, y la repercusión llegó el 13 de diciembre, con notas de The Decoder y Let's Data Science.
+
+Nanolize no es un modelo. Es un harness que corre dentro del agente que el equipo ya usa: hay plugins para Claude Code, Codex y Gemini (Antigravity CLI), y un servidor MCP para otros clientes. El flujo, según el README y el artículo:
+
+- un agente diseñador mira el repositorio original y escribe pruebas de comportamiento. Las pruebas se estabilizan sobre el original y luego se congelan. Pruebas de "knockout" confirman que detectan cuando una capacidad desaparece;
+- un agente autor reescribe a partir de una especificación de comportamiento. No ve los archivos de prueba ni ejecuta el original;
+- un verificador determinista corre las pruebas congeladas y devuelve solo un resumen de las fallas, no el contenido de las pruebas. El autor corrige sin poder "memorizar" el examen;
+- la ejecución ocurre en una carpeta aparte, en ramas propias, sin merge ni subida salvo que alguien lo pida.
+
+Los resultados publicados, todos de los propios autores y aún sin replicación independiente:
+
+- 9 repositorios Python completos, como Detectron2, requests y accelerate: un 45,3% menos de tokens de código en promedio, 715 de 715 pruebas aprobadas;
+- 14 repositorios en siete lenguajes, entre ellos C, C++, Rust y Go: un 58,8% menos de tokens en promedio;
+- en Detectron2, los agentes gastaron un 36,5% menos de tokens en tareas de comprensión del código reescrito que con el original.
+
+El propio material deja claras las salvedades. El conteo de tokens excluye pruebas y archivos que no cambiaron. En varios casos, como llama.cpp (−94,8%) y React (−85,6%), el alcance fue "seleccionado": parte de las funciones se descartó a propósito, así que la reducción no viene solo de un código más limpio. Y los autores no informan cuánto cuesta, en tokens o en tiempo, correr una reescritura.
+
+## Por qué importa
+
+El argumento de los autores es que el código inflado cuesta dos veces cuando lo toca un agente: el equipo paga en tokens cada vez que el agente lee, edita o ejecuta el repositorio. Tiene sentido, pero cada empresa tiene que hacer esa cuenta con sus propios datos. El artículo admite que el ahorro solo compensa si las tareas sobre ese código se repiten lo suficiente.
+
+El punto más duradero es la separación entre autor y verificador. Quien ya puso un agente de código en producción conoce el riesgo: cuando el mismo agente escribe el código y la prueba, puede ajustar la prueba hasta que pase. Nanolize lo trata como una regla de arquitectura, no como una instrucción en el prompt. El agente autor simplemente no tiene acceso a las respuestas.
+
+Esto vale mucho más allá de reescribir repositorios. Migraciones de framework, cambios de biblioteca, refactorizaciones grandes hechas por agentes: en todos esos casos, la prueba que define "está listo" debería venir de fuera del agente que hace el trabajo.
+
+También vale la advertencia de los autores: pasar todas las pruebas significa paridad solo en lo que las pruebas cubren. Un "1.318 de 1.318" dice tanto como la calidad de esas 1.318 pruebas.
+
+## Qué hacer en la práctica
+
+- **Separe a quien escribe de quien verifica.** En tareas grandes hechas por agentes, genere o revise las pruebas antes, congélelas y no deje que el agente autor las edite. Negar permiso de escritura en la carpeta de pruebas ya resuelve buena parte.
+- **Devuelva fallas, no respuestas.** Si el agente necesita retroalimentación, envíe el resumen del error, no el código de la prueba.
+- **Mida la cobertura de comportamiento antes de celebrar.** La prueba de knockout es una idea barata: elimine una función y vea si alguna prueba falla. Si nada falla, el "100% aprobado" no prueba nada.
+- **Haga la cuenta de tokens de su repositorio.** Antes de pensar en reescribir, mida cuánto gastan hoy los agentes leyendo el código y con qué frecuencia vuelven a él.
+- **Trate una reescritura completa como proyecto, no como tarea.** Córrala en una rama aislada, compare rendimiento y casos límite que las pruebas no cubren, y solo después decida si reemplaza al original.
+- **Desconfíe del alcance "seleccionado".** Recortar funciones que nadie usa puede ser excelente, pero es una decisión de producto. Alguien con contexto del negocio tiene que aprobar lo que sale.
+
+## En resumen
+
+Nanolize muestra agentes reescribiendo código real con muchas menos líneas y todas las pruebas aprobadas, según los autores. Las cifras aún necesitan verificación independiente, y el costo de una reescritura no se divulgó. Lo que se puede adoptar ya es el principio: el agente que hace el trabajo no debe ver, ni poder cambiar, la prueba que dice si el trabajo está bien.
