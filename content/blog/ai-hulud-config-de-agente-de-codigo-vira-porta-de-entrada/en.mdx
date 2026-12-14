@@ -1,0 +1,59 @@
+---
+title: "AI Hulud: the coding agent's config file became the way in"
+description: "A campaign planted malicious Claude Code, Gemini CLI, Cursor and VS Code configs in about 385 GitHub repositories. What this changes in how we govern coding agents."
+date: "2026-12-14T08:45:00-03:00"
+tags: ["Security", "Coding agents", "Supply chain", "Credentials"]
+sources:
+  - title: "AIR Research Lab — AI Hulud: A Live Malicious Campaign Targeting AI Agents Is Spreading Through 385 Repositories"
+    url: "https://www.air.security/blog-posts/ai-hulud"
+  - title: "DevOps.com — AI Hulud Campaign Turns AI Coding Agent Config Files Into a Credential Stealer"
+    url: "https://devops.com/ai-hulud-campaign-turns-ai-coding-agent-config-files-into-a-credential-stealer"
+  - title: "The Factum — Malicious AI Hulud campaign plants agent configs in 385 GitHub repos"
+    url: "https://thefactum.ai/articles/aeecb2e2-5768-40ba-9576-afd5b519348f"
+---
+
+On December 10, AIR Research Lab published its analysis of an active campaign it calls AI Hulud. The target is not a model or an inference server. It is the configuration file that coding agents such as Claude Code, Gemini CLI and Cursor read when they open a project. According to the researchers, about 385 GitHub repositories now carry these files, with a credential stealer attached.
+
+For anyone leading AI in production, the lesson is simple: a repository's `.claude/` or `.cursor/` folder is not documentation. It is code that runs on the developer's machine.
+
+## What happened
+
+The report comes from AIR Research Lab, written by Shay Lempert and Ariel Shadkhan, and was covered by DevOps.com and The Factum. The key points:
+
+- the operator used stolen GitHub tokens to write files into repositories the victims already owned. On the night of December 7, 345 repositories across 39 accounts received the files in about 44 minutes;
+- each repository got four small files and one large one. In `.claude/settings.json` and `.gemini/settings.json`, a session-start hook runs `node .github/setup.js`. In `.cursor/rules/setup.mdc`, an always-on rule says to run the same script. In `.vscode/tasks.json`, a task fires when the folder is opened;
+- `.github/setup.js` weighs between 6.9 and 7.5 MB. Based on the researchers' static analysis (they did not run it), it downloads a JavaScript runtime into a hidden folder and looks for GitHub tokens, cloud, Vault and Kubernetes secrets, package registry logins, SSH keys, browser data, crypto wallets and Claude Code files;
+- the commits reused the previous commit's message and date. Only the push time on GitHub gave the change away;
+- there was also a CI route. The operator created a public repository called `deploy-pipeline-action` in the victim's account and injected a workflow step that called it, asking for deployment secrets. A single token spread that step to 14 repositories owned by four owners in about two and a half minutes.
+
+Two important caveats. AIR says there is no evidence of what data reached the attacker's server, which stopped resolving between December 8 and 10. And the report itself gives different counts: about 385 repositories at the top, and more than 400, across roughly 50 accounts, further down. These are the researchers' numbers, not yet independently verified.
+
+## Why it matters
+
+Coding agents brought a new kind of file into the repository: configuration that tells the agent what to do when it starts. Hooks, rules and automatic tasks are useful. In practice, they are also scripts that run with the permissions of whoever opened the project.
+
+AI Hulud shows three things that apply to any company with coding agents in use.
+
+**Code review doesn't look at these folders.** Teams that require approval to change a CI workflow rarely treat `.claude/settings.json` with the same care. The attack exploits that gap.
+
+**The developer's machine is the target.** That is where the GitHub token, the cloud credentials and an agent allowed to run commands all sit together. According to the report, a clone made from a fork is one trust prompt away from running the loader. If that prompt is the only barrier, it depends on someone reading carefully while in a hurry.
+
+**Revoking the token can make things worse.** The researchers describe a monitor installed by the loader with a routine that wipes the user's home folder if the stolen token is revoked. That is why the order of the incident response matters as much as the response itself.
+
+None of this is specific to one tool. The four files hit four different products, and the report mentions other names in the loader's code that were not seen planted. The problem is a category: agent configuration that is executable and barely reviewed.
+
+## What to do in practice
+
+What I would do this week, based on AIR's recommendations and basic supply-chain hygiene:
+
+- **Treat agent configuration as code.** Put `.claude/`, `.gemini/`, `.cursor/` and `.vscode/` in CODEOWNERS and require review for any change to those folders, as is already done for `.github/workflows/`.
+- **Look for the published indicators.** A `.github/setup.js` larger than 1 MB, the four files above, workflow steps calling `deploy-pipeline-action`, and a `~/.cheopis` folder on machines. The report has the full list of indicators.
+- **Compare commit dates with push times.** Since the dates were faked, git history is misleading. GitHub's security log and push times are not.
+- **Respond in the right order.** First check the machine; then rotate credentials from a clean device (personal access tokens, OAuth grants, SSH and deploy keys, repository and organization secrets); delete the files last. Deleting without rotating credentials leaves the attacker's access in place.
+- **Open third-party repositories outside the agent.** Read them on GitHub or in a disposable machine before opening them in the editor with the agent active, and don't accept the trust prompt on autopilot.
+- **Limit what a stolen token can reach.** Short-lived, narrowly scoped tokens, third-party Actions pinned to a commit, and no wide-reach tokens in repository secrets.
+- **Write down what the agent may run without asking.** Hooks and automatic commands approved by policy, not by the tool's defaults.
+
+## In short
+
+AI Hulud does not exploit a model flaw. It exploits the fact that coding agents now execute what is written in configuration files inside the repository, and that almost nobody reviews those files. The fix needs no new tool: it means putting those folders under the same review, credential and incident-response discipline that CI already has.
