@@ -1,0 +1,61 @@
+---
+title: "OpenAI's Skydive: the agent that watches your whole screen and runs the Mac is already on company laptops"
+description: "Skydive streams the desktop to ChatGPT as live video and operates the Mac by voice or text. It is already enabled for Business Premium plans. What this demands from those who govern AI."
+date: "2026-12-15T11:42:00-03:00"
+tags: ["Agents", "Computer use", "OpenAI", "Security", "AI governance"]
+sources:
+  - title: "OpenAI — Meet Skydive"
+    url: "https://openai.com/index/meet-skydive/"
+  - title: "ChatGPT Learn — Skydive"
+    url: "https://learn.chatgpt.com/docs/features/skydive"
+  - title: "AppleScoop — ChatGPT Skydive on Mac: what it is, who gets it and how to use it"
+    url: "https://applescoop.org/story/chatgpt-skydive-mac-what-it-is-who-gets-it-how-to-use"
+  - title: "Nacionale — What is OpenAI Skydive? ChatGPT can now run your Mac by voice"
+    url: "https://www.nacionale.com/en/articles/what-is-openai-skydive-chatgpt-control-mac-by-voice-who-can-use-it"
+---
+
+On December 14, OpenAI launched Skydive, a mode in the ChatGPT macOS app that sees the screen and operates the computer from spoken or typed instructions. The difference from the existing "computer use" is not just speed. The agent now watches the entire desktop, live, and the launch already includes business accounts.
+
+## What happened
+
+According to OpenAI's announcement, Skydive replaces the old screenshot loop with a live video feed of the whole desktop. Voice also goes straight to the model as an audio stream. The agent clicks, types, switches between apps and can draw annotations over the screen, such as circling where the user should click.
+
+The performance figures come from OpenAI itself and have not been independently verified yet:
+
+- reaction time 17 times faster in the default mode and 26 times faster in the fastest mode, compared with ChatGPT's previous computer use;
+- on the OSWorld 2.1 benchmark, about 2 minutes per task versus 11, with similar accuracy.
+
+The rollout started with Pro subscribers outside the European Economic Area, the UK and Switzerland, and with **Business Premium** seats in all supported regions. Windows is promised, with no date. Usage draws from the existing ChatGPT and Codex allowances. For Business Premium, OpenAI cites about 5 hours a week if the whole allowance goes to Skydive.
+
+To work, macOS asks for permission to record the screen and control the computer. The microphone is optional: you can use it by typing only.
+
+On data, OpenAI says it does not save screen images, video or microphone audio. The exception: if safety checks flag something, it may keep a transcript of what was said, a text summary of what was on screen and a record of the agent's actions. The sources do not state a retention period for those records, nor an option to exclude specific apps from what the agent sees.
+
+The announced controls: a stop button, pressing Esc twice, moving the mouse to take back control, and a pause of a few seconds for review before certain actions, such as sending a message or permanently deleting files.
+
+## Why it matters
+
+Most corporate AI policies were written with a chat window in mind. The user chooses what to paste there, and what isn't pasted doesn't leave. Skydive flips that. With the screen recording permission, whatever is open enters the context: email, an HR spreadsheet, a customer dashboard, an internal conversation. With the control permission, the agent acts in any app the user is signed in to.
+
+Three points deserve attention from anyone leading AI in production.
+
+**The perimeter becomes the screen, not the prompt.** DLP and data classification usually look at files and uploads. An agent that watches video of the desktop uploads nothing, and the content still passes through the model.
+
+**Speed changes the role of human review.** A slow agent gives the user time to notice a mistake. An agent that reacts in a fraction of a second relies more on the automatic pauses, and the list of actions that trigger those pauses is not detailed in the sources.
+
+**Text on the screen becomes a possible instruction.** Any agent that reads the screen can be manipulated by content hidden in a page or document. This is not unique to Skydive, but the risk grows when the agent reads everything that appears and acts fast.
+
+None of this is a reason for a knee-jerk ban. Teaching someone to use software by circling where to click, or automating repetitive tasks across apps that have no API, has real value. The point is that the decision has to be made on purpose, not discovered later.
+
+## What to do in practice
+
+- **Find out whether Skydive is already enabled.** If the company has Business Premium seats, the feature may be available without any internal decision. Start with the inventory.
+- **Treat screen and control permissions as privileged access.** Decide with the endpoint team who may grant ChatGPT screen recording and computer control, instead of leaving it to each person's click.
+- **Define where the agent does not go.** With no documented app exclusion, the practical rule is about usage: close systems with sensitive data before activating it, or use it on separate profiles and machines.
+- **Ask OpenAI for what the announcement leaves out.** Retention period for flagged records, who has access, admin controls for the workspace and audit logs.
+- **Update the acceptable use policy.** Make it clear that the agent sees everything on screen and that payments, sending external messages and deletions require extra attention.
+- **Start with a small pilot and low-risk cases**, such as tool training and internal tasks, and measure errors and interruptions before expanding.
+
+## In short
+
+Skydive takes computer use from the lab to the everyday laptop, and it is coming in through the business plan. The speed gains are still OpenAI's numbers. The change in risk is not: an agent that sees the whole screen and acts in any app calls for endpoint governance, not just prompt governance. Those who decide now where it may go will use it better than those who find out later that it is already in.

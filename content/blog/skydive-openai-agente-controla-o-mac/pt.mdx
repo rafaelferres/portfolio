@@ -1,0 +1,61 @@
+---
+title: "Skydive, da OpenAI: o agente que vê a tela inteira e opera o Mac já chega aos notebooks da empresa"
+description: "O Skydive transmite o desktop em vídeo ao vivo para o ChatGPT e opera o Mac por voz ou texto. Está liberado para planos Business Premium. O que isso exige de quem governa IA."
+date: "2026-12-15T11:42:00-03:00"
+tags: ["Agentes", "Computer use", "OpenAI", "Segurança", "Governança de IA"]
+sources:
+  - title: "OpenAI — Meet Skydive"
+    url: "https://openai.com/index/meet-skydive/"
+  - title: "ChatGPT Learn — Skydive"
+    url: "https://learn.chatgpt.com/docs/features/skydive"
+  - title: "AppleScoop — ChatGPT Skydive on Mac: what it is, who gets it and how to use it"
+    url: "https://applescoop.org/story/chatgpt-skydive-mac-what-it-is-who-gets-it-how-to-use"
+  - title: "Nacionale — What is OpenAI Skydive? ChatGPT can now run your Mac by voice"
+    url: "https://www.nacionale.com/en/articles/what-is-openai-skydive-chatgpt-control-mac-by-voice-who-can-use-it"
+---
+
+Em 14 de dezembro, a OpenAI lançou o Skydive, um modo do app do ChatGPT para macOS que enxerga a tela e opera o computador a partir de instruções faladas ou digitadas. A diferença para o "computer use" que já existia não é só velocidade. É que o agente passa a assistir ao desktop inteiro, ao vivo, e o lançamento já inclui contas corporativas.
+
+## O que aconteceu
+
+Segundo o anúncio da OpenAI, o Skydive troca o ciclo antigo de capturas de tela por um vídeo ao vivo de toda a área de trabalho. A voz também vai direto para o modelo, como fluxo de áudio. O agente clica, digita, alterna entre apps e pode desenhar anotações sobre a tela, como circular onde o usuário deve clicar.
+
+Os números de desempenho são da própria OpenAI e ainda não têm verificação independente:
+
+- tempo de reação 17 vezes menor no modo padrão e 26 vezes menor no modo mais rápido, comparado ao computer use anterior do ChatGPT;
+- no benchmark OSWorld 2.1, cerca de 2 minutos por tarefa contra 11, com precisão parecida.
+
+A liberação começou para assinantes Pro fora do Espaço Econômico Europeu, do Reino Unido e da Suíça, e para usuários com assento **Business Premium** em todas as regiões atendidas. Windows está prometido, sem data. O uso desconta das cotas já existentes do ChatGPT e do Codex. Para Business Premium, a OpenAI fala em cerca de 5 horas por semana se toda a cota for usada no Skydive.
+
+Para funcionar, o macOS pede permissão para gravar a tela e controlar o computador. O microfone é opcional: dá para usar só digitando.
+
+Sobre dados, a OpenAI afirma que não salva imagens da tela, vídeo nem áudio do microfone. A exceção: se as verificações de segurança sinalizarem algo, ela pode guardar a transcrição do que foi dito, um resumo em texto do que estava na tela e o registro das ações do agente. As fontes não informam prazo de retenção desses registros, nem opção para excluir apps específicos do que o agente vê.
+
+Os controles anunciados: botão de parar, Esc duas vezes, mexer o mouse para retomar o controle e uma pausa de alguns segundos para revisão antes de certas ações, como enviar uma mensagem ou apagar arquivos de vez.
+
+## Por que importa
+
+A maioria das políticas de IA nas empresas foi escrita pensando em uma janela de chat. O usuário escolhe o que cola ali, e o que não cola não sai. O Skydive inverte isso. Com a permissão de gravação de tela, o que estiver aberto entra no contexto: e-mail, planilha de RH, painel de cliente, conversa interna. Com a permissão de controle, o agente age em qualquer app em que o usuário esteja logado.
+
+Três pontos merecem atenção de quem lidera IA em produção.
+
+**O perímetro passa a ser a tela, não o prompt.** DLP e classificação de dados costumam olhar arquivos e uploads. Um agente que vê vídeo do desktop não faz upload de nada, e mesmo assim o conteúdo passa pelo modelo.
+
+**Velocidade muda o papel da revisão humana.** Um agente lento dá tempo de o usuário perceber um erro. Um agente que reage em fração de segundo depende mais das pausas automáticas, e a lista de ações que disparam essa pausa não está detalhada nas fontes.
+
+**Texto na tela vira instrução possível.** Qualquer agente que lê a tela pode ser manipulado por conteúdo escondido em uma página ou documento. Isso não é exclusivo do Skydive, mas aumenta quando o agente lê tudo o que aparece e age rápido.
+
+Nada disso é motivo para proibir por reflexo. Ensinar alguém a usar um software circulando onde clicar, ou automatizar tarefas repetitivas entre apps sem API, tem valor real. O ponto é que a decisão precisa ser tomada de propósito, não descoberta depois.
+
+## O que fazer na prática
+
+- **Descubra se o Skydive já está liberado.** Se a empresa tem assentos Business Premium, a função pode estar disponível sem nenhuma decisão interna. Comece pelo inventário.
+- **Trate as permissões de tela e controle como acesso privilegiado.** Defina, com o time de endpoint, quem pode conceder gravação de tela e controle do computador ao ChatGPT, em vez de deixar a decisão para o clique de cada pessoa.
+- **Defina onde o agente não entra.** Sem exclusão de apps documentada, a regra prática é de uso: fechar sistemas com dados sensíveis antes de ativar, ou usar em perfis e máquinas separados.
+- **Peça à OpenAI o que falta no anúncio.** Prazo de retenção dos registros sinalizados, quem acessa, controles administrativos para o workspace e logs para auditoria.
+- **Ajuste a política de uso aceitável.** Deixe claro que o agente vê tudo o que está na tela e que pagamentos, envio de mensagens externas e exclusões pedem atenção redobrada.
+- **Comece com um piloto pequeno e casos de baixo risco**, como treinamento em ferramentas e tarefas internas, e meça erros e interrupções antes de ampliar.
+
+## Em resumo
+
+O Skydive leva o computer use do laboratório para o notebook do dia a dia, e já entra pela porta do plano corporativo. Os ganhos de velocidade ainda são números da OpenAI. A mudança de risco, não: um agente que vê a tela inteira e age em qualquer app pede governança de endpoint, não só de prompt. Quem decidir agora onde ele pode entrar vai usar melhor do que quem descobrir depois que ele já entrou.

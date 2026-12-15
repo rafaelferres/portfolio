@@ -1,0 +1,61 @@
+---
+title: "Skydive, de OpenAI: el agente que ve toda la pantalla y opera el Mac ya llega a los portátiles de la empresa"
+description: "Skydive transmite el escritorio en video en vivo a ChatGPT y opera el Mac por voz o texto. Ya está habilitado para planes Business Premium. Qué exige de quienes gobiernan la IA."
+date: "2026-12-15T11:42:00-03:00"
+tags: ["Agentes", "Computer use", "OpenAI", "Seguridad", "Gobernanza de IA"]
+sources:
+  - title: "OpenAI — Meet Skydive"
+    url: "https://openai.com/index/meet-skydive/"
+  - title: "ChatGPT Learn — Skydive"
+    url: "https://learn.chatgpt.com/docs/features/skydive"
+  - title: "AppleScoop — ChatGPT Skydive on Mac: what it is, who gets it and how to use it"
+    url: "https://applescoop.org/story/chatgpt-skydive-mac-what-it-is-who-gets-it-how-to-use"
+  - title: "Nacionale — What is OpenAI Skydive? ChatGPT can now run your Mac by voice"
+    url: "https://www.nacionale.com/en/articles/what-is-openai-skydive-chatgpt-control-mac-by-voice-who-can-use-it"
+---
+
+El 14 de diciembre, OpenAI lanzó Skydive, un modo de la app de ChatGPT para macOS que ve la pantalla y opera la computadora a partir de instrucciones habladas o escritas. La diferencia con el "computer use" que ya existía no es solo la velocidad. El agente ahora observa todo el escritorio, en vivo, y el lanzamiento ya incluye cuentas corporativas.
+
+## Qué pasó
+
+Según el anuncio de OpenAI, Skydive reemplaza el antiguo ciclo de capturas de pantalla por un video en vivo de todo el escritorio. La voz también va directo al modelo, como flujo de audio. El agente hace clic, escribe, cambia de app y puede dibujar anotaciones sobre la pantalla, como marcar con un círculo dónde debe hacer clic el usuario.
+
+Las cifras de rendimiento son de la propia OpenAI y aún no tienen verificación independiente:
+
+- tiempo de reacción 17 veces menor en el modo estándar y 26 veces menor en el modo más rápido, frente al computer use anterior de ChatGPT;
+- en el benchmark OSWorld 2.1, unos 2 minutos por tarea frente a 11, con una precisión similar.
+
+El despliegue empezó para suscriptores Pro fuera del Espacio Económico Europeo, el Reino Unido y Suiza, y para puestos **Business Premium** en todas las regiones atendidas. Windows está prometido, sin fecha. El uso descuenta de las cuotas existentes de ChatGPT y Codex. Para Business Premium, OpenAI habla de unas 5 horas por semana si toda la cuota se usa en Skydive.
+
+Para funcionar, macOS pide permiso para grabar la pantalla y controlar la computadora. El micrófono es opcional: se puede usar solo escribiendo.
+
+Sobre los datos, OpenAI afirma que no guarda imágenes de la pantalla, video ni audio del micrófono. La excepción: si las verificaciones de seguridad señalan algo, puede conservar la transcripción de lo dicho, un resumen en texto de lo que había en pantalla y el registro de las acciones del agente. Las fuentes no indican el plazo de retención de esos registros, ni una opción para excluir apps específicas de lo que ve el agente.
+
+Los controles anunciados: botón de detener, Esc dos veces, mover el mouse para retomar el control y una pausa de unos segundos para revisión antes de ciertas acciones, como enviar un mensaje o borrar archivos de forma permanente.
+
+## Por qué importa
+
+La mayoría de las políticas de IA en las empresas se escribió pensando en una ventana de chat. El usuario elige qué pega ahí, y lo que no pega no sale. Skydive invierte eso. Con el permiso de grabación de pantalla, lo que esté abierto entra en el contexto: correo, una planilla de RR. HH., un panel de clientes, una conversación interna. Con el permiso de control, el agente actúa en cualquier app en la que el usuario tenga sesión iniciada.
+
+Hay tres puntos que merecen la atención de quien lidera IA en producción.
+
+**El perímetro pasa a ser la pantalla, no el prompt.** El DLP y la clasificación de datos suelen mirar archivos y cargas. Un agente que ve video del escritorio no sube nada, y aun así el contenido pasa por el modelo.
+
+**La velocidad cambia el papel de la revisión humana.** Un agente lento le da tiempo al usuario para notar un error. Un agente que reacciona en una fracción de segundo depende más de las pausas automáticas, y la lista de acciones que activan esa pausa no está detallada en las fuentes.
+
+**El texto en pantalla se convierte en una posible instrucción.** Cualquier agente que lee la pantalla puede ser manipulado por contenido oculto en una página o documento. No es exclusivo de Skydive, pero el riesgo crece cuando el agente lee todo lo que aparece y actúa rápido.
+
+Nada de esto justifica una prohibición por reflejo. Enseñar a alguien a usar un software marcando dónde hacer clic, o automatizar tareas repetitivas entre apps sin API, tiene valor real. El punto es que la decisión debe tomarse a propósito, no descubrirse después.
+
+## Qué hacer en la práctica
+
+- **Averigua si Skydive ya está habilitado.** Si la empresa tiene puestos Business Premium, la función puede estar disponible sin ninguna decisión interna. Empieza por el inventario.
+- **Trata los permisos de pantalla y control como acceso privilegiado.** Define con el equipo de endpoints quién puede conceder a ChatGPT la grabación de pantalla y el control de la computadora, en lugar de dejarlo al clic de cada persona.
+- **Define dónde no entra el agente.** Sin una exclusión de apps documentada, la regla práctica es de uso: cerrar los sistemas con datos sensibles antes de activarlo, o usarlo en perfiles y máquinas separados.
+- **Pide a OpenAI lo que falta en el anuncio.** Plazo de retención de los registros señalados, quién accede, controles administrativos para el workspace y logs de auditoría.
+- **Ajusta la política de uso aceptable.** Deja claro que el agente ve todo lo que está en pantalla y que pagos, envío de mensajes externos y eliminaciones requieren atención redoblada.
+- **Empieza con un piloto pequeño y casos de bajo riesgo**, como capacitación en herramientas y tareas internas, y mide errores e interrupciones antes de ampliar.
+
+## En resumen
+
+Skydive lleva el computer use del laboratorio al portátil de todos los días, y ya entra por la puerta del plan corporativo. Las mejoras de velocidad todavía son cifras de OpenAI. El cambio de riesgo, no: un agente que ve toda la pantalla y actúa en cualquier app exige gobernanza del endpoint, no solo del prompt. Quien decida ahora dónde puede entrar lo usará mejor que quien descubra después que ya entró.
