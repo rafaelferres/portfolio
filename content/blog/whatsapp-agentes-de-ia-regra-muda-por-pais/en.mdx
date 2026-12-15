@@ -1,0 +1,68 @@
+---
+title: "WhatsApp blocks rival AI agents, except in Brazil: the channel became a regulatory risk"
+description: "Since December 14, Meta has blocked rival AI assistants on WhatsApp in most of the world. Brazil, Europe, Turkey and the UK stay open by regulators' order. What this changes in practice."
+date: "2026-12-15T08:40:00-03:00"
+tags: ["Agents", "WhatsApp", "Regulation", "Competition", "AI strategy"]
+sources:
+  - title: "GOV.UK (CMA) — CMA orders Meta to allow rival AI agents access to WhatsApp"
+    url: "https://www.gov.uk/government/news/cma-orders-meta-to-allow-rival-ai-agents-access-to-whatsapp"
+  - title: "GOV.UK (CMA) — Case: Meta's treatment of third-party AI assistants and agents on WhatsApp"
+    url: "https://www.gov.uk/cma-cases/suspected-abuse-of-a-dominant-position-by-meta-in-relation-to-its-treatment-of-third-party-ai-assistants-and-agents-on-its-whatsapp-platform-in-the-uk"
+  - title: "GOV.UK (CMA) — CMA launches investigation into Meta preventing rival AI agents being used via WhatsApp"
+    url: "https://www.gov.uk/government/news/cma-launches-investigation-into-meta-preventing-rival-ai-agents-being-used-via-whatsapp"
+  - title: "Meta for Developers — New pricing policy for AI Providers leveraging the WhatsApp Business Platform"
+    url: "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/ai-providers"
+  - title: "European Commission — Interim measures against Meta on AI assistants' access to WhatsApp (IP/26/1276)"
+    url: "https://europa.eu/newsroom/ecpc-failover/pdf/ip-26-1276_en.pdf"
+  - title: "CNN Brasil — Cade opens proceeding against Meta for blocking rival AIs on WhatsApp"
+    url: "https://www.cnnbrasil.com.br/economia/money/inteligencia-artificial/cade-abre-processo-contra-meta-por-barrar-ias-de-concorrentes-no-whatsapp/"
+  - title: "CNN Brasil — Cade rejects Meta's appeal and keeps AI chatbots on WhatsApp"
+    url: "https://www.cnnbrasil.com.br/economia/money/negocios/cade-mantem-medida-preventiva-que-obriga-meta-a-permitir-chatbots-de-ia-no-whatsapp/"
+  - title: "Olhar Digital — Cade investigates Meta after ban on rival AIs on WhatsApp"
+    url: "https://olhardigital.com.br/2026/12/14/internet-e-redes-sociais/cade-investiga-meta-apos-veto-a-ias-concorrentes-no-whatsapp"
+  - title: "The Next Web — UK orders Meta to keep rival AI agents on WhatsApp during its probe"
+    url: "https://thenextweb.com/news/cma-orders-meta-whatsapp-rival-ai-agents-interim-measures"
+  - title: "Notebookcheck — WhatsApp drops rival AI agents on December 14, except in Europe"
+    url: "https://www.notebookcheck.net/WhatsApp-drops-rival-AI-agents-on-December-14-except-in-Europe.1476825.0.html"
+  - title: "PPC Land — Meta cuts AI agent Instinct off WhatsApp in most of the world"
+    url: "https://ppc.land/meta-cuts-ai-agent-instinct-off-whatsapp-in-most-of-the-world/"
+---
+
+On Monday, December 14, Meta started blocking third-party general-purpose AI assistants on WhatsApp in most countries. Meta's own assistant, Muse, stays. The same day, the UK competition regulator ordered Meta to keep rival agents running in the country while it investigates.
+
+Brazil is one of the exceptions, thanks to a preventive measure by Cade, the Brazilian competition authority. For anyone leading AI there, the message goes beyond a fight between big tech companies: the channel's rules change by country, by regulators' decision, and can change again.
+
+## What happened
+
+Meta changed the WhatsApp Business terms in October 2025 and, from January 15, 2026, started allowing general-purpose AI assistants on the platform only where it is legally required to. The company's documentation calls these vendors "AI Providers": those who build LLMs, generative AI platforms or general-purpose assistants. For other businesses, the policy does not change.
+
+The list of open markets, in Meta's own documentation, is short: countries in the European Economic Area, Turkey and Brazil. In each one, a regulator acted:
+
+- **European Union**: on June 9, 2026, the European Commission imposed interim measures to restore free access on the terms in place before October 2025. The Commission found, at first sight, that the fee Meta introduced in March was in practice equivalent to the ban.
+- **Brazil**: Cade suspended the rule in January 2026, after a complaint from the companies behind the Luzia and Zapia assistants. In March, Cade's Tribunal upheld the measure unanimously. On December 11, its General Superintendence opened an administrative proceeding against Meta over suspected abuse of a dominant position. Meta denies it and says there is no reason to intervene in the WhatsApp Business API.
+- **United Kingdom**: the CMA opened an investigation on December 9 and, five days later, imposed interim measures. Meta must let rival agents message UK users on terms, fees included, no worse than those applied to other businesses on the platform on December 8. The CMA says it acted quickly given an "imminent threat" of removal. Non-compliance can cost up to 5% of worldwide turnover.
+
+Elsewhere, the effect is already visible. The Instinct assistant left WhatsApp on December 14 and remains only in Europe, Brazil and Turkey. France's Twin received notice from Meta to stop free-form messages outside those markets.
+
+## Why it matters
+
+The first point is the line between the two kinds of use. A company that uses AI to serve its own customers on WhatsApp is not the target of the rule. A company offering a general-purpose assistant, where the AI itself is the product, is. Many projects sit in between, such as a customer service agent that starts answering any question. Meta decides which side you are on, based on terms it writes itself.
+
+The second point is that the rule depends on the user's country, not the company's. Meta's documentation organizes markets by phone code, such as +55 for Brazil. A multinational product can work in São Paulo and be cut off in Mexico City on the same day.
+
+The third is cost. In Brazil, replies from AI Providers are charged per message, according to Meta. In Europe and Turkey, there is no charge. And free-form replies can only be sent within the 24-hour window opened by the user.
+
+Finally, there is stability. Interim measures are not final decisions. Cade's can be revisited, and the CMA says it may vary or withdraw its own. Today's situation is a snapshot, not a guarantee.
+
+## What to do in practice
+
+- **Classify your case in writing.** Own customer service or general-purpose assistant? Record the agent's scope and what it does not do. If you are close to the line, take the question to legal and to your WhatsApp Business partner before expanding scope.
+- **Build a country matrix.** For each market you serve, note whether the use is allowed, under which decision and at what fee. Tie it to a feature flag by country code, so you can turn it off or switch channels without a new deploy.
+- **Model cost per conversation, not per token.** Add the per-message fee, the 24-hour window and the model cost. Run scenarios with and without the fee, since it is exactly what regulators are challenging.
+- **Take WhatsApp out of the center of your architecture.** Separate the channel layer from the agent logic. With web, app or other messengers ready, a WhatsApp cutoff becomes a channel switch, not the end of the product.
+- **Track the proceedings.** Cade, the CMA and the European Commission publish updates. Put a periodic review on the calendar of whoever owns vendor risk.
+- **Remember the platform also competes.** With Muse inside WhatsApp, Meta is both the channel owner and a competitor to assistant providers. That belongs in your dependency assessment, like any other critical vendor.
+
+## In short
+
+Since December 14, third-party general-purpose AI assistants have left WhatsApp in most of the world. Brazil, Europe, Turkey and the UK remain open because regulators ordered it, and those orders are interim. For companies using AI for their own customer service, little changes today. For those with WhatsApp as the main channel of an AI product, the lesson is to treat the channel as a dependency with regulatory risk: know which side of the rule you are on, what it costs in each country and what the plan is if the door closes.
