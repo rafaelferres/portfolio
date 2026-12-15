@@ -1,0 +1,59 @@
+---
+title: "Meta's Code Proof: agents write the formal proof, and the specification becomes the bottleneck"
+description: "Meta open-sourced tools that use AI agents to prove security properties of code in Lean. Proofs got cheaper; deciding what to prove is still the team's job."
+date: "2026-12-15T18:40:00-03:00"
+tags: ["Coding agents", "Formal verification", "Security", "Lean"]
+sources:
+  - title: "Meta AI Research — Code Proof For Everybody"
+    url: "https://research.meta.ai/blog/code-proof-for-everybody"
+  - title: "AI at Meta (X) — Code Proof announcement"
+    url: "https://x.com/AIatMeta/status/2132592826097807736"
+  - title: "RuntimeWire — Meta's open-source coding-agent tools offer three workflows for Lean-checked proofs"
+    url: "https://runtimewire.com/article/meta-releases-a-lean-4-proof-framework-and-an-agentic-skill-for-code"
+  - title: "Crypto Briefing — Meta releases Leanified Hoare Logic and open-source AI tools to prove code safety"
+    url: "https://cryptobriefing.com/meta-leanified-hoare-logic-ai-code-safety/"
+---
+
+On December 14, Meta released a set of open-source tools that put AI agents to work on formal proofs of code. The idea is to move from "it passed the tests" to "this security property holds for every input." For decades, that promise ran into cost: writing proofs by hand takes specialists and a lot of time. Meta's bet is that coding agents can now do much of that work.
+
+The most useful part for anyone running AI in production, though, is in the limitations Meta itself describes. Proofs got cheaper. Deciding what to prove, and checking that the model of the program matches the real program, is still human work.
+
+## What happened
+
+The announcement came out on the Meta AI Research blog under the title "Code Proof For Everybody." The package has four pieces:
+
+- **Leanified Hoare Logic (LHL)**: a minimal imperative language with formal semantics in the Lean 4 proof assistant. With it, a team states what must hold before and after a piece of code runs (classic Hoare logic).
+- **ProofCert**: a C verifier that checks the program against CompCert's formal semantics. For now it only covers sequential C; concurrency is still under development.
+- **code-proof**: a skill for coding agents that bundles ProofCert, two working modes (Flight and Breeze) and muta-assist, a tool that tests the generated semantics itself for corner cases.
+- **Three workflows**: Cert (C against CompCert's semantics), Flight (an LLM generates the semantics for a specific program, which is then tested against the real compiler or interpreter) and Breeze (a simpler model, faster at finding bugs, but able to miss what Flight catches).
+
+According to Meta, Flight was applied to about 62,000 lines of internal C++, represented as about 252,000 lines of Lean, and found "numerous" bugs, some of them high severity. The company did not say how many. Public examples include a path normalizer from the Apache HTTP Server, based on 2021 security patches, and compression routines from fastLZ.
+
+The numbers are Meta's own, and so far there is no independent evaluation. The RuntimeWire and Crypto Briefing reports rely on the company's material.
+
+## Why it matters
+
+Tests and proofs answer different questions. A test checks the inputs someone thought to write. A proof shows that a property holds for every execution, within a model of the program. With agents generating more and more code, that difference matters: volume grows faster than the capacity to review it.
+
+But Meta is blunt about the limit. A proof is only as good as the semantics and specification behind it, which the post calls the "semantic gap." In the Apache example, the proof covers how the path string is built; filesystem behavior, such as symbolic links, is out of scope. Meta also rejects the reading that a proof means 100% bug-free code. In its view, proof changes where testing should look: at the assumptions in the model and the specification.
+
+Three other points stand out:
+
+1. **Reviewing assumptions is still expensive.** Meta says human review of the verification assumptions remains slow and project-specific.
+2. **LLM-generated semantics are coarse.** Flight and Breeze complement rigorous, reviewed semantics; they don't replace them. In one example, mutation testing found a flaw in the model Flight itself generated.
+3. **There's a token bill.** By Meta's numbers, the semantic proof of a quicksort took 1.38 million tokens. That's acceptable for a critical component, not for a whole repository.
+
+## What to do in practice
+
+If I were evaluating this for an engineering team, here's how I'd go about it:
+
+- **Pick a few targets.** Start with small, critical code: input parsing, path normalization, access control, financial calculations. That's where "holds for every input" pays for its cost.
+- **Treat the specification as a review artifact.** The property to be proved should be written or approved by someone who knows the domain, versioned and reviewed like code. An agent that writes both the specification and the proof can perfectly prove the wrong thing.
+- **Document what's outside the model.** For every proof, record the assumptions: what the model doesn't cover (filesystem, concurrency, external libraries). That's the map of where testing still needs to look.
+- **Keep the tests.** Use proofs to shrink the attack surface, not to cut the test suite. Point tests and fuzzing at the edges of the model.
+- **Measure cost per proved component.** Track tokens, agent time and human review hours. Without that, you can't tell where proofs pay off.
+- **Mind the current scope.** ProofCert only covers sequential C. For other languages, the path is Flight, with LLM-generated semantics, which calls for more skepticism.
+
+## In short
+
+Meta showed that AI agents can make formal proofs cheap enough to leave academia and reach production code, at least for critical components. The results are still the company's own. The lesson worth taking now is the one Meta itself highlights: when the machine writes the proof, human work concentrates on defining the right specification and knowing what the model leaves out.

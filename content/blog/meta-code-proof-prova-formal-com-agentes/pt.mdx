@@ -1,0 +1,59 @@
+---
+title: "Code Proof, da Meta: agentes escrevem a prova formal, e a especificação vira o gargalo"
+description: "A Meta abriu ferramentas que usam agentes de IA para provar propriedades de segurança do código em Lean. A prova ficou mais barata; decidir o que provar continua com o time."
+date: "2026-12-15T18:40:00-03:00"
+tags: ["Agentes de código", "Verificação formal", "Segurança", "Lean"]
+sources:
+  - title: "Meta AI Research — Code Proof For Everybody"
+    url: "https://research.meta.ai/blog/code-proof-for-everybody"
+  - title: "AI at Meta (X) — anúncio do Code Proof"
+    url: "https://x.com/AIatMeta/status/2132592826097807736"
+  - title: "RuntimeWire — Meta's open-source coding-agent tools offer three workflows for Lean-checked proofs"
+    url: "https://runtimewire.com/article/meta-releases-a-lean-4-proof-framework-and-an-agentic-skill-for-code"
+  - title: "Crypto Briefing — Meta releases Leanified Hoare Logic and open-source AI tools to prove code safety"
+    url: "https://cryptobriefing.com/meta-leanified-hoare-logic-ai-code-safety/"
+---
+
+A Meta publicou em 14 de dezembro um conjunto de ferramentas de código aberto que coloca agentes de IA para fazer prova formal de código. A ideia é sair do "passou nos testes" para "esta propriedade de segurança vale para qualquer entrada". Por décadas, essa promessa esbarrou no custo: escrever provas à mão exige especialistas e muito tempo. A aposta da Meta é que agentes de código já conseguem fazer boa parte desse trabalho.
+
+O ponto mais útil para quem lidera IA em produção, porém, está nas limitações que a própria Meta descreve. A prova ficou mais barata. Decidir o que provar, e conferir se o modelo do programa corresponde ao programa real, continua sendo trabalho de gente.
+
+## O que aconteceu
+
+O anúncio saiu no blog da Meta AI Research, com o título "Code Proof For Everybody". O pacote tem quatro peças:
+
+- **Leanified Hoare Logic (LHL)**: uma linguagem imperativa mínima, com semântica formal no assistente de provas Lean 4. Com ela, o time declara o que deve valer antes e depois de um trecho de código rodar (a clássica lógica de Hoare).
+- **ProofCert**: um verificador de código C que checa o programa contra a semântica formal do CompCert. Por enquanto, só cobre C sequencial; concorrência ainda está em desenvolvimento.
+- **code-proof**: uma skill para agentes de código que empacota o ProofCert, dois modos de trabalho (Flight e Breeze) e o muta-assist, uma ferramenta que testa a própria semântica gerada em busca de casos de canto.
+- **Três fluxos de uso**: Cert (C contra a semântica do CompCert), Flight (um LLM gera a semântica de um programa específico e ela é testada contra o compilador ou interpretador real) e Breeze (um modelo mais simples, mais rápido para achar bugs, mas que pode deixar passar o que o Flight encontra).
+
+Segundo a Meta, o Flight foi aplicado a cerca de 62 mil linhas de C++ interno, representadas em cerca de 252 mil linhas de Lean, e encontrou "numerosos" bugs, alguns de alta severidade. A empresa não divulgou quantos. Entre os exemplos públicos estão um normalizador de caminhos do Apache HTTP Server, baseado em patches de segurança de 2021, e rotinas de compressão do fastLZ.
+
+Os números são da própria Meta e, até agora, não há avaliação independente. As reportagens da RuntimeWire e da Crypto Briefing se apoiam no material da empresa.
+
+## Por que importa
+
+Teste e prova respondem a perguntas diferentes. O teste verifica as entradas que alguém pensou em escrever. A prova mostra que uma propriedade vale para todas as execuções, dentro de um modelo do programa. Com agentes gerando cada vez mais código, essa diferença pesa: o volume cresce mais rápido do que a capacidade de revisar.
+
+Mas a Meta é direta sobre o limite. A prova só é tão boa quanto a semântica e a especificação por trás dela, o que o texto chama de "semantic gap". No exemplo do Apache, a prova cobre a construção da string do caminho; o comportamento do sistema de arquivos, como links simbólicos, fica de fora. A empresa também rejeita a leitura de que prova significa código 100% livre de bugs. Para ela, a prova muda onde o teste deve procurar: nas suposições do modelo e da especificação.
+
+Outros três pontos chamam atenção:
+
+1. **Revisar as suposições ainda é caro.** A Meta diz que a revisão humana das premissas da verificação continua demorada e específica de cada projeto.
+2. **A semântica gerada por LLM é grosseira.** Flight e Breeze complementam semânticas rigorosas e revisadas, não as substituem. Num dos exemplos, o teste de mutação achou uma falha no próprio modelo gerado pelo Flight.
+3. **Tem custo de tokens.** Pelos números da Meta, a prova semântica de um quicksort consumiu 1,38 milhão de tokens. Isso é aceitável para um componente crítico, não para o repositório inteiro.
+
+## O que fazer na prática
+
+Se eu estivesse avaliando isso para um time de engenharia, faria assim:
+
+- **Escolha poucos alvos.** Comece por código pequeno e crítico: parsing de entrada, normalização de caminhos, controle de acesso, cálculo financeiro. É ali que "vale para toda entrada" compensa o custo.
+- **Trate a especificação como artefato de revisão.** A propriedade a provar deve ser escrita ou aprovada por quem conhece o domínio, versionada e revisada como código. Um agente que escreve a especificação e a prova ao mesmo tempo pode provar a coisa errada com perfeição.
+- **Documente o que ficou fora do modelo.** Para cada prova, registre as premissas: o que o modelo não cobre (sistema de arquivos, concorrência, bibliotecas externas). Esse é o mapa de onde o teste ainda precisa olhar.
+- **Mantenha os testes.** Use a prova para reduzir a superfície de ataque, não para cortar a suíte de testes. Direcione testes e fuzzing para as fronteiras do modelo.
+- **Meça custo por componente provado.** Acompanhe tokens, tempo de agente e horas de revisão humana. Sem isso, não dá para decidir onde a prova se paga.
+- **Considere o escopo atual.** O ProofCert cobre só C sequencial. Para outras linguagens, o caminho é o Flight, com semântica gerada por LLM, que exige mais desconfiança.
+
+## Em resumo
+
+A Meta mostrou que agentes de IA podem baratear a prova formal a ponto de ela sair do mundo acadêmico e chegar a código de produção, pelo menos em componentes críticos. Os resultados ainda são da própria empresa. A lição que vale agora é a que ela mesma destaca: quando a máquina escreve a prova, o trabalho humano se concentra em definir a especificação certa e em saber o que o modelo deixa de fora.
