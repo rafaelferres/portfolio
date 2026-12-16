@@ -1,0 +1,64 @@
+---
+title: "Netflix e o sandbox de agentes: a credencial sai da máquina e passa a morar no proxy"
+description: "A Netflix detalhou como isola agentes de IA em notebooks, VMs e pods sem impor um runtime: sandbox do sistema operacional, proxy que injeta a identidade e política central. E contou o que não funcionou."
+date: "2026-12-16T11:40:00-03:00"
+tags: ["Agentes", "Segurança", "Governança", "Plataforma"]
+sources:
+  - title: "Netflix Technology Blog — Isolating, observing and controlling AI agents"
+    url: "https://netflixtechblog.com/isolating-observing-and-controlling-ai-agents-c8f6e4c505e7"
+  - title: "FOSSWire — Netflix details bubblewrap and seatbelt agent sandbox with MITM proxy for fleetwide policy"
+    url: "https://fosswire.org/news/netflix-details-bubblewrap-and-seatbelt-agent-sandbox-with-m"
+---
+
+Na terça-feira, 15 de dezembro, cinco engenheiros da Netflix publicaram como a empresa isola, observa e controla os agentes de IA que os desenvolvedores rodam no dia a dia. O texto não traz métricas de adoção nem de incidentes. O valor está no desenho e, principalmente, na lista honesta do que deu errado no caminho.
+
+## O que aconteceu
+
+O ponto de partida é um problema que qualquer empresa com agentes de código conhece. O agente age em nome do desenvolvedor e herda a confiança dele, mas não o julgamento. Como a Netflix deixa cada pessoa escolher o harness e o modelo, a superfície de ataque, nas palavras do time, é "efetivamente ilimitada". Corrigir agente por agente não escala.
+
+A empresa também descartou criar uma plataforma única de execução de agentes: migrar notebooks, VMs e pods existentes para ela levaria tempo demais. A saída foi envolver o agente onde ele já roda. O desenho tem três peças:
+
+- **Sandbox do sistema operacional**: no Linux, o bubblewrap cria rede, sistema de arquivos e procfs próprios. No macOS, um perfil restrito do seatbelt. O processo do agente é iniciado dentro dele.
+- **Proxy de interceptação (MITM)**: fora do sandbox, cuida do tráfego L4/L7, TLS e DNS e aplica a política de rede. O agente não tem credenciais válidas. É o proxy que anexa uma identidade única do agente a cada chamada.
+- **Servidor de gestão**: coordena sandbox e proxy e distribui políticas, escritas num schema protobuf (em YAML ou JSON) e aplicadas por um control plane central. A atividade de infraestrutura vai para um coletor central.
+
+Com isso, uma regra pode ser tão estreita quanto liberar um único método HTTP, um caminho ou uma mutation GraphQL, ou simplesmente encerrar o agente. O isolamento do sistema operacional é o padrão. VMs completas ficam para casos de risco maior. O próprio texto diz que o desenho se inspirou no sandbox do Claude, da Anthropic.
+
+## O que não funcionou
+
+Esta é a parte mais útil do artigo:
+
+- **Modo aprendizado com aprovação por acesso**: o dono do agente era interrompido o tempo todo, quase todo mundo aprovava e a lista de permissões só crescia. A aprovação virou carimbo.
+- **"Zonas" e um comando `sandbox escalate`**: eram tão ambíguos quanto as regras de rede, e os agentes os usavam de forma inconsistente. A Netflix diz que se afastou disso em grande parte.
+- **Bloqueio padrão da chave SSH**: quebrou tarefas de troubleshooting que dependiam dela. A resposta foi oferecer opt-out e coletar o motivo de cada um, o que orientou novos ajustes e exceções por caso de uso.
+- **Política por time**: a responsabilidade passou para a plataforma, que aplica controles centralmente e só leva adiante os que se mostram úteis.
+
+A Netflix também explica por que não usou os sandboxes nativos dos harnesses, como os do Claude Code e do Codex: cada um é específico de uma ferramenta, não se integra à autenticação e autorização da empresa e não dá observabilidade nem política centrais. Runtimes abertos, como o OpenShell da NVIDIA, ficaram de fora por maturidade na época do início do projeto e pela falta de intermediação de certificados mTLS.
+
+## Por que importa
+
+Três ideias valem para além da Netflix.
+
+**A credencial fora do alcance do agente.** Se o agente não tem chave nenhuma, uma injeção de prompt ou um pacote malicioso não tem o que roubar dentro do sandbox. A identidade aparece só no proxy, que você controla e registra.
+
+**Controle independente do harness.** Ferramentas de código com IA mudam de nome, de dono e de modelo com frequência. Uma camada no sistema operacional e na rede sobrevive à troca de ferramenta. Um controle configurado dentro de cada harness, não.
+
+**Aprovação humana em excesso não é controle.** Quando todo acesso pede confirmação, as pessoas aprovam por reflexo. O artigo é um relato direto de uma empresa grande que tentou e recuou.
+
+A própria Netflix reconhece o limite: nenhum mecanismo isolado dá isolamento perfeito, o modo padrão ainda compartilha o ambiente do host e há cargas incompatíveis. O sandbox é um controle entre vários, ao lado de detecção e monitoramento.
+
+## O que fazer na prática
+
+O que eu faria a partir desse relato:
+
+1. **Inventarie onde os agentes rodam**: notebooks, VMs, pods, CI. O controle precisa chegar a todos esses lugares, não só a uma ferramenta.
+2. **Tire os segredos do ambiente do agente**: nada de token pessoal em variável de ambiente ou arquivo local. Faça as chamadas passarem por um proxy ou gateway que injeta uma identidade própria do agente, separada da pessoa.
+3. **Escreva política por destino e por ação**: método, caminho ou operação, e não só domínio. Versione essa política como código e aplique de forma central.
+4. **Centralize os logs de rede e de acesso dos agentes**: sem isso, não dá para responder o que um agente fez depois de um incidente.
+5. **Troque aprovações por padrões bons**: reserve a confirmação humana para ações raras e de alto impacto. Meça a taxa de aprovação; se passa de quase tudo, o controle não está funcionando.
+6. **Ofereça opt-out com motivo obrigatório**: os motivos mostram o que o sandbox quebra e onde abrir exceções conscientes.
+7. **Defina níveis de isolamento**: sandbox leve como padrão, VM para tarefas com dados sensíveis ou com acesso amplo.
+
+## Em resumo
+
+A Netflix não resolveu a segurança de agentes, e diz isso. Mas mostrou um caminho prático: isolar no sistema operacional, deixar a credencial fora do agente, controlar a rede num proxy central e desistir de pedir aprovação para tudo. Para quem lidera IA em produção, a lição é tratar o agente como uma identidade própria, com permissões estreitas e registro centralizado, seja qual for a ferramenta da vez.

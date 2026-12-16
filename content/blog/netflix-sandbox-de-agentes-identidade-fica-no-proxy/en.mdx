@@ -1,0 +1,64 @@
+---
+title: "Netflix's agent sandbox: credentials leave the machine and live in the proxy"
+description: "Netflix detailed how it isolates AI agents on laptops, VMs and pods without mandating a runtime: an OS sandbox, a proxy that injects identity, and central policy. It also shared what didn't work."
+date: "2026-12-16T11:40:00-03:00"
+tags: ["Agents", "Security", "Governance", "Platform"]
+sources:
+  - title: "Netflix Technology Blog — Isolating, observing and controlling AI agents"
+    url: "https://netflixtechblog.com/isolating-observing-and-controlling-ai-agents-c8f6e4c505e7"
+  - title: "FOSSWire — Netflix details bubblewrap and seatbelt agent sandbox with MITM proxy for fleetwide policy"
+    url: "https://fosswire.org/news/netflix-details-bubblewrap-and-seatbelt-agent-sandbox-with-m"
+---
+
+On Tuesday, December 15, five Netflix engineers published how the company isolates, observes and controls the AI agents its developers run every day. The post has no adoption or incident metrics. Its value is in the design and, above all, in its candid list of what went wrong along the way.
+
+## What happened
+
+The starting point is a problem any company with coding agents knows. The agent acts on the developer's behalf and inherits their trust, but not their judgment. Because Netflix lets each person choose their own harness and model, the attack surface is, in the team's words, "effectively unbounded." Fixing things agent by agent doesn't scale.
+
+The company also ruled out building a single agent runtime platform: moving existing laptops, VMs and pods onto it would take too long. Instead, it wraps the agent where it already runs. The design has three parts:
+
+- **OS sandbox**: on Linux, bubblewrap creates a separate network, filesystem and procfs. On macOS, a restricted seatbelt profile. The agent process is launched inside it.
+- **Man-in-the-middle proxy**: outside the sandbox, it handles L4/L7, TLS and DNS traffic and enforces network policy. The agent holds no valid credentials. The proxy attaches a unique agent identity to each call.
+- **Management server**: coordinates the sandbox and proxy and distributes policies, written in a protobuf schema (as YAML or JSON) and applied through a central control plane. Infrastructure activity goes to a central collector.
+
+This lets a rule be as narrow as allowing a single HTTP method, a path or a GraphQL mutation, or simply terminating the agent. OS-level isolation is the default. Full VMs are kept for higher-risk cases. The post itself says the design was inspired by Anthropic's Claude sandbox.
+
+## What didn't work
+
+This is the most useful part of the post:
+
+- **Learn mode with per-access approval**: agent owners were interrupted constantly, almost everyone approved, and the allowlist kept growing. Approval became a rubber stamp.
+- **"Zones" and a `sandbox escalate` command**: they were as ambiguous as the network rules, and agents used them inconsistently. Netflix says it has mostly moved away from them.
+- **Blocking the SSH key by default**: it broke troubleshooting jobs that depended on it. The response was to offer an opt-out and collect each person's reason, which guided new settings and use-case exceptions.
+- **Per-team policy**: ownership moved to the platform, which enforces controls centrally and only rolls out the ones that prove useful.
+
+Netflix also explains why it didn't use the harnesses' native sandboxes, such as those in Claude Code and Codex: each is tool-specific, doesn't integrate with the company's authentication and authorization, and offers no central observability or policy. Open runtimes such as NVIDIA's OpenShell were left out because of their maturity when the project started and the lack of mTLS certificate brokering.
+
+## Why it matters
+
+Three ideas apply well beyond Netflix.
+
+**Credentials out of the agent's reach.** If the agent has no keys at all, a prompt injection or a malicious package has nothing to steal inside the sandbox. The identity only appears at the proxy, which you control and log.
+
+**Controls that don't depend on the harness.** AI coding tools change names, owners and models often. A layer at the OS and network level survives a tool switch. A control configured inside each harness doesn't.
+
+**Too much human approval is not control.** When every access asks for confirmation, people approve by reflex. The post is a direct account from a large company that tried it and backed off.
+
+Netflix acknowledges the limits: no single mechanism gives perfect isolation, the default mode still shares the host environment, and some workloads are incompatible. The sandbox is one control among several, alongside detection and monitoring.
+
+## What to do in practice
+
+What I would do based on this account:
+
+1. **Inventory where agents run**: laptops, VMs, pods, CI. The control has to reach all of them, not just one tool.
+2. **Remove secrets from the agent's environment**: no personal tokens in environment variables or local files. Route calls through a proxy or gateway that injects an agent identity separate from the person's.
+3. **Write policy per destination and per action**: method, path or operation, not just domain. Version that policy as code and enforce it centrally.
+4. **Centralize agent network and access logs**: without them, you can't answer what an agent did after an incident.
+5. **Replace approvals with good defaults**: keep human confirmation for rare, high-impact actions. Track the approval rate; if nearly everything is approved, the control isn't working.
+6. **Offer an opt-out with a required reason**: the reasons show what the sandbox breaks and where to grant deliberate exceptions.
+7. **Define isolation tiers**: a lightweight sandbox by default, a VM for tasks with sensitive data or broad access.
+
+## In short
+
+Netflix hasn't solved agent security, and it says so. But it showed a practical path: isolate at the OS level, keep credentials out of the agent, control the network through a central proxy, and stop asking for approval on everything. For anyone leading AI in production, the lesson is to treat the agent as an identity of its own, with narrow permissions and central logging, whatever tool is in fashion.
