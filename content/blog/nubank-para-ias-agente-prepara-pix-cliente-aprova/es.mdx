@@ -1,0 +1,60 @@
+---
+title: "Nubank para IAs: el agente prepara el Pix y el cliente lo aprueba en la app"
+description: "Nubank abrió las cuentas a agentes de IA externos vía MCP: consultan saldo y facturas y preparan pagos Pix, pero cada pago se aprueba en la app con contraseña. Un diseño que vale la pena copiar."
+date: "2026-12-16T08:50:00-03:00"
+tags: ["Agentes", "MCP", "Pagos", "Seguridad", "Brasil"]
+sources:
+  - title: "Nubank Newsroom — Nubank customers in Brazil can now use AI agents to check their accounts and prepare online payments"
+    url: "https://nu.com/en/newsroom/company/nubank-customers-can-now-use-ai-agents-to-check-their-accounts-and-prepare-online-payments"
+  - title: "Tecnoblog — Nubank libera ChatGPT, Claude e outros agentes de IA direto na conta"
+    url: "https://tecnoblog.net/noticias/nubank-libera-chatgpt-claude-e-outros-agentes-de-ia-direto-na-conta/"
+  - title: "Terra (Estadão Conteúdo) — Nubank permitirá que clientes conectem contas a agentes de IA"
+    url: "https://www.terra.com.br/economia/nubank-permitira-que-clientes-conectem-contas-a-agentes-de-ia,4fa9cd8298178461913d404dcffb784624excn8j.html"
+  - title: "Unite.AI — Nubank Rolls Out AI Agent Access for Account Queries and Pix Payments"
+    url: "https://www.unite.ai/nubank-rolls-out-ai-agent-access-for-account-queries-and-pix-payments/"
+---
+
+El lunes 14 de diciembre, Nubank empezó a liberar en Brasil "Nubank para IAs": el cliente conecta su cuenta a un asistente de IA, como ChatGPT, Claude o Grok, y el agente puede consultar datos financieros y preparar pagos por Pix, el sistema de pagos instantáneos brasileño. Lo más interesante no es lo que el agente puede hacer. Es lo que no puede.
+
+## Qué pasó
+
+Según el anuncio del banco y la cobertura de Tecnoblog y Estadão, funciona así:
+
+- **Lectura**: con permiso del cliente, el agente ve saldo, movimientos, compras con tarjeta, facturas y límites. Se le puede pedir un resumen de entradas y salidas, comprobar si llegó un Pix, comparar facturas o agrupar gastos por categoría.
+- **Escritura limitada**: el agente puede buscar productos (regalos, libros, entradas) y preparar una solicitud de Pix en comercios participantes. No completa el pago por su cuenta.
+- **Aprobación fuera del agente**: cada Pix preparado aparece en la app de Nubank, donde el cliente revisa comercio e importe y lo aprueba con contraseña.
+- **Lo que queda fuera**: según Tecnoblog y Unite.AI, el agente no puede hacer Pix a personas, pagar con tarjeta ni pedir préstamos.
+- **Control**: el cliente elige si el agente solo lee, solo prepara pagos o ambas cosas; define límites de pago; sigue la actividad y puede revocar el acceso en cualquier momento desde la app.
+
+La conexión usa MCP (Model Context Protocol), el estándar abierto para conectar agentes con sistemas externos. El despliegue es gradual: empieza con parte de los clientes de los segmentos Croma y Ultravioleta, con lista de espera para los demás. Conectarse es gratis, según la página del servicio citada por la prensa.
+
+El banco afirma que el producto siguió estándares rigurosos de seguridad y protección de datos, pero no detalló auditorías, certificaciones ni montos de los límites. Tampoco hay cifras de adopción.
+
+## Por qué importa
+
+Los bancos son el caso más difícil para los agentes: datos sensibles, dinero que sale y no vuelve fácilmente, regulación exigente. Por eso el diseño de Nubank sirve de referencia para cualquier empresa que vaya a abrir sus sistemas a agentes de terceros. Destacan tres decisiones.
+
+**1. Leer es amplio, escribir es estrecho.** El agente ve casi todo, pero solo puede hacer una cosa: preparar un Pix a un comercio participante. Los pagos a personas, la tarjeta y el crédito quedaron fuera. Es la forma más simple de acotar el daño: el peor escenario de un agente engañado por prompt injection se convierte en una solicitud de pago a una tienda de la lista, que todavía necesita aprobación.
+
+**2. La aprobación ocurre en otro canal.** El "sí" no se da en la conversación con ChatGPT o Claude, donde el agente controla el texto. Se da en la app del banco, con contraseña, mostrando comercio e importe. Eso separa a quien propone (el agente) de quien decide (el cliente, en un entorno que controla el banco). Un agente comprometido puede preparar una solicitud extraña, pero no puede disfrazar lo que aparece en la pantalla de aprobación.
+
+**3. Permisos, límites y revocación son del cliente.** El alcance se elige por función (leer, preparar o ambas), hay un tope de importe y el acceso se puede cortar al instante. Es gobierno de identidades aplicado a agentes, con el usuario final como administrador.
+
+También hay otra cara. Cuando el cliente autoriza la lectura, los movimientos y las facturas pasan por el asistente elegido, fuera del perímetro del banco. La decisión es del cliente, pero quien lidera IA debería recordar que abrir datos a agentes de terceros es, en la práctica, abrirlos al proveedor de ese agente.
+
+## Qué hacer en la práctica
+
+Si tu empresa va a exponer servicios a agentes, propios o de terceros, el caso Nubank sugiere una hoja de ruta:
+
+- **Separa herramientas de lectura y de acción** en el servidor MCP, con alcances distintos. El usuario debe poder conceder una sin la otra.
+- **Convierte acciones en intenciones.** El agente crea una solicitud (importe, destinatario, motivo); la ejecución solo ocurre tras una confirmación en un canal que tú controlas.
+- **Empieza con una lista cerrada de destinos.** Comercios registrados, cuentas internas, proveedores aprobados. El destino libre es donde vive el fraude.
+- **Aplica los límites en el servidor, no en el prompt.** Los topes por operación y por período los debe aplicar tu backend, no pedírselos al modelo.
+- **Muestra lo importante en la pantalla de aprobación.** Comercio, importe y origen de la solicitud, en lenguaje claro. Una aprobación que nadie lee se vuelve un sello.
+- **Registra todo y facilita la revocación.** Cada solicitud del agente necesita un log con el cliente MCP que la creó; desconectar el acceso debe ser un botón, no un ticket de soporte.
+- **Mide la fatiga de aprobación.** Si el usuario aprueba el 100% de las solicitudes en dos segundos, el control humano pierde valor. Sigue la tasa de rechazo y el tiempo hasta aprobar.
+- **Amplía con evidencia.** Nubank empezó con un público restringido y solo Pix. Amplía el alcance según los datos de uso e incidentes, no según la presión del roadmap.
+
+## En resumen
+
+Nubank abrió las cuentas a agentes de IA, pero con el agente en el papel de asistente, no de apoderado: lee, prepara y sugiere; el cliente decide en la app, con contraseña, dentro de límites que él mismo definió. Para quien construye agentes en producción, la lección es que la seguridad no tiene por qué frenar el producto. Basta con elegir con cuidado qué acciones puede iniciar el agente y dónde está el botón de confirmar.
