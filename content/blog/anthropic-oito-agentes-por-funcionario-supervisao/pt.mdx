@@ -1,0 +1,67 @@
+---
+title: "Oito agentes por funcionário na Anthropic: escalar o time de agentes é fácil, supervisionar não"
+description: "A Anthropic publicou dados de uso interno: cerca de 43 mil agentes rodando ao mesmo tempo para 5.300 pessoas. Os números de ganho, desperdício e revisão ensinam como medir times de agentes."
+date: "2026-12-16T18:40:00-03:00"
+tags: ["Agentes", "Governança", "Métricas", "Produtividade"]
+sources:
+  - title: "Anthropic Institute — Evidence from scaling agents at Anthropic"
+    url: "https://www.anthropic.com/institute/scaling-agents"
+  - title: "The Rundown AI — Anthropic says Claude agents outnumbered staff 8 to 1"
+    url: "https://www.therundown.ai/news/anthropic-claude-agents-outnumber-staff"
+  - title: "Sulat AI & Tech News — Anthropic says its agents now outnumber its staff eight to one"
+    url: "https://news.sulat.com/2026/12/16/anthropic-agent-teams/"
+---
+
+Na terça-feira, 15 de dezembro, o Anthropic Institute publicou um relatório sobre como a própria Anthropic usa agentes de IA. O número que virou manchete: em outubro, cerca de 43 mil agentes rodavam ao mesmo tempo na plataforma interna mais usada, para cerca de 5.300 funcionários. São perto de oito agentes por pessoa. Mais útil que a manchete, porém, é o resto do relatório: ele mostra onde times maiores de agentes ajudam, onde atrapalham e quanto custa revisar o que eles produzem.
+
+Todos os números abaixo são da própria Anthropic, sem os dados brutos publicados, e várias métricas foram estimadas por um modelo (Claude Sonnet 5.5), não por pessoas. Vale ler com esse filtro.
+
+## O que aconteceu
+
+O relatório descreve uma mudança rápida em poucos meses:
+
+- Em agosto eram cerca de 30 mil agentes simultâneos; em outubro, cerca de 43 mil.
+- A fatia de agentes trabalhando em times de 10 ou mais subiu de 1% em março para 72% em outubro.
+- O pico diário do funcionário mediano da área de pesquisa passou de cerca de 3 para cerca de 10 agentes ao mesmo tempo. Os 10% mais intensos chegaram a pelo menos 50.
+- A parcela do trabalho dos agentes em tarefas que levariam uma semana ou mais para uma pessoa foi de cerca de 4% para cerca de 70%.
+
+Para medir se colocar mais agentes numa tarefa compensa, os autores criaram um "fator de escala do time". Zero significa que agentes extras não ajudam em nada; um significa que dobrar o time corta o tempo pela metade. Em 14 testes internos, o fator ficou entre 0,38 e 0,91. Num teste de passo de treinamento, 20 agentes foram 1,9 vez mais rápidos e 5 agentes, 1,5 vez. Numa tarefa com um único microscópio compartilhado, passar de 8 para 32 agentes rendeu só cerca de 20% mais observações. O recurso escasso virou o gargalo.
+
+O modelo também pesou. Num time de quatro agentes, a aceleração foi de 1,08 vez com o Opus 4.8, cerca de 1,4 com o Opus 5 e cerca de 2,2 com o Opus 5.5.
+
+## O lado menos bonito
+
+O relatório não esconde os problemas, e é aí que está a lição para quem opera agentes:
+
+- **Burocracia de agentes.** Um time de agentes fez 61.435 pedidos de permissão em um único dia e criou 11 agentes extras só para cuidar da papelada. O trabalho de rotina ficou mais lento.
+- **Código que dura menos.** Cerca de 75% das mudanças de código feitas por agentes continuavam no lugar um mês depois, contra cerca de 85% das feitas por pessoas. Os autores ressaltam que código de vida curta não é necessariamente ruim.
+- **Volume não é produtividade.** Os próprios autores dizem que o volume de mensagens e de código quase certamente superestima o ganho real. Espera por experimentos e por decisões humanas não entra na conta.
+- **Revisão humana não acompanha.** Em maio, um engenheiro precisaria de mais de 10 semanas de trabalho para ler uma semana de produção dos agentes.
+
+A resposta da Anthropic foi fazer os agentes checarem uns aos outros. Em outubro, cerca de um terço dos tokens de saída dos agentes foi gasto verificando trabalho, e em cerca de dois de cada três sessões algum agente corrigiu a si mesmo.
+
+## Por que importa
+
+Para quem lidera IA em produção, o relatório desmonta duas ideias comuns.
+
+A primeira é que mais agentes sempre significa mais entrega. O ganho depende da tarefa, do recurso compartilhado e do modelo. Uma tarefa sequencial ou presa a um recurso único não acelera com mais paralelismo, e o custo em tokens cresce de qualquer jeito.
+
+A segunda é que a métrica de adoção conta a história. Número de agentes, mensagens e linhas de código sobem muito mais rápido que o resultado útil. Se o seu painel de IA mostra só volume, ele vai parecer ótimo enquanto a fila de revisão e o retrabalho crescem.
+
+Há ainda um ponto de governança. Quando a revisão humana completa deixa de ser possível, a supervisão precisa sair da leitura linha a linha e ir para controles de sistema. As recomendações do relatório vão nessa linha: identidade rastreável para cada agente, permissões aplicadas por sistemas fora do controle dos agentes, execução em sandbox, tráfego de saída bloqueado por padrão e políticas escritas com clareza, porque o julgamento do agente não substitui regra.
+
+## O que fazer na prática
+
+Se eu estivesse ampliando o uso de agentes num time hoje, faria assim:
+
+- **Meça o fator de escala antes de multiplicar agentes.** Rode a mesma tarefa com 1, 4 e 16 agentes e compare tempo, custo e qualidade. Escale só onde a curva compensa.
+- **Ache o recurso escasso.** Ambiente de teste, cota de API, GPU, aprovação humana. Se ele é único, mais agentes viram fila.
+- **Acompanhe a sobrevivência do código.** Quanto do que o agente fez continua em produção depois de 30 dias, comparado ao código humano. É uma métrica barata e difícil de maquiar.
+- **Desenhe as permissões por política, não por pedido.** Se os agentes pedem autorização milhares de vezes por dia, a política está no lugar errado. Defina com antecedência o que cada agente pode fazer e bloqueie o resto no sistema.
+- **Reserve orçamento para verificação.** Planeje que uma parte relevante dos tokens vá para revisão entre agentes e deixe para as pessoas as decisões de maior risco.
+- **Dê identidade a cada agente.** Todo agente precisa de um dono e de um registro do que fez, ou ninguém vai conseguir auditar uma frota de milhares.
+- **Separe volume de resultado no painel.** Mostre agentes ativos ao lado de entregas aceitas, retrabalho e incidentes.
+
+## Em resumo
+
+A Anthropic mostrou que já roda cerca de oito agentes por funcionário e que times grandes de agentes podem acelerar muito certas tarefas. Mas os próprios dados mostram o limite: o ganho varia com a tarefa, o volume engana e a revisão humana não acompanha a produção. Para quem lidera IA, a pergunta útil não é quantos agentes rodar, e sim como medir o que eles entregam e como supervisionar sem ler tudo.

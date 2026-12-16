@@ -1,0 +1,67 @@
+---
+title: "Eight agents per employee at Anthropic: scaling agent teams is easy, overseeing them is not"
+description: "Anthropic published internal usage data: about 43,000 agents running at once for 5,300 people. Its numbers on gains, waste and review show how to measure agent teams."
+date: "2026-12-16T18:40:00-03:00"
+tags: ["Agents", "Governance", "Metrics", "Productivity"]
+sources:
+  - title: "Anthropic Institute — Evidence from scaling agents at Anthropic"
+    url: "https://www.anthropic.com/institute/scaling-agents"
+  - title: "The Rundown AI — Anthropic says Claude agents outnumbered staff 8 to 1"
+    url: "https://www.therundown.ai/news/anthropic-claude-agents-outnumber-staff"
+  - title: "Sulat AI & Tech News — Anthropic says its agents now outnumber its staff eight to one"
+    url: "https://news.sulat.com/2026/12/16/anthropic-agent-teams/"
+---
+
+On Tuesday, December 15, the Anthropic Institute published a report on how Anthropic itself uses AI agents. The headline number: in October, about 43,000 agents were running at once on the most-used internal platform, for about 5,300 employees. That is close to eight agents per person. More useful than the headline, though, is the rest of the report: it shows where bigger agent teams help, where they get in the way, and what it costs to review what they produce.
+
+All the numbers below are Anthropic's own, without the raw data published, and several metrics were estimated by a model (Claude Sonnet 5.5) rather than by people. Read them with that in mind.
+
+## What happened
+
+The report describes a fast shift over a few months:
+
+- In August there were about 30,000 simultaneous agents; in October, about 43,000.
+- The share of agents working in teams of 10 or more rose from 1% in March to 72% in October.
+- The daily peak of the median research employee went from about 3 to about 10 agents at once. The most intensive 10% reached at least 50.
+- The share of agent work on tasks that would take a person a week or more went from about 4% to about 70%.
+
+To measure whether putting more agents on a task pays off, the authors created a "team scaling factor." Zero means extra agents add nothing; one means doubling the team cuts the time in half. Across 14 internal tests, the factor ranged from 0.38 to 0.91. In a training-step test, 20 agents were 1.9 times faster and 5 agents 1.5 times. In a task with a single shared microscope, going from 8 to 32 agents yielded only about 20% more observations. The scarce resource became the bottleneck.
+
+The model mattered too. On a four-agent team, the speedup was 1.08x with Opus 4.8, about 1.4x with Opus 5 and about 2.2x with Opus 5.5.
+
+## The less flattering side
+
+The report does not hide the problems, and that is where the lesson for anyone running agents lies:
+
+- **Agent bureaucracy.** One agent team made 61,435 permission requests in a single day and spun up 11 extra agents just to handle the paperwork. Routine work slowed down.
+- **Code that lasts less.** About 75% of code changes made by agents were still in place a month later, versus about 85% of those made by people. The authors stress that short-lived code is not necessarily bad.
+- **Volume is not productivity.** The authors themselves say message and code volume almost certainly overstates the real gain. Waiting on experiments and on human decisions is not counted.
+- **Human review can't keep up.** In May, an engineer would have needed more than 10 workweeks to read one week of agent output.
+
+Anthropic's answer was to have agents check each other. In October, about a third of agents' output tokens went to checking work, and in about two out of three sessions some agent corrected itself.
+
+## Why it matters
+
+For anyone leading AI in production, the report dismantles two common ideas.
+
+The first is that more agents always means more delivery. The gain depends on the task, the shared resource and the model. A sequential task, or one tied to a single resource, does not speed up with more parallelism, and token costs grow either way.
+
+The second is that adoption metrics tell the story. Agent counts, messages and lines of code rise much faster than useful results. If your AI dashboard shows only volume, it will look great while the review queue and rework grow.
+
+There is also a governance point. Once full human review is no longer possible, oversight has to move from line-by-line reading to system controls. The report's recommendations point that way: a traceable identity for every agent, permissions enforced by systems outside the agents' control, sandboxed execution, outbound traffic blocked by default, and clearly written policies, because an agent's judgment does not replace rules.
+
+## What to do in practice
+
+If I were expanding agent use on a team today, this is how I would do it:
+
+- **Measure the scaling factor before multiplying agents.** Run the same task with 1, 4 and 16 agents and compare time, cost and quality. Scale only where the curve pays off.
+- **Find the scarce resource.** Test environment, API quota, GPU, human approval. If there is only one, more agents just become a queue.
+- **Track code survival.** How much of what the agent wrote is still in production after 30 days, compared with human code. It is a cheap metric and hard to game.
+- **Design permissions as policy, not requests.** If agents ask for authorization thousands of times a day, the policy is in the wrong place. Define upfront what each agent can do and block the rest at the system level.
+- **Budget for verification.** Plan for a meaningful share of tokens to go to agent-to-agent review, and leave the highest-risk decisions to people.
+- **Give every agent an identity.** Every agent needs an owner and a record of what it did, or no one will be able to audit a fleet of thousands.
+- **Separate volume from results on the dashboard.** Show active agents alongside accepted deliveries, rework and incidents.
+
+## In short
+
+Anthropic showed that it already runs about eight agents per employee and that large agent teams can greatly speed up certain tasks. But its own data shows the limits: the gain varies by task, volume is misleading, and human review cannot keep pace with output. For AI leaders, the useful question is not how many agents to run, but how to measure what they deliver and how to oversee them without reading everything.
