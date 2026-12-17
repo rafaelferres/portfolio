@@ -1,0 +1,61 @@
+---
+title: "OpenAI measures the gap between companies in tokens: use the report, not the metric"
+description: "A new OpenAI report says leading companies use 8.1 times more AI than typical ones and that agents already generate 76% of tokens. The data is useful; the tokens-per-user yardstick, less so."
+date: "2026-12-17T08:40:00-03:00"
+tags: ["Agents", "AI Adoption", "Metrics", "Governance"]
+sources:
+  - title: "OpenAI — AI use is accelerating. So is the gap between companies"
+    url: "https://openai.com/index/enterprise-ai-in-2027/"
+  - title: "OpenAI — Enterprise signals: What frontier firms are doing differently"
+    url: "https://openai.com/signals/enterprise-data/"
+  - title: "Unite.AI — OpenAI reports enterprise AI usage gap widening as agent use grows"
+    url: "https://www.unite.ai/openai-reports-enterprise-ai-usage-gap-widening-as-agent-use-grows/"
+  - title: "FourWeekMBA — OpenAI: Top firms now use 8.1x the AI of typical firms"
+    url: "https://fourweekmba.com/ai-openai-top-firms-now-use-8-1x-the-ai-of-typical-firms/"
+---
+
+On Tuesday, December 15, OpenAI published a new edition of Enterprise Signals, its dashboard on how ChatGPT Enterprise customers use AI. The headline: the heaviest-using companies generate 8.1 times more tokens per active user than typical companies, up from 4.9 times in May. And agentic products already account for 76% of enterprise output tokens.
+
+These are OpenAI's own numbers, about its own customers, with no sample size disclosed. Even so, the report carries useful signals for anyone leading AI. The catch is not to import the yardstick it uses along with them.
+
+## What happened
+
+The method is simple. Every month, OpenAI ranks enterprise customers by output tokens per active user. "Frontier" firms are the top 10%; "typical" firms sit between the 45th and 55th percentiles. The "gap" is the average of one divided by the average of the other.
+
+The main numbers for November 2026:
+
+- **Gap between the groups**: 8.1 times, versus 4.9 in May. OpenAI itself says it revised the calculation, so the comparison between the two points may not be exact.
+- **Overall usage**: typical companies more than doubled their usage in a year.
+- **Share of agents**: Codex, ChatGPT Work and Dots, the products OpenAI classifies as agentic, generated 76% of output tokens at the end of November. Six months earlier it was 38%; a year earlier, 3%.
+- **By industry**: the agentic share ranges from 62% in finance and insurance to 82% in manufacturing.
+- **Supporting features** (regular use, at least three days in a November week), frontier versus typical: browser and computer tools, 15% vs. 2%; plugins, 23% vs. 6%; skills, 42% vs. 16%; scheduled tasks, 10% vs. 5%.
+- **Idle access**: more than 30% of active users with permission to connect plugins never connected one.
+
+The report closes with five recommendations for 2027. Among them: redesign workflows around agents, document processes as if the agent were a new hire and, from day one, give each agent its own identity, permissions, approvals and monitoring.
+
+## Why it matters
+
+There are three useful readings here.
+
+**Agents have become the main use, not a pilot.** If most tokens already flow through products that carry out tasks, rather than just answer questions, governance has to keep up. That includes who approves actions, which systems each agent can reach and how you audit what it did.
+
+**The bottleneck is enablement, not licenses.** The plugin figure says a lot. A large share of users have access and don't use it. Even at the top companies, none of these features reaches a majority of employees. Buying the product is the easy part. Connecting the right tools, writing skills and training people is where adoption stalls.
+
+**The yardstick belongs to the vendor.** Tokens per user measure usage volume, and OpenAI itself warns that this doesn't measure value or cost. For a company that sells by consumption, more tokens means revenue. For the buyer, more tokens can mean productivity or waste: an agent stuck in a loop, a bloated context, a task redone three times. A company can climb the ranking by spending more without delivering more.
+
+The customer cases cited (Asana, BNY, Amplitude) point to large gains. They are the companies' own accounts, selected by OpenAI, with no independent verification.
+
+## What to do in practice
+
+What I would do with this report in hand:
+
+1. **Don't adopt tokens per user as a target.** Use it as an adoption signal, alongside outcome metrics per workflow: cycle time, rework rate, cost per completed task.
+2. **Measure the enablement funnel.** For each feature (connectors, skills, scheduled tasks, computer use): how many have access, how many set it up and how many use it every week. The drop between steps shows where to invest.
+3. **Separate chat usage from agent usage in your data.** They carry different risks and costs. Agents need their own identity, least-privilege permissions and an audit trail.
+4. **Go after idle access.** Users with permission and no usage usually need a concrete use case from their own team, not another generic training session.
+5. **Compare with caution.** This benchmark discloses neither sample size nor confidence intervals. It is good for raising questions, not for setting bonus targets.
+6. **Ship governance together with expansion.** If the agentic share grows in your company at the pace in the report, every new agent needs to be born with an owner, a scope and monitoring.
+
+## In short
+
+Enterprise Signals shows two real things: agents are already the dominant use among OpenAI's enterprise customers, and the gap between heavy and light users is growing. But the report measures volume, and volume is the metric that matters to whoever is selling. For those leading AI in production, the question remains a different one: how much useful work came out, at what quality and at what cost.

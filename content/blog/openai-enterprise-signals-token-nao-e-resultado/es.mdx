@@ -1,0 +1,61 @@
+---
+title: "OpenAI mide la distancia entre empresas en tokens: usa el informe, pero no la métrica"
+description: "Un nuevo informe de OpenAI dice que las empresas líderes usan 8,1 veces más IA que las típicas y que los agentes ya generan el 76% de los tokens. Los datos son útiles; la vara de tokens por usuario, no tanto."
+date: "2026-12-17T08:40:00-03:00"
+tags: ["Agentes", "Adopción de IA", "Métricas", "Gobernanza"]
+sources:
+  - title: "OpenAI — AI use is accelerating. So is the gap between companies"
+    url: "https://openai.com/index/enterprise-ai-in-2027/"
+  - title: "OpenAI — Enterprise signals: What frontier firms are doing differently"
+    url: "https://openai.com/signals/enterprise-data/"
+  - title: "Unite.AI — OpenAI reports enterprise AI usage gap widening as agent use grows"
+    url: "https://www.unite.ai/openai-reports-enterprise-ai-usage-gap-widening-as-agent-use-grows/"
+  - title: "FourWeekMBA — OpenAI: Top firms now use 8.1x the AI of typical firms"
+    url: "https://fourweekmba.com/ai-openai-top-firms-now-use-8-1x-the-ai-of-typical-firms/"
+---
+
+El martes 15 de diciembre, OpenAI publicó una nueva edición de Enterprise Signals, su panel sobre cómo usan la IA los clientes de ChatGPT Enterprise. El titular: las empresas que más la usan generan 8,1 veces más tokens por usuario activo que las empresas típicas, frente a 4,9 veces en mayo. Y los productos agénticos ya representan el 76% de los tokens de salida corporativos.
+
+Los números son de la propia OpenAI, sobre sus propios clientes, sin el tamaño de la muestra. Aun así, el informe trae señales útiles para quien lidera IA. El cuidado está en no adoptar junto con ellas la vara de medir que usa.
+
+## Qué pasó
+
+El método es sencillo. Cada mes, OpenAI ordena a los clientes empresariales por tokens de salida por usuario activo. Las empresas "de frontera" son el 10% superior; las "típicas" están entre los percentiles 45 y 55. La "brecha" es el promedio de un grupo dividido por el del otro.
+
+Los principales números de noviembre de 2026:
+
+- **Brecha entre grupos**: 8,1 veces, frente a 4,9 en mayo. La propia OpenAI dice que revisó el cálculo, así que la comparación entre ambos momentos puede no ser exacta.
+- **Uso general**: las empresas típicas más que duplicaron su uso en un año.
+- **Peso de los agentes**: Codex, ChatGPT Work y Dots, los productos que OpenAI clasifica como agénticos, generaron el 76% de los tokens de salida a finales de noviembre. Seis meses antes eran el 38%; un año antes, el 3%.
+- **Por sector**: la porción agéntica va del 62% en finanzas y seguros al 82% en la industria.
+- **Funciones de apoyo** (uso regular, al menos tres días en una semana de noviembre), frontera frente a típicas: herramientas de navegador y computadora, 15% frente a 2%; plugins, 23% frente a 6%; skills, 42% frente a 16%; tareas programadas, 10% frente a 5%.
+- **Acceso sin usar**: más del 30% de los usuarios activos con permiso para conectar plugins nunca conectó ninguno.
+
+El informe cierra con cinco recomendaciones para 2027. Entre ellas: rediseñar los flujos en torno a agentes, documentar procesos como si el agente fuera un nuevo empleado y, desde el inicio, dar a cada agente identidad propia, permisos, aprobaciones y monitoreo.
+
+## Por qué importa
+
+Hay tres lecturas útiles.
+
+**El agente pasó a ser el uso principal, no un piloto.** Si la mayor parte de los tokens ya pasa por productos que ejecutan tareas, y no solo responden preguntas, la gobernanza tiene que acompañar. Eso incluye quién aprueba acciones, a qué sistemas accede cada agente y cómo se audita lo que hizo.
+
+**El cuello de botella es la habilitación, no la licencia.** El dato de los plugins dice mucho. Una parte grande de los usuarios tiene el acceso y no lo usa. Incluso en las empresas de arriba, ninguna de estas funciones llega a la mayoría de los empleados. Comprar el producto es la parte fácil. Conectar las herramientas correctas, escribir skills y formar a las personas es donde la adopción se frena.
+
+**La vara es del proveedor.** Los tokens por usuario miden volumen de uso, y la propia OpenAI advierte que no miden valor ni costo. Para quien vende por consumo, más tokens es ingreso. Para quien compra, más tokens puede ser productividad o desperdicio: un agente en bucle, un contexto inflado, una tarea rehecha tres veces. Una empresa puede subir en el ranking gastando más sin entregar más.
+
+Los casos de clientes citados (Asana, BNY, Amplitude) apuntan a ganancias grandes. Son relatos de las propias empresas, elegidos por OpenAI, sin verificación independiente.
+
+## Qué hacer en la práctica
+
+Lo que yo haría con este informe en la mano:
+
+1. **No adoptes tokens por usuario como meta.** Úsalo como señal de adopción, junto con métricas de resultado por flujo: tiempo de ciclo, tasa de retrabajo, costo por tarea completada.
+2. **Mide el embudo de habilitación.** Para cada función (conectores, skills, tareas programadas, uso de computadora): cuántos tienen acceso, cuántos la configuraron y cuántos la usan cada semana. La caída entre un paso y otro muestra dónde invertir.
+3. **Separa el uso de chat del uso de agentes en tus datos.** Son riesgos y costos distintos. Los agentes necesitan identidad propia, permisos mínimos y registro de auditoría.
+4. **Ataca el acceso sin usar.** Los usuarios con permiso y sin uso suelen necesitar un caso concreto de su propio equipo, no otra capacitación genérica.
+5. **Compara con cautela.** Este benchmark no informa muestra ni intervalo de confianza. Sirve para hacer preguntas, no para fijar metas de bonos.
+6. **Lleva la gobernanza junto con la expansión.** Si la porción agéntica crece en tu empresa al ritmo del informe, cada nuevo agente tiene que nacer con dueño, alcance y monitoreo.
+
+## En resumen
+
+Enterprise Signals muestra dos cosas reales: los agentes ya son el uso dominante entre los clientes corporativos de OpenAI, y la distancia entre quienes usan mucho y quienes usan poco está creciendo. Pero el informe mide volumen, y el volumen es la métrica que le interesa a quien vende. Para quien lidera IA en producción, la pregunta sigue siendo otra: cuánto trabajo útil salió, con qué calidad y a qué costo.
