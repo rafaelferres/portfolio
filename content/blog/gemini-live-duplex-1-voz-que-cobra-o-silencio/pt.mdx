@@ -1,0 +1,75 @@
+---
+title: "Gemini Live Duplex 1: a IA que fala enquanto escuta cobra até o silêncio"
+description: "O Google lançou um modelo de voz full-duplex e uma nova versão do Live para agentes. Antes de trocar, veja o preço por minuto, os limites de sessão e para que cada um serve."
+date: "2026-12-17T18:45:00-03:00"
+tags: ["Agentes de voz", "Google", "Custos", "LLMs em produção"]
+sources:
+  - title: "Google AI Studio — Full-duplex audio and video with Gemini Live Duplex 1"
+    url: "https://aistudio.google.com/docs/live-api/duplex"
+  - title: "Google AI Studio — Release notes (Gemini API)"
+    url: "https://aistudio.google.com/docs/changelog"
+  - title: "Google DeepMind — Gemini Live Duplex 1 model card"
+    url: "https://deepmind.google/models/model-cards/gemini-live-duplex-1/"
+  - title: "The New Stack — Google's Gemini Live Duplex 1 can listen, watch, and talk at the same time"
+    url: "https://thenewstack.io/gemini-live-duplex-voice/"
+  - title: "Beri — Google Makes Gemini Live 1 GA and Prices Duplex 1 at $0.09 a Minute"
+    url: "https://www.beri.net/article/gemini-live-1-ga-gemini-live-duplex-1-v1beta-0-09-per-minute-no-standby-rate-artificial-analysis-speech-to-speech-tau-voice-88-voice-agent-migration-checklist"
+  - title: "TestingCatalog — Google releases Gemini Live Duplex 1 and Gemini Live 1"
+    url: "https://www.testingcatalog.com/google-releases-gemini-live-duplex-1-and-gemini-live-1/"
+---
+
+Na quarta-feira, 16 de dezembro, o Google lançou dois modelos de voz em tempo real. O Gemini Live Duplex 1 escuta, vê e fala ao mesmo tempo, sem esperar a sua vez. O Gemini Live 1 é a nova versão do modelo de diálogo que o Google indica para agentes de voz em produção.
+
+Para quem coloca voz em produção, o mais importante está na documentação: os dois modelos têm preço, limites e casos de uso bem diferentes.
+
+## O que aconteceu
+
+Segundo as notas de versão do Gemini API, o Live 1 (`gemini-live-1`) entrou como disponível em geral (GA). O Duplex 1 (`gemini-live-duplex-1`) saiu na `v1beta`, sem selo de GA, só pela Live Interactions API, via WebRTC e WebSocket.
+
+O que cada um faz:
+
+- **Duplex 1**: é "full-duplex". O modelo continua ouvindo e olhando a câmera ou a tela enquanto fala. Aceita interrupção no meio da frase e faz sinais de escuta, como um "uhum". É otimizado principalmente para inglês.
+- **Live 1**: não é full-duplex (o Google chama o Duplex 1 de seu primeiro modelo desse tipo), cobre mais de 70 idiomas e tem mais de 2.000 vozes. A documentação do Duplex indica o Live 1 para telefonia com roteiro, ferramentas com várias etapas que precisam ser previsíveis e uso multilíngue.
+
+Os dois marcam todo o áudio gerado com SynthID, uma marca d'água inaudível, e oferecem cache implícito de contexto com 95% de desconto no input repetido. O Gemini 4 Live continua ativo, sem data de desligamento anunciada.
+
+Os números de desempenho vêm do próprio Google: 88,4% de média no Full-Duplex-Bench v1.5 para o Duplex 1, e 88,0% de tarefas concluídas no Tau-Bench 3.0 Voice para o Live 1 (antes, 79,2%). A análise da Beri não conseguiu conferir o segundo número no ranking público. Trate os dois como promessa a validar.
+
+## A conta que muda
+
+A diferença maior está na forma de cobrança, segundo a página de preços citada pelo The New Stack e pela Beri:
+
+- **Duplex 1**: US$ 0,09 por minuto de sessão só com áudio, e US$ 0,105 com vídeo a 1 quadro por segundo. Tokens de raciocínio são cobrados à parte. Isso dá US$ 5,40 por hora de áudio.
+- **Live 1**: cobrança por token, cerca de US$ 0,005 por minuto de áudio recebido e US$ 0,018 por minuto de áudio gerado.
+
+O detalhe que pesa: no Duplex, o relógio corre do início ao fim da conexão. A documentação diz que o silêncio conta como tempo de sessão, na tarifa ativa. Uma tarifa de espera de US$ 0,02 por minuto foi anunciada, mas ainda aparece como "em breve". Na conta simples, uma conversa de 5 minutos custa US$ 0,45 de sessão no Duplex. No Live 1, mesmo com áudio nos dois sentidos o tempo todo, o teto fica perto de US$ 0,12.
+
+Há também limite de escala. O Duplex aceita 1 sessão simultânea no plano gratuito e 10, 25 ou 50 nos planos pagos. O Live 1 chega a 1.000. Uma central com centenas de ligações ao mesmo tempo não cabe no Duplex hoje.
+
+## O que a documentação avisa
+
+A página do Duplex é franca sobre os limites:
+
+- **Não é para uso sempre ligado.** O modelo escuta o tempo todo e pode captar pessoas ao redor. O Google diz isso explicitamente.
+- **Ferramentas lentas confundem o modelo.** As chamadas de função rodam em segundo plano enquanto a voz segue falando. Se uma ferramenta passa de 15 a 20 segundos, o modelo pode repetir frases de espera ou anunciar um resultado que ainda não chegou. Chamadas também podem atrasar ou ser puladas.
+- **Interromper não cancela.** Se o usuário corta a fala, a ferramenta que já estava rodando continua. Não há evento de cancelamento no servidor, e o modelo não emite o evento `output.interrupted`. O seu código precisa descartar respostas velhas.
+- **Sem telefonia tradicional.** Áudio de 8 kHz por SIP, Vertex AI e integrações de parceiros não são suportados no Duplex por enquanto.
+
+## Por que importa
+
+Conversar sem turnos é o que faz um agente de voz parecer natural. É também o que tira do seu sistema os momentos claros de controle. Num modelo por turnos, você sabe quando o usuário terminou, quando a ferramenta respondeu e quando o agente começou a falar. No full-duplex, tudo acontece em paralelo, e a responsabilidade de manter o estado correto passa para o cliente.
+
+Ou seja: o Duplex não é um Live 1 melhor. É outro produto, que o Google indica para coaching com câmera, trabalho em tela compartilhada e brainstorming.
+
+## O que fazer na prática
+
+- **Escolha pelo caso de uso, não pela demo.** Atendimento, telefonia e vários idiomas: Live 1. Sessões curtas em inglês com câmera ou tela compartilhada: Duplex 1, como piloto.
+- **Modele o custo por minuto de conexão.** Inclua silêncio, espera em fila e sessões que ficam abertas. Coloque um teto de duração no cliente e encerre sessões ociosas antes do servidor.
+- **Mantenha ferramentas abaixo de 15 segundos.** O que for mais lento vira tarefa assíncrona, com o agente dizendo que vai retornar, e não inventando um resultado.
+- **Trate a interrupção no seu código.** Descarte resultados de ferramentas que chegam depois de uma interrupção e confira o estado real pelos eventos de chamada de função.
+- **Valide os números do fabricante.** Monte um conjunto fixo de 100 a 200 conversas reais anonimizadas e meça conclusão de tarefa, latência e custo antes de migrar do Gemini 4 Live. Não há prazo forçando a troca.
+- **Revise privacidade e consentimento.** Um modelo que escuta e vê continuamente pede aviso claro ao usuário e regra sobre quem mais aparece no áudio ou na imagem.
+
+## Em resumo
+
+O Google lançou uma voz que conversa sem esperar a vez. Em produção, a escolha é sobre conta e controle: o Duplex cobra por minuto, inclusive em silêncio, vai até 50 sessões e ainda está em beta. Para atendimento, o caminho indicado é o Live 1. Teste o Duplex onde a conversa simultânea vale o preço.
