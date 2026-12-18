@@ -1,0 +1,59 @@
+---
+title: "Replit buys Cline: the code stays open, but the service has an end date"
+description: "Cline remains under Apache 2.0, but credits, sign-in, cloud tasks and connectors are on a deadline. A reminder that an open-source agent is not the same as a guaranteed service."
+date: "2026-12-18T18:50:00-03:00"
+tags: ["Coding agents", "Vendors", "Open source", "Governance"]
+sources:
+  - title: "Cline Docs — Cline is joining Replit"
+    url: "https://docs.cline.bot/joining-replit"
+  - title: "Unite.AI — Replit Acquires Cline to Expand Enterprise AI Deployment Options"
+    url: "https://www.unite.ai/replit-acquires-cline-to-expand-enterprise-ai-deployment-options/"
+  - title: "TechStartups — Replit acquires AI coding rival Cline for around $110 million"
+    url: "https://techstartups.com/2026/12/16/replit-acquires-ai-coding-rival-cline-for-around-110-million-paying-6-5-million-per-employee"
+  - title: "DEV Community — Replit bought Cline, and Cline credits end January 15"
+    url: "https://dev.to/zealot2002/replit-bought-cline-and-cline-credits-end-january-15-clines-own-transition-page-lists-more-that-3j2g"
+---
+
+On Wednesday, December 16, Replit announced it had acquired Cline, the open-source coding agent that runs in VS Code, JetBrains, the terminal and a desktop app. It is Replit's fourth acquisition and its largest so far. Cline remains under the Apache 2.0 license, with its code on GitHub.
+
+"It stays open source" is reassuring, but it only answers half the question. On the same day, Cline published a wind-down schedule for everything that is not the code: credits, subscriptions, sign-in, cloud tasks and connectors. For anyone leading AI in production, that is where the risk sits.
+
+## What happened
+
+According to Replit, Cline has passed 15 million downloads and has more than 100,000 daily active users. The whole team is moving to Replit, which wants to combine Cline's technology for running agents inside the customer's own infrastructure with its own cloud platform. The price was not officially disclosed. The Information reported a figure close to US$110 million, paid in stock, near Cline's latest valuation.
+
+Cline's transition page separates what ends from what keeps going:
+
+- **December 16, 2026:** no more new sign-ups, credit purchases, new ClinePass subscriptions or new organizations. Auto-renewals were switched off. Cline Cloud tasks were deprecated the same day.
+- **January 15, 2027:** Cline credits and ClinePass end. Sign-in, the account dashboard and the desktop app's connectors, such as Gmail, stop working. The Teams plan also runs only until that date, and active purchases are refunded.
+- **February 12, 2027:** end of the 60-day window to delete account data, except what must be kept for legal, tax, security or other reasons.
+- **Enterprise customers:** will be contacted directly to plan their migration. The page gives no further detail.
+
+What keeps working: the extension, the plugin, the command line and the desktop app run on the developer's machine and work with any configured model provider, including the company's own API key or local models through Ollama or LM Studio. History, rules and MCP servers live on the computer and are not affected by switching providers.
+
+## Why it matters
+
+Open-source tools often enter a company through the "no vendor, so no vendor risk" door. The Cline case shows why that reasoning is incomplete. The tool has two layers:
+
+1. **The open client**, which runs locally. That survives the acquisition and could even be forked if the community wants.
+2. **The hosted services around it**, such as billing, authentication, cloud execution, connectors and model routing. Those depend on a company, and the company has a new owner.
+
+Teams that used Cline only with their own API key will barely notice. Teams that paid with Cline credits, used a Cline account to sign in or ran tasks on Cline Cloud have less than a month to migrate, right in the middle of the holiday season.
+
+Then there is the data side. Prompts, code and history that went through the hosted services fall under a deletion policy with broad exceptions. A change of ownership is the moment to ask, in writing, what is kept, where, and for how long.
+
+And the market for AI coding tools is consolidating. The product plan of the tool you adopted six months ago may not exist six months from now, even if the code is still available.
+
+## What to do in practice
+
+- **Find out who uses it and how.** Map which teams use Cline and, above all, in which mode: own key, Cline credits, Teams or Cline Cloud. Only the last three are on a deadline.
+- **Switch providers before January 15.** Cline suggests moving to your own key from a model provider, to a gateway such as OpenRouter or Vercel AI Gateway, or to local models. Pick the option that already goes through your cost and data controls, not the fastest one.
+- **Update the extension.** Cline recommends the latest version, which shows the deadline and helps with the provider switch.
+- **Replace the connectors.** If any workflow depended on the desktop app's connectors, such as Gmail, it stops on January 15. Map them and replace them with MCP servers you manage.
+- **Ask for confirmation of data deletion.** Ask, in writing, what data remained on the hosted services and which policy exceptions apply to your company.
+- **Separate client from service in your inventory.** For each open AI tool, record which pieces depend on a third-party server. That list defines your exit plan.
+- **Keep a tested alternative.** Having a second coding agent already validated against your key and data policies turns an acquisition like this into a configuration change, not a project.
+
+## In short
+
+Replit's purchase of Cline does not threaten the code, which stays open. It threatens the service layer that many teams were using without realizing it was a vendor. The real deadline is January 15, 2027. The lesson goes beyond Cline: with open AI tools, the vendor risk lives in whatever runs outside your machine.

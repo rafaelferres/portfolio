@@ -1,0 +1,59 @@
+---
+title: "Replit compra a Cline: o código continua aberto, mas o serviço tem data para acabar"
+description: "A Cline segue sob Apache 2.0, mas créditos, login, tarefas na nuvem e conectores têm prazo. Um lembrete de que agente de código aberto não é o mesmo que serviço garantido."
+date: "2026-12-18T18:50:00-03:00"
+tags: ["Agentes de código", "Fornecedores", "Código aberto", "Governança"]
+sources:
+  - title: "Cline Docs — Cline is joining Replit"
+    url: "https://docs.cline.bot/joining-replit"
+  - title: "Unite.AI — Replit Acquires Cline to Expand Enterprise AI Deployment Options"
+    url: "https://www.unite.ai/replit-acquires-cline-to-expand-enterprise-ai-deployment-options/"
+  - title: "TechStartups — Replit acquires AI coding rival Cline for around $110 million"
+    url: "https://techstartups.com/2026/12/16/replit-acquires-ai-coding-rival-cline-for-around-110-million-paying-6-5-million-per-employee"
+  - title: "DEV Community — Replit bought Cline, and Cline credits end January 15"
+    url: "https://dev.to/zealot2002/replit-bought-cline-and-cline-credits-end-january-15-clines-own-transition-page-lists-more-that-3j2g"
+---
+
+Na quarta-feira, 16 de dezembro, a Replit anunciou a compra da Cline, o agente de código aberto que roda no VS Code, no JetBrains, no terminal e em um app de desktop. É a quarta aquisição da Replit e a maior até agora. A Cline continua sob licença Apache 2.0, com o código no GitHub.
+
+A frase "continua open source" acalma, mas responde só metade da pergunta. No mesmo dia, a Cline publicou um cronograma de encerramento para tudo o que não é o código: créditos, assinaturas, login, tarefas na nuvem e conectores. Para quem lidera IA em produção, é aí que mora o risco.
+
+## O que aconteceu
+
+Segundo a Replit, a Cline passou de 15 milhões de downloads e tem mais de 100 mil usuários ativos por dia. O time inteiro vai para a Replit, que quer combinar a tecnologia da Cline para rodar agentes dentro da infraestrutura do cliente com a sua própria plataforma em nuvem. O valor não foi divulgado oficialmente. A The Information informou algo perto de US$ 110 milhões, pagos em ações, número próximo da última avaliação da Cline.
+
+A página de transição da Cline separa o que acaba do que continua:
+
+- **16 de dezembro de 2026:** fim dos novos cadastros, da compra de créditos, de novas assinaturas ClinePass e da criação de organizações. Renovações automáticas foram desligadas. As tarefas na Cline Cloud foram descontinuadas no mesmo dia.
+- **15 de janeiro de 2027:** acabam os créditos da Cline e o ClinePass. O login, o painel da conta e os conectores do app de desktop, como o do Gmail, deixam de funcionar. O plano Teams também vale só até essa data, e as compras ativas são reembolsadas.
+- **12 de fevereiro de 2027:** fim do prazo de 60 dias para apagar os dados das contas, com exceção do que precisa ser guardado por razões legais, fiscais, de segurança ou outras.
+- **Clientes enterprise:** serão contatados diretamente para planejar a migração. A página não dá mais detalhes.
+
+O que continua: a extensão, o plugin, a linha de comando e o app de desktop rodam na máquina do desenvolvedor e funcionam com qualquer provedor de modelo configurado, inclusive com a chave de API da própria empresa ou com modelos locais via Ollama ou LM Studio. Histórico, regras e servidores MCP ficam no computador e não são afetados pela troca de provedor.
+
+## Por que importa
+
+Ferramentas de código aberto costumam entrar na empresa pela porta do "não tem fornecedor, então não tem risco de fornecedor". O caso da Cline mostra por que esse raciocínio é incompleto. A ferramenta tem duas camadas:
+
+1. **O cliente aberto**, que roda local. Esse sobrevive à aquisição e pode até ganhar forks se a comunidade quiser.
+2. **Os serviços hospedados ao redor**, como cobrança, autenticação, execução na nuvem, conectores e roteamento de modelos. Esses dependem de uma empresa, e a empresa mudou de dono.
+
+Quem usava a Cline só com a própria chave de API quase não sente a mudança. Quem pagava pelos créditos da Cline, usava a conta dela para login ou rodava tarefas na Cline Cloud tem menos de um mês para migrar, em plena época de festas e férias.
+
+Há ainda o lado dos dados. Prompts, código e histórico que passaram pelos serviços hospedados estão sujeitos a uma política de exclusão com exceções genéricas. Uma mudança de controle societário é o momento de perguntar, por escrito, o que fica, onde fica e por quanto tempo.
+
+E o mercado de ferramentas de código com IA está se consolidando. O plano de produto da ferramenta que você adotou há seis meses pode não existir daqui a seis, mesmo que o código continue disponível.
+
+## O que fazer na prática
+
+- **Descubra quem usa e como.** Levante quais times usam a Cline e, principalmente, em que modo: chave própria, créditos da Cline, Teams ou Cline Cloud. Só os três últimos têm prazo.
+- **Migre o provedor antes de 15 de janeiro.** A Cline indica trocar para chave própria de um provedor de modelos, para um gateway como OpenRouter ou Vercel AI Gateway, ou para modelos locais. Escolha a opção que já passa pelo seu controle de custo e de dados, não a mais rápida.
+- **Atualize a extensão.** A Cline recomenda a versão mais recente, que mostra o prazo e ajuda na troca de provedor.
+- **Substitua os conectores.** Se algum fluxo dependia dos conectores do app de desktop, como o de Gmail, ele para em 15 de janeiro. Mapeie e troque por servidores MCP sob sua gestão.
+- **Peça confirmação de exclusão de dados.** Pergunte, por escrito, que dados ficaram nos serviços hospedados e quais exceções da política se aplicam à sua empresa.
+- **Separe cliente de serviço no seu inventário.** Para cada ferramenta de IA aberta, registre quais peças dependem de um servidor de terceiros. É essa lista que define seu plano de saída.
+- **Mantenha uma alternativa testada.** Ter um segundo agente de código já validado com sua política de chaves e de dados transforma uma aquisição como esta em ajuste de configuração, não em projeto.
+
+## Em resumo
+
+A compra da Cline pela Replit não ameaça o código, que segue aberto. Ameaça a camada de serviços que muita equipe usava sem perceber que era um fornecedor. O prazo real é 15 de janeiro de 2027. A lição vale além da Cline: em ferramenta de IA aberta, o risco de fornecedor está no que roda fora da sua máquina.
