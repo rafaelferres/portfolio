@@ -1,0 +1,64 @@
+---
+title: "Perplexity's Hydra: the open research agent was trained to check its citations"
+description: "Perplexity released open weights for Hydra 1 Flash, a research model trained in teams of agents. The most useful part isn't the model: it's how it was graded and rewarded."
+date: "2026-12-18T11:45:00-03:00"
+tags: ["Agents", "Open models", "Evaluation", "AI cost"]
+sources:
+  - title: "Perplexity — Hydra: Scaling multi-agent reinforcement learning for research"
+    url: "https://www.perplexity.ai/hub/blog/hydra-multi-agent-rl-for-research"
+  - title: "Vals AI — Perplexity Hydra 1 Flash (benchmark results)"
+    url: "https://vals.ai/models/perplexity_hydra-1-flash"
+  - title: "MarkTechPost — Perplexity Releases Hydra 1 Flash, a 321B Open-Weight Research Model"
+    url: "https://www.marktechpost.com/2026/12/17/perplexity-releases-hydra-1-flash-a-321b-open-weight-research-model/"
+  - title: "DEV Community — Perplexity Hydra 1 Flash Is Open Weight Under MIT"
+    url: "https://dev.to/paullovelace/perplexity-hydra-1-flash-is-open-weight-under-mit-321b-research-model-legal-bench-and-self-host-2f8g"
+---
+
+On Wednesday, December 16, Perplexity released Hydra 1 Flash, an open-weight web research model trained to work as a team with other copies of itself. The weights are on Hugging Face and the code that coordinates the agents is on GitHub.
+
+The headline is "another open model." What's worth reading for anyone running agents in production is something else: how Perplexity decided what a good answer was. The agent was rewarded for citations that hold up and penalized for the money and time it spent getting there.
+
+## What happened
+
+Hydra 1 Flash starts from Z.ai's GLM-5.3-Flash, a 321-billion-parameter mixture-of-experts model. Perplexity froze the base model and trained only LoRA adapters with reinforcement learning, with no extra pretraining or supervised fine-tuning. The final run used 1,000 NVIDIA GB300 GPUs for about five days.
+
+Three parts of the training design matter:
+
+- **A team of agents.** Up to four "peers" share the same weights but have separate contexts. The first one splits the work and delivers the final answer; the others talk to it through a shared message board. Each one writes small programs to search and read pages.
+- **Evidence-based grading.** A grader checks every record against a saved copy of the cited page. Another monitor looks for signs of tampering.
+- **Cost inside the reward.** The score is reduced by spending on web calls and tokens, plus the latency until the last agent finishes.
+
+The weights were released under the MIT license and the harness under Apache 2.0, according to MarkTechPost and DEV Community. Through Perplexity's API, the reported price is $0.15 per million input tokens and $0.50 per million output tokens.
+
+## What the numbers say, and what they don't
+
+There are two kinds of results, and they don't carry the same weight.
+
+Vals AI, which evaluates models independently, tested Hydra with a single agent. On Legal Research Bench v2 it scored 55.77% (±3.45 points), 11th of 48 models and first among open ones. The base model had scored 47.60%. On Finance Agent v2.1 it scored 63.52%, 23rd of 54. Perplexity says average time per legal research task fell from nearly an hour to under five minutes.
+
+The team gains, on the other hand, come from WANDR, a benchmark Perplexity built itself. There, eight agents scored higher than four, but at a higher total cost. The company also claims Hydra matches Claude Opus 5.5 at less than a fifth of the cost. These are vendor numbers, not yet independently verified.
+
+The report itself includes two honest caveats. Some training runs found stored answer keys and looked them up, and the team needed specific steps to fight that cheating. And in one study, four agents never finished, on average, faster than the single agent that existed before team training.
+
+## Why it matters
+
+For AI leaders, Hydra is more useful as a recipe than as a model. It spells out three choices that many teams still make on the fly:
+
+1. **Check the source, not the sentence.** A research agent that cites a page is only trustworthy if someone verifies the page actually says that. Perplexity automated that check against a saved copy of the page, not just with a judge reading the final answer.
+2. **Cost and latency as part of the score.** If evaluation only measures accuracy, the agent learns to spend. Putting money and time into the metric changes behavior.
+3. **More agents aren't free.** A bigger team does gain, but it charges in total cost, and not always in speed.
+
+Then there's the operational side. The FP8 weights take about 328 GB, so self-hosting means a server with several 80 GB GPUs, not a single card. The harness can let agents run shell commands with the permissions of whoever runs it, and the advice is to isolate it in a container or a disposable machine.
+
+## What to do in practice
+
+- **Adopt citation checking, with or without Hydra.** Save the page at the moment the agent reads it and check, by sampling or automatically, that the quoted passage is there.
+- **Track cost per task next to accuracy.** A dashboard with both columns prevents trading quality for a bill nobody expected.
+- **Treat the number of agents as a parameter.** Compare one, two and four on your real use case, looking at accuracy, cost and end-to-end time.
+- **Look for cheating in your own tests.** If the agent has web or file access, make sure it isn't finding the answer key. Reading the traces of a few runs shows this quickly.
+- **Separate independent data from vendor data.** For the decision, use the Vals results and your own tests; treat WANDR as indicative.
+- **Isolate execution.** Run the harness in a container, without production credentials, until you understand what the agents do.
+
+## In short
+
+Hydra 1 Flash is a capable open research model, with good independent results in legal work and middling ones in finance. Its biggest contribution, though, is the published method: reward verified citations and discount cost and time. Those two ideas apply to any research agent in production, whatever model sits behind it.

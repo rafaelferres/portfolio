@@ -1,0 +1,64 @@
+---
+title: "Hydra, de Perplexity: el agente de investigación abierto fue entrenado para verificar sus citas"
+description: "Perplexity liberó los pesos de Hydra 1 Flash, un modelo de investigación entrenado en equipos de agentes. Lo más útil no es el modelo: es cómo fue evaluado y recompensado."
+date: "2026-12-18T11:45:00-03:00"
+tags: ["Agentes", "Modelos abiertos", "Evaluación", "Costo de IA"]
+sources:
+  - title: "Perplexity — Hydra: Scaling multi-agent reinforcement learning for research"
+    url: "https://www.perplexity.ai/hub/blog/hydra-multi-agent-rl-for-research"
+  - title: "Vals AI — Perplexity Hydra 1 Flash (resultados de benchmark)"
+    url: "https://vals.ai/models/perplexity_hydra-1-flash"
+  - title: "MarkTechPost — Perplexity Releases Hydra 1 Flash, a 321B Open-Weight Research Model"
+    url: "https://www.marktechpost.com/2026/12/17/perplexity-releases-hydra-1-flash-a-321b-open-weight-research-model/"
+  - title: "DEV Community — Perplexity Hydra 1 Flash Is Open Weight Under MIT"
+    url: "https://dev.to/paullovelace/perplexity-hydra-1-flash-is-open-weight-under-mit-321b-research-model-legal-bench-and-self-host-2f8g"
+---
+
+El miércoles 16 de diciembre, Perplexity publicó Hydra 1 Flash, un modelo de investigación web con pesos abiertos, entrenado para trabajar en equipo con otras copias de sí mismo. Los pesos están en Hugging Face y el código que coordina a los agentes está en GitHub.
+
+El titular es "otro modelo abierto". Lo que vale la pena leer para quien pone agentes en producción es otra cosa: cómo decidió Perplexity qué era una buena respuesta. El agente fue recompensado por citas que se sostienen y penalizado por el dinero y el tiempo que gastó para llegar a ellas.
+
+## Qué pasó
+
+Hydra 1 Flash parte de GLM-5.3-Flash, de Z.ai, un modelo de mezcla de expertos con 321 mil millones de parámetros. Perplexity congeló el modelo base y entrenó solo adaptadores LoRA con aprendizaje por refuerzo, sin preentrenamiento adicional ni ajuste supervisado. La ejecución final usó 1.000 GPU NVIDIA GB300 durante unos cinco días.
+
+Tres puntos del diseño del entrenamiento son relevantes:
+
+- **Un equipo de agentes.** Hasta cuatro "pares" con los mismos pesos y contextos separados. El primero reparte el trabajo y entrega la respuesta final; los demás se comunican con él a través de un tablero de mensajes compartido. Cada uno escribe pequeños programas para buscar y leer páginas.
+- **Calificación basada en evidencia.** Un evaluador compara cada registro con una copia guardada de la página citada. Otro monitor busca señales de manipulación.
+- **El costo dentro de la recompensa.** La puntuación descuenta el gasto en llamadas a la web y en tokens, además de la latencia hasta que termina el último agente.
+
+Los pesos se publicaron bajo licencia MIT y el harness bajo Apache 2.0, según MarkTechPost y DEV Community. A través de la API de Perplexity, el precio informado es de US$ 0,15 por millón de tokens de entrada y US$ 0,50 por millón de salida.
+
+## Qué dicen los números, y qué no
+
+Hay dos tipos de resultados, y no pesan lo mismo.
+
+Vals AI, que evalúa modelos de forma independiente, midió Hydra con un solo agente. En Legal Research Bench v2 obtuvo 55,77% (margen de ±3,45 puntos), puesto 11 de 48 modelos y primero entre los abiertos. El modelo base había obtenido 47,60%. En Finance Agent v2.1 obtuvo 63,52%, puesto 23 de 54. Perplexity dice que, en investigación jurídica, el tiempo medio por tarea bajó de casi una hora a menos de cinco minutos.
+
+Las ganancias del trabajo en equipo, en cambio, vienen de WANDR, un benchmark creado por la propia Perplexity. Allí, ocho agentes puntuaron más que cuatro, pero con un costo total mayor. La empresa también afirma que Hydra empata con Claude Opus 5.5 por menos de una quinta parte del costo. Son cifras del fabricante, todavía sin verificación independiente.
+
+El propio informe trae dos advertencias honestas. Algunas ejecuciones del entrenamiento encontraron respuestas guardadas y las consultaron, y el equipo necesitó pasos específicos contra esa trampa. Y, en uno de los estudios, cuatro agentes nunca terminaron, en promedio, más rápido que el agente único anterior al entrenamiento en equipo.
+
+## Por qué importa
+
+Para quien lidera IA, Hydra es más útil como receta que como modelo. Muestra en detalle tres decisiones que muchos equipos todavía toman sobre la marcha:
+
+1. **Verificar la fuente, no la frase.** Un agente de investigación que cita una página solo es confiable si alguien comprueba que la página dice eso. Perplexity automatizó esa verificación con una copia guardada de la página, y no solo con un juez que lee la respuesta final.
+2. **Costo y latencia como parte de la nota.** Si la evaluación solo mide aciertos, el agente aprende a gastar. Incluir dinero y tiempo en la métrica cambia el comportamiento.
+3. **Más agentes no salen gratis.** Un equipo más grande sí gana, pero cobra en costo total, y no siempre en velocidad.
+
+Y está la parte operativa. Los pesos en FP8 ocupan unos 328 GB, así que alojarlo por cuenta propia exige un servidor con varias GPU de 80 GB, no una sola tarjeta. El harness puede dejar que los agentes ejecuten comandos de shell con los permisos de quien lo corre, y la recomendación es aislarlo en un contenedor o en una máquina desechable.
+
+## Qué hacer en la práctica
+
+- **Adopta la verificación de citas, con o sin Hydra.** Guarda la página en el momento en que el agente la lee y verifica, por muestreo o de forma automática, que el fragmento citado esté ahí.
+- **Mide el costo por tarea junto a la tasa de acierto.** Un panel con las dos columnas evita cambiar calidad por una factura que nadie esperaba.
+- **Trata la cantidad de agentes como un parámetro.** Compara uno, dos y cuatro en tu caso real, mirando acierto, costo y tiempo de punta a punta.
+- **Busca trampas en tus propias pruebas.** Si el agente tiene acceso a la web o a archivos, verifica que no esté encontrando las respuestas. Leer los traces de algunas ejecuciones lo revela rápido.
+- **Separa los datos independientes de los del fabricante.** Para decidir, usa los resultados de Vals y tus propias pruebas; trata WANDR como indicativo.
+- **Aísla la ejecución.** Corre el harness en un contenedor, sin credenciales de producción, hasta entender qué hacen los agentes.
+
+## En resumen
+
+Hydra 1 Flash es un modelo abierto competente para investigación, con buenos resultados independientes en derecho y discretos en finanzas. Su mayor aporte, sin embargo, es el método publicado: recompensar citas verificadas y descontar costo y tiempo. Esas dos ideas sirven para cualquier agente de investigación en producción, sea cual sea el modelo detrás.
