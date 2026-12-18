@@ -1,0 +1,69 @@
+---
+title: "Mistral 5 Flash e Nano: pesos abertos, mas a licença muda acima de US$ 1 bilhão"
+description: "A Mistral lançou o Mistral 5 Flash e o Nano com pesos abertos e preço baixo. Para empresas grandes, a primeira pergunta não é o benchmark: é a licença."
+date: "2026-12-18T08:40:00-03:00"
+tags: ["LLMs", "Modelos abertos", "Licenciamento", "Fornecedores de IA"]
+sources:
+  - title: "Mistral AI — Mistral 5. Nano and Flash"
+    url: "https://mistral.ai/news/mistral-5/"
+  - title: "Hugging Face — mistralai/NemoChonk-Nano-95B-A7B-Preview (model card)"
+    url: "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+  - title: "Artificial Analysis — Mistral 5 Flash scores 40 on the Intelligence Index"
+    url: "https://artificialanalysis.ai/articles/mistral-5-flash-and-nano"
+  - title: "TechCrunch — Mistral takes aim at China's open AI dominance with two new models"
+    url: "https://techcrunch.com/2026/12/17/mistral-takes-aim-at-chinas-open-ai-dominance-with-two-new-models/"
+  - title: "MarkTechPost — Mistral AI Releases Mistral 5 Flash and Nano Open-Weight MoE Models"
+    url: "https://www.marktechpost.com/2026/12/18/mistral-5-flash-nano-open-weight-moe/"
+---
+
+Nesta quinta-feira, 17 de dezembro, a Mistral lançou dois modelos com pesos abertos: o Mistral 5 Flash e o Mistral 5 Nano. Os pesos estão no Hugging Face, o preço por token é baixo e, nas medições da Artificial Analysis, o Flash é hoje o modelo aberto mais bem colocado desenvolvido fora da China.
+
+Para uma empresa europeia ou latino-americana que quer reduzir a dependência de modelos chineses ou de APIs fechadas, é uma notícia boa. Mas há um detalhe que muda a conta para empresas grandes: a licença não é MIT pura. Acima de US$ 1 bilhão de receita anual, é preciso um acordo separado com a Mistral.
+
+## O que aconteceu
+
+Os dois modelos usam mistura de especialistas (MoE), em que só parte dos parâmetros trabalha em cada token:
+
+- **Mistral 5 Flash**: 422 bilhões de parâmetros no total, 24 bilhões ativos.
+- **Mistral 5 Nano**: 95 bilhões no total, 7 bilhões ativos. Roda em uma única GPU H100 ou H200.
+
+Os dois aceitam texto e imagem, têm janela de contexto de 1 milhão de tokens e três níveis de raciocínio (low, high e max), escolhidos por requisição. Segundo a Mistral, o pré-treino foi feito em conjunto com a NVIDIA, dentro da Nemotron Coalition, e o pós-treino ficou com a Mistral. O Flash, segundo a TechCrunch e o MarkTechPost, precisa de oito H100, quatro H200 ou duas B200 para rodar.
+
+Na API, o Flash custa US$ 0,21 por milhão de tokens de entrada (US$ 0,025 com cache) e US$ 0,60 por milhão de saída. O Nano custa metade. Os modelos também estão no OpenRouter e no Mistral Vibe, para assinantes pagos.
+
+A própria Mistral chama os dois de **preview**: o anúncio avisa que mais melhorias virão, e o model card do Nano diz que o red teaming externo ainda está em andamento, com resultados a publicar.
+
+## O que os números dizem (e o que não dizem)
+
+No índice de inteligência da Artificial Analysis, o Flash marca 40 e o Nano 36. O DeepSeek V4.1 Flash 1214, concorrente direto, marca 41. Ou seja: o Flash empata com o melhor modelo aberto de porte parecido, sem passar dele.
+
+Dois pontos merecem atenção:
+
+- **Agente de código.** No índice de agentes de código da Artificial Analysis, o Flash fica em 43, contra 49 do DeepSeek. E gasta cerca de 17,4 milhões de tokens por tarefa, quase o dobro dos 9,4 milhões do Mistral Large 4. Preço por token baixo não garante tarefa barata.
+- **Custo por tarefa.** Rodar o índice completo custou US$ 0,83 por tarefa com o Flash e US$ 0,48 com o Nano. Para muitos fluxos, o Nano pode ser a escolha mais sensata.
+
+A Mistral também diz que os modelos recusam mais pedidos maliciosos de cibersegurança do que outros modelos abertos de fronteira. Isso vem de testes da própria empresa e ainda não tem verificação independente.
+
+## Por que importa
+
+"Pesos abertos" virou um termo amplo. A licença do Mistral 5 é descrita como um MIT modificado: uso comercial e não comercial liberado, mas **operar um serviço de modelo como produto (Model-as-a-Service) ou ser uma organização com receita anual acima de US$ 1 bilhão exige um acordo separado** com a Mistral, segundo o model card e a Artificial Analysis.
+
+Na prática, isso significa que o mesmo arquivo de pesos tem regras diferentes para uma startup e para um banco grande. Se a sua empresa passa desse limite, baixar o modelo do Hugging Face e colocar em produção sem falar com a Mistral é um risco jurídico, não só técnico.
+
+Há outro ponto: um modelo em preview pode mudar de comportamento na versão final. Quem coloca preview em produção crítica assume que vai reavaliar tudo de novo daqui a algumas semanas.
+
+## O que fazer na prática
+
+Se você está avaliando o Mistral 5 para produção, eu seguiria esta ordem:
+
+1. **Leia a licença antes do benchmark.** Confirme com o jurídico se a empresa (ou o grupo econômico) passa de US$ 1 bilhão de receita anual e se o seu caso de uso pode ser lido como Model-as-a-Service. Se sim, a conversa comercial com a Mistral vem antes do piloto.
+2. **Registre a licença no inventário de modelos.** Para cada modelo aberto em uso, anote a licença exata e as condições. "Open source" não é campo suficiente.
+3. **Trate preview como preview.** Use em pilotos e em tarefas de baixo risco. Fixe a versão dos pesos e planeje uma nova rodada de avaliação quando sair a versão estável.
+4. **Meça custo por tarefa, não por token.** Rode as suas próprias tarefas e conte tokens gastos. O Flash usa bem mais tokens por tarefa de código do que o modelo anterior da própria Mistral.
+5. **Compare Nano e Flash no seu caso.** O Nano custa metade e cabe em uma GPU. No índice de cibersegurança da Artificial Analysis, fica a um ponto do Flash (64 contra 65); em agentes de código, fica bem atrás (31 contra 43). Teste os dois nas suas tarefas antes de escolher.
+6. **Planeje a infraestrutura de verdade.** Rodar o Flash por conta própria pede de duas a oito GPUs de data center. Se a ideia é soberania de dados, inclua esse custo na comparação com a API.
+7. **Mantenha revisão humana em ações de impacto.** O próprio model card recomenda isso para fluxos com agentes.
+
+## Em resumo
+
+O Mistral 5 Flash e o Nano são uma opção aberta, competitiva e barata, feita fora da China, o que pesa para quem precisa diversificar fornecedores. Mas são previews, empatam (não vencem) o principal concorrente aberto, gastam muitos tokens em tarefas de código e vêm com uma licença que muda acima de US$ 1 bilhão de receita. Para quem lidera IA em uma empresa grande, a primeira reunião sobre esses modelos deveria incluir o jurídico.

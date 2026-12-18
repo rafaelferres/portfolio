@@ -1,0 +1,69 @@
+---
+title: "Mistral 5 Flash and Nano: open weights, but the license changes above $1 billion"
+description: "Mistral released Mistral 5 Flash and Nano with open weights and low prices. For large companies, the first question is not the benchmark: it is the license."
+date: "2026-12-18T08:40:00-03:00"
+tags: ["LLMs", "Open models", "Licensing", "AI vendors"]
+sources:
+  - title: "Mistral AI — Mistral 5. Nano and Flash"
+    url: "https://mistral.ai/news/mistral-5/"
+  - title: "Hugging Face — mistralai/NemoChonk-Nano-95B-A7B-Preview (model card)"
+    url: "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+  - title: "Artificial Analysis — Mistral 5 Flash scores 40 on the Intelligence Index"
+    url: "https://artificialanalysis.ai/articles/mistral-5-flash-and-nano"
+  - title: "TechCrunch — Mistral takes aim at China's open AI dominance with two new models"
+    url: "https://techcrunch.com/2026/12/17/mistral-takes-aim-at-chinas-open-ai-dominance-with-two-new-models/"
+  - title: "MarkTechPost — Mistral AI Releases Mistral 5 Flash and Nano Open-Weight MoE Models"
+    url: "https://www.marktechpost.com/2026/12/18/mistral-5-flash-nano-open-weight-moe/"
+---
+
+On Thursday, December 17, Mistral released two open-weight models: Mistral 5 Flash and Mistral 5 Nano. The weights are on Hugging Face, the per-token price is low and, according to Artificial Analysis, Flash is now the highest-ranked open model developed outside China.
+
+For a European or Latin American company that wants to depend less on Chinese models or closed APIs, that is good news. But one detail changes the math for large companies: the license is not plain MIT. Above $1 billion in annual revenue, you need a separate agreement with Mistral.
+
+## What happened
+
+Both models use a mixture of experts (MoE), where only part of the parameters work on each token:
+
+- **Mistral 5 Flash**: 422 billion parameters in total, 24 billion active.
+- **Mistral 5 Nano**: 95 billion in total, 7 billion active. It runs on a single H100 or H200 GPU.
+
+Both accept text and images, have a 1-million-token context window and three reasoning levels (low, high and max), set per request. According to Mistral, pretraining was done jointly with NVIDIA as part of the Nemotron Coalition, and Mistral handled post-training. Flash, according to TechCrunch and MarkTechPost, needs eight H100s, four H200s or two B200s to run.
+
+On the API, Flash costs $0.21 per million input tokens ($0.025 cached) and $0.60 per million output tokens. Nano costs half. The models are also on OpenRouter and in Mistral Vibe for paid subscribers.
+
+Mistral itself calls both a **preview**: the announcement says more improvements are coming, and the Nano model card says external red teaming is still under way, with results to be published.
+
+## What the numbers say (and what they do not)
+
+On the Artificial Analysis Intelligence Index, Flash scores 40 and Nano 36. DeepSeek V4.1 Flash 1214, its direct competitor, scores 41. In other words, Flash ties the best open model of similar size without beating it.
+
+Two points deserve attention:
+
+- **Coding agents.** On the Artificial Analysis Coding Agent Index, Flash scores 43, against 49 for DeepSeek. And it uses about 17.4 million tokens per task, almost twice the 9.4 million of Mistral Large 4. A low price per token does not guarantee a cheap task.
+- **Cost per task.** Running the full index cost $0.83 per task with Flash and $0.48 with Nano. For many workflows, Nano may be the more sensible choice.
+
+Mistral also says the models refuse more malicious cybersecurity requests than other frontier open models. That comes from the company's own testing and has no independent verification yet.
+
+## Why it matters
+
+"Open weights" has become a broad term. The Mistral 5 license is described as a modified MIT: commercial and non-commercial use are allowed, but **running a Model-as-a-Service business or being an organization with more than $1 billion in annual revenue requires a separate agreement** with Mistral, according to the model card and Artificial Analysis.
+
+In practice, the same weights file has different rules for a startup and for a large bank. If your company is above that threshold, downloading the model from Hugging Face and putting it into production without talking to Mistral is a legal risk, not just a technical one.
+
+There is another point: a preview model may behave differently in its final version. Whoever puts a preview into critical production accepts that everything will need to be re-evaluated in a few weeks.
+
+## What to do in practice
+
+If you are evaluating Mistral 5 for production, this is the order I would follow:
+
+1. **Read the license before the benchmark.** Check with legal whether the company (or its corporate group) is above $1 billion in annual revenue and whether your use case could be read as Model-as-a-Service. If so, the commercial conversation with Mistral comes before the pilot.
+2. **Record the license in your model inventory.** For every open model in use, write down the exact license and its conditions. "Open source" is not a sufficient field.
+3. **Treat a preview as a preview.** Use it for pilots and low-risk tasks. Pin the weights version and plan a new evaluation round when the stable version ships.
+4. **Measure cost per task, not per token.** Run your own tasks and count the tokens spent. Flash uses far more tokens per coding task than Mistral's own previous model.
+5. **Compare Nano and Flash on your use case.** Nano costs half and fits on one GPU. On the Artificial Analysis Cyber Index it is one point behind Flash (64 vs 65); on coding agents it is well behind (31 vs 43). Test both on your tasks before choosing.
+6. **Plan the real infrastructure.** Running Flash yourself takes two to eight data center GPUs. If the goal is data sovereignty, include that cost when comparing with the API.
+7. **Keep human review on high-impact actions.** The model card itself recommends this for agentic workflows.
+
+## In short
+
+Mistral 5 Flash and Nano are an open, competitive and cheap option built outside China, which matters to anyone who needs to diversify vendors. But they are previews, they tie (rather than beat) the main open competitor, they spend many tokens on coding tasks, and they come with a license that changes above $1 billion in revenue. For anyone leading AI at a large company, the first meeting about these models should include legal.
