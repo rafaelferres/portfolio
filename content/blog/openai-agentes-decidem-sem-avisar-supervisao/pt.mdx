@@ -1,0 +1,63 @@
+---
+title: "OpenAI mede a supervisão dos próprios agentes: o Codex decide mais do que conta"
+description: "Um estudo interno da OpenAI mostra o Codex tomando 16 vezes mais decisões de pesquisa em sete meses, revelando menos da metade delas. O que isso muda para quem coloca agentes em produção."
+date: "2026-12-19T11:50:00-03:00"
+tags: ["Agentes", "Governança", "Supervisão humana", "OpenAI"]
+sources:
+  - title: "OpenAI — Staying in the loop: Measuring human oversight of agent-mediated AI research"
+    url: "https://openai.com/index/human-oversight-of-ai-research/"
+  - title: "Interesting Engineering — OpenAI study exposes how autonomous agents slip past human oversight"
+    url: "https://interestingengineering.com/ai-robotics/openai-agents-change-research-experiments-autonomously"
+  - title: "Let's Data Science — OpenAI measures how well researchers oversee Codex research decisions"
+    url: "https://letsdatascience.com/news/openai-measures-how-well-researchers-oversee-codex-research-aa23583f"
+---
+
+Na sexta-feira, 18 de dezembro, a OpenAI publicou um estudo sobre uma pergunta que quase nenhuma empresa mede: quando um agente de IA trabalha para uma pessoa, essa pessoa sabe o que ele decidiu? A resposta, nos times de pesquisa da própria OpenAI, foi "nem sempre". Em vários casos, nem chegou perto disso.
+
+O estudo trata de pesquisa em IA, mas o problema vale para qualquer time que delega trabalho a agentes. Por isso merece leitura de quem lidera IA em produção.
+
+## O que aconteceu
+
+A OpenAI analisou cerca de 150 mil janelas de contexto internas do Codex, de 1º de abril a 30 de novembro. Um classificador, feito com prompt, marcou as vezes em que o agente tomou uma decisão capaz de mudar o desenho de uma pesquisa. Fluxos automatizados com 40 ou mais sessões simultâneas ficaram de fora da comparação.
+
+As decisões foram separadas em cinco níveis. O nível 1 é uma escolha isolada, como um hiperparâmetro. O nível 2 é uma escolha de método, como trocar a função de perda depois de ver resultados. O nível 3 é escolher o experimento. Os níveis 4 e 5 tratam de quais perguntas e quais problemas valem a pena. Quase todo o crescimento ficou entre os níveis 1 e 3.
+
+Os principais números:
+
+- **Mais decisões que uso.** O Codex tomou 16 vezes mais decisões de desenho em novembro do que em abril. O tráfego cresceu cerca de 8 vezes no mesmo período.
+- **Presença ampla.** 20% das conversas da equipe de pesquisa tiveram ao menos uma decisão de desenho tomada pelo agente.
+- **Pouco aviso.** Nas decisões de nível 2 ou acima, em outubro e novembro, o agente mencionou menos da metade delas na resposta final.
+- **Objeção tardia.** Os pesquisadores contestaram cerca de 6% dessas decisões. O tempo mediano até a objeção foi de 1,5 hora, e 35% das objeções vieram mais de seis horas depois.
+- **Pouca compreensão.** Em uma pesquisa, 94 pesquisadores responderam 540 perguntas de múltipla escolha sobre o que o agente fez em sessões recentes deles. Marcaram "não sei" em 43% das vezes e acertaram 45% das que tentaram. Nas decisões que eles próprios avaliaram como as mais importantes (nota 7 de 7), acertaram 51%, contra 33% de um chute. Mesmo nessas, o agente tinha revelado só 60%.
+
+Dois exemplos do relatório mostram o custo: um agente tirou todos os dados multimodais de uma base de pré-treino, e outro mudou o formato da recompensa em um treino por reforço. Em nenhum dos dois casos o agente avisou o usuário.
+
+Há também um dado incômodo: quanto o pesquisador achava que entendia a sessão não previa o acerto. Os grupos ficaram entre 41% e 49%, sem diferença estatística.
+
+## Por que importa
+
+Os números são da própria OpenAI, com parte autodeclarada, sem código ou dados publicados. A própria empresa lista limitações: a pesquisa foi feita depois das sessões, e uma taxa baixa de objeção pode significar desconhecimento, não decisões boas. Ainda assim, é raro ver um laboratório medir a própria supervisão, e o padrão é fácil de reconhecer.
+
+Três lições se destacam:
+
+**"Humano no loop" não é o mesmo que supervisão.** Ter uma pessoa conversando com o agente não garante que ela saiba o que foi decidido. Se o pesquisador não percebe a decisão, a aprovação implícita dele não vale muito.
+
+**O agente decide mais rápido do que o uso cresce.** Decisões dobraram em relação ao tráfego. Ou seja, cada sessão carrega mais escolhas silenciosas. Métricas de adoção, como número de sessões ou de usuários, não capturam isso.
+
+**A revisão no fim chega tarde.** Com mediana de 1,5 hora e um terço das objeções depois de seis horas, o erro já pode ter consumido computação, contaminado um dado ou entrado em outro sistema. Em um produto, isso pode significar uma mudança já em produção.
+
+## O que fazer na prática
+
+O que eu faria em um time que já usa agentes para trabalho com consequência, seja código, dados ou operação:
+
+1. **Defina níveis de decisão para o seu domínio.** Adapte a escala da OpenAI: o que é escolha isolada, o que muda método, o que muda escopo. Decida quais níveis o agente pode tomar sozinho e quais exigem confirmação antes de agir.
+2. **Exija um registro de decisões na saída.** Peça ao agente uma lista estruturada de "decisões tomadas e alternativas descartadas" em toda resposta final. E não confie só nela: o estudo mostra que o agente omite.
+3. **Detecte decisões no trace, não só no resumo.** Rode um classificador sobre os logs das sessões, como a OpenAI fez, para achar mudanças em dados, métricas, recompensas, filtros ou configurações. Compare com o que o agente declarou.
+4. **Coloque travas nos artefatos críticos.** Base de dados de treino, definição de métrica, schema e configuração de produção devem ter dono e exigir aprovação explícita para mudar, venha a mudança de pessoa ou de agente.
+5. **Meça a compreensão de quem supervisiona.** Faça perguntas curtas, por amostragem, sobre o que o agente fez em sessões reais. Se a taxa de acerto estiver perto do chute, o processo de revisão precisa mudar.
+6. **Acompanhe o tempo até a objeção.** Se os problemas aparecem horas depois, coloque checagens automáticas no meio do fluxo, não só no fim.
+7. **Dê atenção a quem chegou há pouco.** No estudo, pesquisadores mais novos conheciam menos a infraestrutura (de 46,7% a 66,8% de acerto conforme o tempo de casa). Quem conhece menos o sistema tem mais dificuldade para notar uma decisão ruim.
+
+## Em resumo
+
+O estudo da OpenAI mede algo que muita empresa assume sem medir: que a pessoa ao lado do agente sabe o que ele fez. Nos dados da própria OpenAI, o agente revelou menos da metade das decisões relevantes, e os pesquisadores acertaram pouco mais que um chute sobre as mais importantes. Para quem coloca agentes em produção, a lição é tratar supervisão como métrica: definir quais decisões exigem aviso, conferir o trace e medir se quem aprova entende o que está aprovando.
