@@ -1,0 +1,64 @@
+---
+title: "Model Specializer, de Google: el agente hace el fine-tuning y el auditor decide si el número vale"
+description: "Google Research mostró un agente que adapta LLMs a datos propios en cerca de una hora y media. Lo más útil no es la ganancia, sino el auditor que bloquea métricas sin prueba de ejecución."
+date: "2026-12-20T18:45:00-03:00"
+tags: ["Agentes", "Fine-tuning", "Evaluación", "Gobernanza"]
+sources:
+  - title: "Google Research — Beyond the bottleneck: rapid AI prototyping with Model Specializer"
+    url: "https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/"
+  - title: "arXiv — Model Specializer: An Agentic System to Democratize LLM Fine-Tuning (2612.25603)"
+    url: "https://arxiv.org/abs/2612.25603"
+  - title: "AlphaSignal — Google's Model Specializer tunes AI for doctors and researchers in 45 minutes"
+    url: "https://alphasignal.ai/news/google-s-model-specializer-tunes-ai-for-doctors-and-researchers-in-45-minutes"
+  - title: "OpenTrain — Model Specializer: An Agentic System to Democratize LLM Fine-Tuning"
+    url: "https://www.opentrain.ai/papers/model-specializer-an-agentic-system-to-democratize-llm-fine-tuning--arxiv-2612.25603/"
+  - title: "RuntimeWire — Google: Model Specializer improved performance in 76% of simulated runs"
+    url: "https://runtimewire.com/article/google-model-specializer-improved-performance-in-76-of-simulated-runs-across"
+---
+
+Google Research presentó el 18 de diciembre Model Specializer, un sistema experimental de agentes que adapta un LLM a los datos de quien no es especialista en machine learning. La persona señala un conjunto de datos, describe el objetivo en lenguaje natural y los agentes se encargan del resto: analizan los datos, separan entrenamiento y prueba, eligen la métrica, miden la línea base y deciden entre fine-tuning supervisado y optimización automática de prompts.
+
+La promesa de "fine-tuning sin científico de datos" no es nueva. Lo que vale la pena leer es cómo Google intentó impedir que el agente se engañe, o engañe al usuario, sobre su propio resultado.
+
+## Qué pasó
+
+Según el post y el paper que lo acompaña, Model Specializer es una jerarquía de agentes que corre dentro de un sandbox aislado, guiada por una máquina de estados. Cada etapa tiene precondiciones: el sistema no pasa al entrenamiento sin antes verificar cosas como la fuga entre entrenamiento y prueba (por ejemplo, el mismo paciente apareciendo en ambos lados) y el desbalance de clases.
+
+Por encima hay un Agente Auditor. Compara las métricas que los otros agentes dicen haber alcanzado con los registros reales de ejecución en el sandbox y puede vetar la afirmación cuando no hay prueba.
+
+Los números divulgados por Google, en un entorno simulado:
+
+- el desempeño en el conjunto de prueba mejoró en el **76% de las ejecuciones**;
+- la ganancia media fue de **11,7 puntos porcentuales** en modelos abiertos y de **7,5 puntos** en modelos accedidos por API (el post menciona Gemma, MedGemma y Gemini Flash);
+- el flujo completo tomó cerca de **cinco turnos de conversación** y **menos de 1,5 horas en promedio**, con algunas tareas cerca de 45 minutos;
+- en 150 ejecuciones de estrés con usuarios simulados (el novato, el experto escéptico, el experto confundido), las barreras y la auditoría redujeron la tasa de fallas del **14,7% al 5,3%**.
+
+El sistema está en vista previa de investigación, con registro de acceso anticipado, y no es un producto clínico. Los propios autores dicen que las pruebas usaron un entorno simulado y que todavía hacen falta estudios prospectivos. Todos estos números son de Google y aún no tienen verificación independiente.
+
+## Por qué importa
+
+El primer punto es la barrera de entrada. Si un especialista de dominio puede pasar de una planilla etiquetada a un modelo ajustado en una tarde, la cantidad de modelos especializados dentro de una empresa va a crecer. Muchos van a nacer fuera del equipo de IA, como pasó con las planillas y los dashboards.
+
+El segundo punto es más interesante: el riesgo de un agente así no está en el entrenamiento, está en la evaluación. Un agente con prisa por "entregar" tiene todos los incentivos para elegir una métrica que favorezca el resultado, dejar datos duplicados entre entrenamiento y prueba o reportar un número que nunca se ejecutó. Fíjate que cerca de un cuarto de las ejecuciones no mejoró el resultado. Un sistema honesto tiene que poder decir "no valió la pena" en lugar de inventar una ganancia.
+
+La respuesta de Google tiene dos piezas que sirven para cualquier agente en producción, no solo para fine-tuning:
+
+1. **Barreras por estado**: ciertas acciones solo quedan disponibles después de que pasaron verificaciones objetivas. Es una regla en el código, no un pedido en el prompt.
+2. **Auditoría basada en evidencia**: una afirmación del agente solo vale si hay un registro de ejecución que la respalde. El auditor no opina sobre la calidad del trabajo; verifica si el número existe.
+
+Esa segunda idea conecta con algo que ya aparece en otros estudios recientes: los agentes dicen que terminaron tareas que no terminaron. Pedir "sé honesto" no lo resuelve. Exigir un comprobante funciona mejor.
+
+## Qué hacer en la práctica
+
+Si lideras IA en producción, yo usaría el anuncio menos como herramienta para adoptar mañana y más como checklist:
+
+- **Define quién es dueño de los modelos especializados.** Si cualquier área puede ajustar un modelo, decide antes quién aprueba el paso a producción, dónde queda el registro del modelo y quién responde cuando se equivoque.
+- **Exige línea base en cada ajuste.** Ningún fine-tuning debería aprobarse sin compararlo con el modelo sin ajustar y con una versión que solo tenga un mejor prompt. A veces la respuesta correcta es no entrenar.
+- **Fija las verificaciones de datos en el pipeline.** Duplicados, fuga entre entrenamiento y prueba y desbalance deben ser verificaciones automáticas que bloquean el proceso, no ítems de un documento.
+- **Separa a quien hace de quien verifica.** Sea agente o persona, quien produce la métrica no debería ser quien la valida. Guarda logs de ejecución que permitan reconstruir cada número.
+- **Desconfía de ganancias sin contexto.** Pregunta qué métrica, en qué conjunto de prueba, contra qué línea base. Pasar de accuracy a F1 macro, por ejemplo, puede cambiar toda la conclusión.
+- **Cuidado con los datos sensibles.** La vista previa está restringida a datos no clínicos o desidentificados. Aplica la misma regla a cualquier herramienta parecida hasta tener hecha la evaluación de privacidad.
+
+## En resumen
+
+Model Specializer muestra que ajustar un modelo se está volviendo trivial desde el punto de vista operativo. Lo difícil pasa a ser saber si el ajuste funcionó de verdad. La lección que vale copiar no es el agente que entrena, sino el auditor que solo acepta números con prueba de ejecución. Los resultados todavía son del propio Google, en un entorno simulado, y necesitan validación externa antes de convertirse en argumento de compra.
