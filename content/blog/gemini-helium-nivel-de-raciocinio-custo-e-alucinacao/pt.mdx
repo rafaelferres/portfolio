@@ -1,0 +1,60 @@
+---
+title: "Gemini Helium: o nível de raciocínio que corta o custo também muda a taxa de alucinação"
+description: "O Google lançou o Gemini Helium pelo mesmo preço do Hydrogen e com cinco níveis de raciocínio. Uma avaliação independente mostra que o nível mais barato também é o que mais inventa. O que isso muda em produção."
+date: "2026-12-20T11:38:00-03:00"
+tags: ["LLMs", "Gemini", "Custos", "Avaliação"]
+sources:
+  - title: "Google — Introducing Gemini Helium"
+    url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
+  - title: "Gemini API — What's new in Gemini Helium"
+    url: "https://aistudio.google.com/docs/whats-new-gemini-helium"
+  - title: "Artificial Analysis — Gemini Helium"
+    url: "https://artificialanalysis.ai/articles/gemini-helium"
+  - title: "VentureBeat — Google launches Gemini Helium at $1.50/$7.50 and 251 tokens per second"
+    url: "https://venturebeat.com/ai/google-launches-new-faster-more-capable-low-end-ai-model-gemini-helium-at-1-50-7-50-and-251-tokens-per-second"
+  - title: "OfficeChai — Gemini Helium matches Claude Opus 5.5 on Artificial Analysis Intelligence Index at a third of the cost per task"
+    url: "https://officechai.com/ai/gemini-helium-matches-claude-opus-5-5-on-artificial-analysis-intelligence-index-at-a-third-of-the-cost-per-task/"
+  - title: "9to5Google — Gemini Helium"
+    url: "https://9to5google.com/2026/12/18/gemini-helium/"
+---
+
+O Google lançou em 18 de dezembro o Gemini Helium, o novo modelo da linha voltada a alto volume: código, subagentes e tarefas do dia a dia. Ele sucede o Gemini Hydrogen, custa o mesmo por token e traz cinco níveis de raciocínio. A avaliação independente publicada no mesmo dia mostra algo que não aparece no anúncio: o nível de raciocínio que você escolhe mexe no custo, mas também na frequência com que o modelo responde errado em vez de admitir que não sabe.
+
+## O que aconteceu
+
+Segundo o anúncio do Google e a documentação da API, o Helium (`gemini-helium`) custa US$ 1,50 por milhão de tokens de entrada e US$ 7,50 por milhão de saída, o mesmo preço do Hydrogen, com janela de 1 milhão de tokens. Os tokens de raciocínio são cobrados como saída. Está disponível na Gemini API, no AI Studio, no Antigravity e no app Gemini, onde virou o modelo padrão do agente.
+
+O modelo tem cinco níveis de raciocínio: `minimal`, `low`, `medium`, `high` (o padrão) e `xhigh`. O `minimal` é novo em relação ao Hydrogen e, segundo o Google, existe para tarefas sensíveis a latência e para atrair cargas que hoje rodam em modelos Flash mais antigos.
+
+Os números do Google são de testes internos: no nível padrão, o Helium alcançaria a melhor nota do Hydrogen usando mais de 40% menos tokens de saída, e o custo de tarefas de código cairia de 20% a 30%. Ainda não há verificação independente desses dois números.
+
+A Artificial Analysis, que mantém um índice próprio de inteligência, publicou sua avaliação no mesmo dia. Os pontos principais:
+
+- **Qualidade**: no `xhigh`, o Helium marca 55 no índice, contra 50 do Hydrogen no mesmo nível. É a mesma nota do Claude Opus 5.5 no nível máximo.
+- **Custo por tarefa**: US$ 3,80 no `xhigh` e US$ 2,28 no `high`. No `high`, o Helium empata com o Hydrogen no `xhigh` (que custa US$ 3,61) por cerca de 37% menos.
+- **Alucinação**: no teste AA-Omniscience, a taxa de alucinação do Helium é de 18% no `xhigh`, 30% no `low` e 59% no `minimal`. O Hydrogen fica em 8%.
+
+Ou seja: o modelo novo é melhor e mais barato no agregado, mas alucina mais que o antecessor, e alucina muito mais quanto menos raciocina.
+
+## Por que importa
+
+Muita equipe trata o nível de raciocínio como um botão de custo e latência. Abaixa o nível em fluxos de alto volume, confere se a resposta "parece boa" e segue. Esses números mostram por que isso é arriscado: no `minimal`, a taxa de alucinação medida é mais de três vezes a do `xhigh`. Em um classificador simples isso pode não importar. Em um fluxo que responde a cliente, extrai dados de contrato ou alimenta outro agente, importa muito.
+
+Há também uma armadilha de migração. "Mesmo preço, modelo melhor" convida a trocar o nome do modelo e pronto. Mas a troca do Hydrogen para o Helium muda justamente a dimensão em que o Hydrogen era forte. Quem escolheu o Hydrogen por errar pouco quando não sabe pode piorar ao migrar, mesmo com a nota geral subindo.
+
+E a documentação traz mudanças de comportamento que quebram suposições, principalmente para quem vem de modelos Flash anteriores. O nível padrão passa a ser `high`, não `medium`, o que aumenta o consumo de tokens se você não configurar nada. `temperature` e `top_p` dentro da faixa são ignorados. Não há cache explícito, só o implícito. E PDFs passam a ser enviados por padrão como imagens das páginas, sem o texto extraído, a menos que você peça as duas camadas.
+
+O próprio Google recomenda o caminho certo: avaliar o modelo em vários níveis e escolher o menor que atinge a sua barra de qualidade. O problema é que a barra de muita gente mede acerto, não a frequência com que o modelo inventa.
+
+## O que fazer na prática
+
+- **Trate o nível de raciocínio como configuração versionada.** Ele afeta custo, latência e qualidade. Deixe explícito no código, revise em pull request e registre nos logs qual nível atendeu cada chamada.
+- **Inclua perguntas sem resposta no seu eval.** Para medir alucinação, o conjunto de teste precisa ter casos em que o certo é dizer "não sei" ou "não está no documento". Rode esse conjunto em cada nível antes de escolher.
+- **Escolha o nível por fluxo, não por modelo.** Roteamento simples pode ir no `minimal`. Extração, respostas a clientes e passos que alimentam outros agentes merecem um nível mais alto ou uma verificação fora do modelo.
+- **Não confie no padrão.** Configure o nível de forma explícita, revise limites de `max_output_tokens` e acompanhe o custo por tarefa concluída nas primeiras semanas.
+- **Revise a entrada de PDFs.** Se o seu pipeline dependia do texto embutido, ative a camada de texto e compare a qualidade da extração antes de migrar.
+- **Migre com tráfego dividido.** O Google não divulgou data de desligamento do Hydrogen, então há tempo para rodar os dois em paralelo e comparar acerto, alucinação e custo com o seu tráfego.
+
+## Em resumo
+
+O Gemini Helium é, no agregado, um modelo melhor que o Hydrogen pelo mesmo preço. Mas a avaliação independente mostra que o nível de raciocínio que reduz o custo também aumenta a taxa de alucinação, e que o Helium inventa mais que o antecessor. Escolha o nível com um eval que meça o que o modelo faz quando não sabe, não só quando acerta.

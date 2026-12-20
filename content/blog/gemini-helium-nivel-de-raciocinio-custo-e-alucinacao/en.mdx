@@ -1,0 +1,60 @@
+---
+title: "Gemini Helium: the thinking level that cuts cost also changes the hallucination rate"
+description: "Google launched Gemini Helium at the same price as Hydrogen, with five thinking levels. An independent evaluation shows the cheapest level is also the one that makes things up most. What this changes in production."
+date: "2026-12-20T11:38:00-03:00"
+tags: ["LLMs", "Gemini", "Costs", "Evaluation"]
+sources:
+  - title: "Google — Introducing Gemini Helium"
+    url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
+  - title: "Gemini API — What's new in Gemini Helium"
+    url: "https://aistudio.google.com/docs/whats-new-gemini-helium"
+  - title: "Artificial Analysis — Gemini Helium"
+    url: "https://artificialanalysis.ai/articles/gemini-helium"
+  - title: "VentureBeat — Google launches Gemini Helium at $1.50/$7.50 and 251 tokens per second"
+    url: "https://venturebeat.com/ai/google-launches-new-faster-more-capable-low-end-ai-model-gemini-helium-at-1-50-7-50-and-251-tokens-per-second"
+  - title: "OfficeChai — Gemini Helium matches Claude Opus 5.5 on Artificial Analysis Intelligence Index at a third of the cost per task"
+    url: "https://officechai.com/ai/gemini-helium-matches-claude-opus-5-5-on-artificial-analysis-intelligence-index-at-a-third-of-the-cost-per-task/"
+  - title: "9to5Google — Gemini Helium"
+    url: "https://9to5google.com/2026/12/18/gemini-helium/"
+---
+
+On December 18, Google launched Gemini Helium, the new model in its high-volume line: code, subagents and everyday tasks. It succeeds Gemini Hydrogen, costs the same per token and comes with five thinking levels. The independent evaluation published the same day shows something the announcement doesn't: the thinking level you pick moves cost, but it also moves how often the model answers wrong instead of admitting it doesn't know.
+
+## What happened
+
+According to Google's announcement and the API documentation, Helium (`gemini-helium`) costs US$1.50 per million input tokens and US$7.50 per million output tokens, the same price as Hydrogen, with a 1-million-token context window. Thinking tokens are billed as output. It is available in the Gemini API, AI Studio, Antigravity and the Gemini app, where it became the default model for the agent.
+
+The model has five thinking levels: `minimal`, `low`, `medium`, `high` (the default) and `xhigh`. `minimal` is new compared with Hydrogen and, according to Google, is there for latency-sensitive tasks and to win over workloads that currently run on older Flash models.
+
+Google's numbers come from internal tests: at the default level, Helium would reach Hydrogen's best score using more than 40% fewer output tokens, and the cost of coding tasks would drop by 20% to 30%. Neither figure has been independently verified yet.
+
+Artificial Analysis, which maintains its own intelligence index, published its evaluation the same day. The main points:
+
+- **Quality**: at `xhigh`, Helium scores 55 on the index, against 50 for Hydrogen at the same level. That matches Claude Opus 5.5 at its maximum level.
+- **Cost per task**: US$3.80 at `xhigh` and US$2.28 at `high`. At `high`, Helium ties Hydrogen at `xhigh` (which costs US$3.61) for about 37% less.
+- **Hallucination**: on the AA-Omniscience test, Helium's hallucination rate is 18% at `xhigh`, 30% at `low` and 59% at `minimal`. Hydrogen sits at 8%.
+
+In other words: the new model is better and cheaper overall, but it hallucinates more than its predecessor, and much more the less it thinks.
+
+## Why it matters
+
+Many teams treat the thinking level as a cost and latency knob. They turn it down on high-volume flows, check that the answer "looks good" and move on. These numbers show why that is risky: at `minimal`, the measured hallucination rate is more than three times the `xhigh` rate. In a simple classifier that may not matter. In a flow that answers customers, extracts contract data or feeds another agent, it matters a lot.
+
+There is also a migration trap. "Same price, better model" invites you to swap the model name and be done. But moving from Hydrogen to Helium changes exactly the dimension where Hydrogen was strong. If you chose Hydrogen because it rarely errs when it doesn't know, you may get worse by migrating, even as the overall score goes up.
+
+The documentation also lists behavior changes that break assumptions, especially for teams coming from earlier Flash models. The default level is now `high`, not `medium`, which raises token usage if you configure nothing. In-range `temperature` and `top_p` are ignored. There is no explicit caching, only implicit. And PDFs are now sent by default as page images, without extracted text, unless you ask for both layers.
+
+Google itself recommends the right path: evaluate the model at several levels and pick the lowest one that meets your quality bar. The problem is that many teams' bar measures correct answers, not how often the model makes things up.
+
+## What to do in practice
+
+- **Treat the thinking level as versioned configuration.** It affects cost, latency and quality. Make it explicit in code, review it in pull requests and log which level served each call.
+- **Add unanswerable questions to your eval.** To measure hallucination, the test set needs cases where the right answer is "I don't know" or "it's not in the document". Run that set at each level before choosing.
+- **Choose the level per flow, not per model.** Simple routing can run at `minimal`. Extraction, customer-facing answers and steps that feed other agents deserve a higher level or a check outside the model.
+- **Don't trust the default.** Set the level explicitly, review `max_output_tokens` limits and track cost per completed task during the first weeks.
+- **Review your PDF input.** If your pipeline relied on embedded text, turn on the text layer and compare extraction quality before migrating.
+- **Migrate with split traffic.** Google has not announced a shutdown date for Hydrogen, so there is time to run both in parallel and compare accuracy, hallucination and cost on your own traffic.
+
+## In short
+
+Gemini Helium is, overall, a better model than Hydrogen at the same price. But the independent evaluation shows that the thinking level that lowers cost also raises the hallucination rate, and that Helium makes things up more than its predecessor. Pick the level with an eval that measures what the model does when it doesn't know, not just when it gets it right.
