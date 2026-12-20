@@ -1,0 +1,68 @@
+---
+title: "Claude vai bloquear pesquisa de pré-treino, e a recusa chega como HTTP 200"
+description: "A Anthropic anunciou que o próximo Opus vai recusar trabalho de pré-treino de LLMs, com troca visível para um modelo anterior. O que isso muda para quem opera IA em produção."
+date: "2026-12-20T08:50:00-03:00"
+tags: ["Anthropic", "LLMs", "Governança", "Produção"]
+sources:
+  - title: "Anthropic — Expanding our safeguards on AI research"
+    url: "https://www.anthropic.com/news/expanding-safeguards-ai-research"
+  - title: "Claude Platform Docs — Refusals and fallback"
+    url: "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"
+  - title: "The Express Tribune — Anthropic expands Claude safeguards on AI research"
+    url: "https://tribune.com.pk/story/2646393/anthropic-expands-claude-safeguards-on-ai-research"
+  - title: "Data Studios — Claude's next Opus model will block LLM pretraining work at all sizes"
+    url: "https://www.datastudios.org/post/claude-next-opus-blocks-llm-pretraining-research-fallback-earlier-model"
+---
+
+A Anthropic anunciou em 18 de dezembro que, a partir do próximo modelo Opus, o Claude vai bloquear pedidos de pesquisa sobre pré-treino de LLMs, a primeira etapa da construção de um modelo de linguagem. O texto é assinado por Sam McCandlish, cofundador e Responsible Scaling Officer da empresa. Não há data para o novo Opus.
+
+Parece notícia só para laboratórios de IA. Mas ela mostra algo que vale para qualquer empresa que usa modelos de terceiros: o fornecedor decide quais categorias de trabalho o modelo aceita, e essa lista muda. Quando muda, a sua aplicação precisa perceber.
+
+## O que aconteceu
+
+Segundo o anúncio da Anthropic:
+
+- **O que será bloqueado**: pesquisa sobre dados de pré-treino, tokenizadores, arquiteturas de modelo, otimizadores e escalonamento, em modelos de qualquer tamanho.
+- **O que não é alvo**: programação em geral e machine learning fora de LLMs, como modelos financeiros, sistemas de recomendação e ferramentas antifraude. A maior parte do trabalho com aprendizado por reforço e com kernels não será bloqueada nesse modelo, mas a empresa diz que modelos futuros podem passar a bloquear aprendizado por reforço.
+- **Para quem vale**: para todos os usuários, por padrão. Não foi anunciado programa de exceção. Os modelos internos de pesquisa da Anthropic não têm essas limitações.
+- **Como aparece**: o bloqueio é visível. Nos apps da Anthropic, o trabalho bloqueado passa automaticamente para um modelo anterior do Claude. Na API, o desenvolvedor pode optar por essa troca.
+- **Erros esperados**: a própria empresa admite que os bloqueios não serão perfeitos e que vão pegar pesquisa legítima e, às vezes, trabalho sem relação com o tema.
+
+Há uma segunda medida, separada do bloqueio. Desde o Claude Fable 5.2, lançado em novembro, a Anthropic muda o treino dos modelos públicos para limitar quanto cada versão melhora em métodos de pré-treino, arquiteturas e kernels. A empresa diz que, numa avaliação interna, programação geral e ML tradicional ficaram dentro da margem de ruído. É um resultado do fabricante, sem verificação independente.
+
+A justificativa é que ganhos de eficiência de algoritmo se espalham rápido e não podem ser recolhidos depois. A Anthropic reconhece que a decisão já frustrou parte dos clientes.
+
+## Como a recusa chega na API
+
+É aqui que está o ponto prático. A documentação da plataforma descreve como recusas por segurança funcionam hoje:
+
+- A recusa volta com **HTTP 200**, não como erro. O sinal é `stop_reason: "refusal"`, e o campo `stop_details` traz uma categoria. Uma delas, `frontier_llm`, cobre pedidos que poderiam acelerar o desenvolvimento de IA de fronteira. A Anthropic ainda não disse se os novos bloqueios vão usar essa mesma categoria.
+- A recusa pode acontecer antes de qualquer resposta ou no meio do streaming. Saída parcial deve ser tratada como incompleta.
+- Na categoria `frontier_llm`, a documentação diz que a recusa é cobrada mesmo antes de qualquer saída (regra informada como vigente em setembro de 2026 e sujeita a mudança). Recusas também contam no limite de requisições.
+- Existe um **fallback no servidor**, em beta: com o cabeçalho `server-side-fallback-2026-07-01`, o parâmetro `fallbacks` aceita `"default"` ou uma lista de até três modelos. O campo `model` da resposta mostra quem respondeu de fato.
+- O fallback não funciona na Message Batches API e não se propaga para chamadas feitas durante a execução de ferramentas, como subagentes. Depois de uma troca, os turnos seguintes da conversa vão direto para o modelo de fallback por cerca de uma hora.
+
+A própria documentação alerta: como a recusa vem com HTTP 200, ela é invisível para o monitoramento de taxa de erro.
+
+## Por que importa
+
+Três coisas mudam para quem lidera IA em produção.
+
+Primeiro, **a resposta pode vir de um modelo diferente do que você pediu**. Se a sua avaliação, o seu custo e o seu SLA foram calculados para um modelo, uma troca no meio da conversa altera os três. O campo `model` da resposta passa a ser dado de observabilidade, não detalhe.
+
+Segundo, **o dashboard pode estar verde com o produto quebrado**. Uma recusa em lote no processamento noturno aparece como "sucesso" no status HTTP. Sem métrica própria para `stop_reason`, o primeiro alerta pode ser um usuário reclamando.
+
+Terceiro, **a política de uso é uma dependência que muda**. O bloqueio anunciado mira pesquisa de LLMs, mas a mecânica é genérica: o fornecedor define categorias, e categorias novas podem surgir. Times que fazem ajuste fino, avaliação de modelos ou otimização de inferência estão mais perto da fronteira do bloqueio do que parece, e a Anthropic já avisou que haverá falsos positivos.
+
+## O que fazer na prática
+
+- **Meça recusas como métrica separada**: conte `stop_reason: "refusal"` por categoria, rota e cliente, com alerta próprio. Não dependa da taxa de erro HTTP.
+- **Registre o modelo que respondeu**: grave o campo `model` de cada resposta nos seus traces e compare com o modelo pedido. Troca de modelo precisa aparecer no dashboard.
+- **Decida o fallback de propósito**: ligar o fallback mantém o fluxo andando, mas com outro modelo. Para tarefas em que a qualidade importa mais que a continuidade, pode ser melhor parar e avisar.
+- **Cubra todos os caminhos**: se usa batches ou subagentes, configure o tratamento de recusa em cada um, porque o fallback do servidor não chega lá.
+- **Mapeie os casos de uso perto da fronteira**: liste fluxos que envolvem treino, arquitetura, tokenização ou benchmarks de modelos e rode o seu conjunto de avaliação neles assim que o novo Opus sair.
+- **Tenha plano B por categoria**: para trabalho que pode ser bloqueado, defina antes qual modelo ou fornecedor assume, e avalie essa alternativa com os mesmos testes.
+
+## Em resumo
+
+A Anthropic vai bloquear pesquisa de pré-treino de LLMs a partir do próximo Opus, com troca visível para um modelo anterior e falsos positivos admitidos. Para a maioria das empresas, o tema bloqueado não é o problema. O problema é operacional: recusas chegam como sucesso HTTP, a troca de modelo muda custo e qualidade, e a lista do que o fornecedor aceita é uma dependência que precisa de monitoramento como qualquer outra.
