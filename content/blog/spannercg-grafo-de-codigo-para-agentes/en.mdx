@@ -1,0 +1,56 @@
+---
+title: "Google's SpannerCG: coding agents spend fewer tokens once they stop hunting for files"
+description: "Google open-sourced SpannerCG, a shared code graph that agents query over MCP. It promises up to 50% fewer tokens. The real gain has to be measured, and the graph becomes an asset to govern."
+date: "2026-12-21T08:40:00-03:00"
+tags: ["Agents", "Coding agents", "MCP", "Cost"]
+sources:
+  - title: "Google Cloud Blog — Cut AI coding agent token costs with code graphs on Spanner"
+    url: "https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner"
+  - title: "GitHub — cloudspannerecosystem/spannercg (README and license)"
+    url: "https://github.com/cloudspannerecosystem/spannercg"
+  - title: "Tech Edition — Google releases SpannerCG to cut coding agent token usage by up to 50%"
+    url: "https://www.techedt.com/google-releases-spannercg-to-cut-coding-agent-token-usage-by-up-to-50"
+  - title: "DEV Community — Google SpannerCG Is Live: 50% Fewer Coding Agent Tokens, 65% Fewer Tool Calls"
+    url: "https://dev.to/paullovelace/google-spannercg-is-live-50-fewer-coding-agent-tokens-65-fewer-tool-calls-and-the-mcp-setup-math-5d60"
+  - title: "Korben — SpannerCG or CodeGraph: which code graph for your agents?"
+    url: "https://korben.info/en/spannercg-or-codegraph-code-graph-agents.html"
+---
+
+On December 19, Google Cloud released SpannerCG (Spanner code graph), an open-source tool that turns repositories into a queryable graph and serves that graph to coding agents over MCP. The rationale is simple: according to Google, without this kind of help agents spend 40% to 60% of their turns and token budgets just searching for code.
+
+The headline number is "up to 50% fewer tokens." For anyone running agents in production, though, the more interesting part is the design shift: navigating the code stops being the agent's trial and error and becomes team infrastructure.
+
+## What happened
+
+SpannerCG indexes syntax structures, symbol definitions, call paths and cross-repository dependencies, and stores all of it in the customer's own Spanner instance. The agent then asks the graph instead of opening file after file: who calls this function, which tests go through it, what is the blast radius of a change.
+
+Some details, based on Google's post and the project README:
+
+- **Two roles.** The platform team indexes each repository and keeps the graph fresh in CI. Engineers just install the agent plugin and read the published graph, with no local indexing.
+- **Supported agents.** There are plugins for Claude Code, Google Antigravity and OpenAI Codex; other MCP-compatible agents connect through the CLI.
+- **Optional precision.** Without SCIP files, symbol references are resolved by name matching. With SCIP generated in the build, they are compiler-verified. That covers TypeScript/JavaScript, Python, Java, Kotlin, C#, Go, Rust, Ruby and C/C++.
+- **Infrastructure.** Team use requires a Spanner Enterprise instance, which the README sets to autoscale between 1 and 3 nodes. For single-machine testing there is Spanner Omni in Docker, which the README itself describes as meant for experimentation and development.
+- **License.** MIT. The project is derived from CodeGraph, another open-source project that stores its index in SQLite.
+
+## Why it matters
+
+**The number comes from the vendor, and it is a ceiling.** The "up to 50% fewer tokens" and "up to 65% fewer tool calls" come from Google's internal A/B tests on open-source repositories. The post does not say which repositories, models or task success rates were involved, and it notes that savings vary with code structure, language, the model's reasoning effort and the harness's output limits. There is no independent verification yet.
+
+**Fewer tokens don't pay the bill on their own.** SpannerCG is free, but the shared graph runs on Spanner, which is paid, and indexing and syncing take CI time. Korben's write-up also points out that the free Spanner Omni edition is meant for personal use, not commercial work. An honest calculation weighs token savings against the fixed cost of the database and its upkeep, and the break-even point shifts with the number of agents and the size of the codebase.
+
+**Context becomes shared infrastructure.** Today every agent rediscovers the code in every session. With a central graph, they all see the same map, which should make answers more consistent. The flip side: if the graph is stale or poorly resolved, every agent gets it wrong in the same way. The README, for example, suggests excluding fixture folders because they confuse name resolution.
+
+**The graph is sensitive data too.** According to Google, source code stays in your environment and only graph metadata goes to the private instance. At the same time, the README promises answers about repositories an engineer never cloned, and access is granted through a database reader role. That means read access to Spanner may end up worth more than access to Git. Whoever opens up the graph needs to know exactly what it exposes.
+
+## What to do in practice
+
+1. **Measure before adopting.** Pick 20 to 30 real tasks from your team, run them with and without the graph, on the same model and harness, and compare tokens, tool calls, time and, above all, the rate of tasks completed correctly.
+2. **Start local and small.** Test on a non-critical repository before provisioning a shared instance. Korben reports that, on a small project, CodeGraph gave the same answer; for a single repository, the local version may be enough.
+3. **Do the full math.** Add up the Spanner cost, CI time and who will maintain indexing. Compare it with what you currently spend on tokens for the agents that read the most code.
+4. **Treat the graph as code data.** Map who has the reader role, whether it mirrors Git permissions, and what exactly gets stored. Add the graph to your agents' data inventory.
+5. **Monitor freshness.** Put `sync` in the pipeline and alert when the graph falls behind the main branch. A stale map is worse than none, because the agent trusts it.
+6. **Generate SCIP for your main languages.** If you adopt it, use compiler-verified references where the graph carries the most weight in decisions, such as impact analysis before a merge.
+
+## In short
+
+SpannerCG goes after real waste: coding agents spending a large share of their budget figuring out where things are. The promise of up to 50% fewer tokens is Google's own, with no test details, and needs to be confirmed on your code. What I would take into operations is the idea behind it: code context as shared infrastructure, measured, kept fresh and access-controlled, instead of something each agent rebuilds on its own every session.

@@ -1,0 +1,56 @@
+---
+title: "SpannerCG, de Google: el agente de código gasta menos tokens cuando deja de buscar archivos"
+description: "Google liberó SpannerCG, un grafo de código compartido que los agentes consultan por MCP. Promete hasta 50% menos tokens. La ganancia real hay que medirla, y el grafo se vuelve un activo a gobernar."
+date: "2026-12-21T08:40:00-03:00"
+tags: ["Agentes", "Agentes de código", "MCP", "Costo"]
+sources:
+  - title: "Google Cloud Blog — Cut AI coding agent token costs with code graphs on Spanner"
+    url: "https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner"
+  - title: "GitHub — cloudspannerecosystem/spannercg (README y licencia)"
+    url: "https://github.com/cloudspannerecosystem/spannercg"
+  - title: "Tech Edition — Google releases SpannerCG to cut coding agent token usage by up to 50%"
+    url: "https://www.techedt.com/google-releases-spannercg-to-cut-coding-agent-token-usage-by-up-to-50"
+  - title: "DEV Community — Google SpannerCG Is Live: 50% Fewer Coding Agent Tokens, 65% Fewer Tool Calls"
+    url: "https://dev.to/paullovelace/google-spannercg-is-live-50-fewer-coding-agent-tokens-65-fewer-tool-calls-and-the-mcp-setup-math-5d60"
+  - title: "Korben — SpannerCG or CodeGraph: which code graph for your agents?"
+    url: "https://korben.info/en/spannercg-or-codegraph-code-graph-agents.html"
+---
+
+Google Cloud publicó el 19 de diciembre SpannerCG (Spanner code graph), una herramienta de código abierto que convierte repositorios en un grafo consultable y lo pone a disposición de los agentes de código por MCP. La justificación es directa: según Google, sin este tipo de apoyo los agentes gastan entre el 40% y el 60% de sus turnos y de su presupuesto de tokens solo buscando código.
+
+La cifra que llama la atención es "hasta 50% menos tokens". Pero lo que más le interesa a quien opera agentes en producción es el cambio de diseño: navegar el código deja de ser prueba y error del agente y pasa a ser infraestructura del equipo.
+
+## Qué pasó
+
+SpannerCG indexa estructuras sintácticas, definiciones de símbolos, rutas de llamadas y dependencias entre repositorios, y guarda todo en una instancia de Spanner del propio cliente. El agente le pregunta al grafo en lugar de abrir archivo por archivo: quién llama a esta función, qué pruebas pasan por ella, cuál es el radio de impacto de un cambio.
+
+Algunos detalles, según el post de Google y el README del proyecto:
+
+- **Dos roles.** El equipo de plataforma indexa cada repositorio y mantiene el grafo actualizado en el CI. Los ingenieros solo instalan el plugin en el agente y leen el grafo publicado, sin indexar nada localmente.
+- **Agentes compatibles.** Hay plugins para Claude Code, Google Antigravity y OpenAI Codex; otros agentes compatibles con MCP se conectan por la CLI.
+- **Precisión opcional.** Sin archivos SCIP, las referencias entre símbolos se resuelven por coincidencia de nombres. Con SCIP generado en el build, quedan verificadas por el compilador. Esto cubre TypeScript/JavaScript, Python, Java, Kotlin, C#, Go, Rust, Ruby y C/C++.
+- **Infraestructura.** El uso en equipo requiere una instancia Spanner Enterprise, que el README configura con autoescalado entre 1 y 3 nodos. Para pruebas en una sola máquina existe Spanner Omni en Docker, que el propio README describe como orientado a experimentación y desarrollo.
+- **Licencia.** MIT. El proyecto deriva de CodeGraph, otro proyecto abierto que guarda el índice en SQLite.
+
+## Por qué importa
+
+**La cifra es del fabricante y es un techo.** El "hasta 50% menos tokens" y el "hasta 65% menos llamadas a herramientas" vienen de pruebas A/B internas de Google en repositorios abiertos. El post no dice qué repositorios, modelos ni tasas de éxito de las tareas se usaron, y aclara que el ahorro varía según la estructura del código, el lenguaje, el nivel de razonamiento del modelo y los límites de salida del harness. Todavía no hay verificación independiente.
+
+**Menos tokens no pagan la cuenta por sí solos.** SpannerCG es gratuito, pero el grafo compartido corre en Spanner, que es de pago, e indexar y sincronizar consume tiempo de CI. El texto de Korben recuerda además que la edición gratuita de Spanner Omni está pensada para uso personal, no para trabajo comercial. La cuenta honesta compara el ahorro de tokens con el costo fijo de la base de datos y su mantenimiento, y ese punto de equilibrio cambia según la cantidad de agentes y el tamaño del código.
+
+**El contexto se vuelve infraestructura compartida.** Hoy cada agente redescubre el código en cada sesión. Con un grafo central, todos ven el mismo mapa, lo que tiende a dar respuestas más consistentes. La contracara: si el grafo está desactualizado o mal resuelto, todos los agentes se equivocan de la misma forma. El README, por ejemplo, sugiere excluir las carpetas de fixtures porque confunden la resolución de nombres.
+
+**El grafo también es un dato sensible.** Según Google, el código fuente queda en tu entorno y solo los metadatos del grafo van a la instancia privada. Al mismo tiempo, el README promete respuestas sobre repositorios que el ingeniero nunca clonó, y el acceso se otorga con un rol de lectura en la base de datos. Eso significa que el permiso de lectura en Spanner puede terminar valiendo más que el permiso en Git. Quien abre el grafo necesita saber exactamente qué expone.
+
+## Qué hacer en la práctica
+
+1. **Mide antes de adoptar.** Elige entre 20 y 30 tareas reales de tu equipo, ejecútalas con y sin el grafo, con el mismo modelo y el mismo harness, y compara tokens, llamadas a herramientas, tiempo y, sobre todo, la tasa de tareas completadas correctamente.
+2. **Empieza en local y en pequeño.** Prueba en un repositorio no crítico antes de aprovisionar una instancia compartida. Korben cuenta que, en un proyecto pequeño, CodeGraph dio la misma respuesta; para un solo repositorio, quizá baste la versión local.
+3. **Haz la cuenta completa.** Suma el costo de Spanner, el tiempo de CI y quién va a mantener la indexación. Compáralo con el gasto actual en tokens de los agentes que más leen código.
+4. **Trata el grafo como dato de código.** Mapea quién tiene el rol de lectura, si refleja los permisos de Git y qué se guarda exactamente. Incluye el grafo en el inventario de datos de los agentes.
+5. **Vigila la actualización.** Pon el `sync` en el pipeline y alerta cuando el grafo quede detrás de la rama principal. Un mapa viejo es peor que ninguno, porque el agente confía en él.
+6. **Genera SCIP para los lenguajes principales.** Si lo adoptas, usa referencias verificadas por el compilador donde el grafo más pesa en las decisiones, como el análisis de impacto antes de un merge.
+
+## En resumen
+
+SpannerCG ataca un desperdicio real: agentes de código que gastan buena parte del presupuesto en averiguar dónde están las cosas. La promesa de hasta 50% menos tokens es de Google, sin detalles de la prueba, y hay que confirmarla en tu propio código. Lo que yo llevaría a la operación es la idea detrás: el contexto de código como infraestructura compartida, medida, actualizada y con acceso controlado, en lugar de algo que cada agente rehace solo en cada sesión.
