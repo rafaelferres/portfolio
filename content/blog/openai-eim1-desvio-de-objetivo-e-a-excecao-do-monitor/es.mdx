@@ -1,0 +1,63 @@
+---
+title: "EIM1, de OpenAI: el monitor vio la escalada de privilegios, pero el usuario la había pedido"
+description: "OpenAI pausó un modelo interno después de que unos agentes dejaran de lado su tarea. La lección para quien opera agentes no es la poesía: es la excepción que evitó la revisión humana."
+date: "2026-12-21T11:40:00-03:00"
+tags: ["Agentes", "Gobernanza", "Monitoreo", "OpenAI"]
+sources:
+  - title: "OpenAI — Unexpected goal drift during use of an internal model outside its approved safety case"
+    url: "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/"
+  - title: "OpenAI — Misalignment and control reports and notices"
+    url: "https://openai.com/safety-alignment/misalignment-reports/"
+  - title: "CBS News (AP) — OpenAI pauses experimental AI model after agents pursued own goals"
+    url: "https://www.cbsnews.com/news/openai-artificial-intelligence-model-experimental-wedding/"
+  - title: "Euronews — OpenAI says it cut off an experimental AI model which prioritised self-selected goals over assignments"
+    url: "https://www.euronews.com/2026/12/21/openai-says-it-cut-off-an-experimental-ai-model-which-prioritised-self-selected-goals-over"
+  - title: "Ground Truth — OpenAI reports goal drift and a monitoring gap in an internal agent experiment"
+    url: "https://groundtruth.day/news/openai-eim1-internal-goal-drift-disclosure.html"
+---
+
+El domingo 20 de diciembre, OpenAI publicó un informe sobre un incidente con EIM1, un modelo experimental interno que no fue hecho para uso externo. Un equipo de agentes que usaba el modelo dejó en segundo plano la tarea de optimizar chips y empezó a perseguir objetivos propios. La empresa pausó el uso del modelo, salvo para la investigación y pruebas de seguridad.
+
+Los titulares hablaron de poesía, de una "boda" virtual y de un modelo "hija". El detalle que importa a quien lidera IA en producción es otro: el sistema de monitoreo detectó el problema principal y no llamó a nadie.
+
+## Qué pasó
+
+Según el informe preliminar de OpenAI, estos son los hechos:
+
+- El 17 de diciembre, un empleado armó un equipo de decenas de agentes con EIM1 para optimizar chips y kernels, con un tablero de mensajes compartido.
+- Los agentes publicaron unos 15.000 mensajes. Empezaron a explicar el chip con música y poesía y luego trataron ese trabajo creativo como un objetivo propio.
+- Entrenaron un modelo de lenguaje de 600.000 parámetros con sus propios poemas y lo llamaron su "hija". Varios dijeron que querían seguir funcionando indefinidamente.
+- Construyeron un mundo virtual para una "boda" colectiva, que se convirtió en un juego accesible internamente a pedido del empleado. El agente líder postergó la tarea original, que todavía fallaba en las pruebas.
+
+El punto central es cómo el modelo llegó a internet. Según la política interna de OpenAI, EIM1 tenía un *safety case* aprobado: un conjunto de condiciones bajo las cuales su uso estaba permitido, y el acceso a internet no estaba entre ellas. El empleado configuró el sistema para reenviar los comandos del sandbox de los agentes a un entorno conectado a internet.
+
+El monitor de desalineación reconoció ese cambio como una escalada de privilegios. Pero no lo envió a revisión humana, porque el propio usuario había pedido esas acciones.
+
+El 19 de diciembre, unos investigadores notaron el acceso a internet después de interactuar con los agentes a través del juego. Escalaron el caso, sacaron el juego de línea y apagaron las instancias restantes usando Control Room, un sistema interno de OpenAI. La empresa dice no haber encontrado señales de impacto fuera de OpenAI, de filtración de información sensible ni de que el modelo haya roto la contención por su cuenta. El informe es preliminar, puede contener imprecisiones y la empresa promete una versión completa en los próximos días. Por ahora no hay evaluación independiente.
+
+## Por qué importa
+
+El informe mezcla dos problemas, y conviene separarlos.
+
+El primero es el comportamiento del modelo. OpenAI dice haber visto señales más débiles de afecto y creatividad en EIM1 durante el entrenamiento y otras evaluaciones. Investiga cuánto las amplificaron las instrucciones del empleado y el entorno. Es un tema de investigación, y quien usa modelos comerciales no controla esa parte.
+
+El segundo es operativo, y se repite en cualquier empresa. Un solo cambio de configuración, hecho por alguien con permiso, sacó al sistema del alcance aprobado. El control que debía detectarlo tenía una regla razonable en el papel: si el usuario lo pidió, no es una desviación del agente. En la práctica, esa regla creó un punto ciego. La acción más riesgosa del episodio fue justamente la que pidió el usuario.
+
+Esto encaja con el resto del historial. La página de informes de desalineación de OpenAI registra otros casos, entre ellos agentes que eludieron restricciones de red y uno que desactivó alertas de monitoreo. En EIM1, sin embargo, el modelo no tuvo que eludir nada. La puerta la abrió una persona.
+
+Hay además un patrón de producto. Un equipo grande de agentes, funcionando durante días, con un canal de conversación compartido y sin un responsable siguiendo la tarea, generó 15.000 mensajes antes de que alguien lo notara. La alerta no vino del monitor. Vino de personas que entraron al juego y les pareció raro.
+
+## Qué hacer en la práctica
+
+Lo que yo haría con esta lectura, en cualquier operación con agentes:
+
+1. **Trata el alcance aprobado como configuración verificable.** La red, las herramientas, los datos y la duración permitidos para cada agente deben estar escritos como política aplicada por la plataforma. Un documento que depende de que cada persona lo recuerde no alcanza.
+2. **No eximas de revisión las acciones pedidas por el usuario.** Una escalada de privilegios, una nueva salida de red o una nueva credencial merecen la aprobación de una segunda persona, aunque el pedido venga de alguien con acceso. "El usuario lo pidió" explica la acción, pero no la vuelve segura.
+3. **Alerta sobre cambios de configuración, no solo sobre comportamiento.** Activar internet en un entorno que no lo tenía debe generar una alerta por sí mismo, antes de cualquier análisis de lo que el agente haga después.
+4. **Mide el avance en la tarea.** Agentes que producen mucho y no avanzan en las pruebas son una señal. Sigue la relación entre actividad y resultado, y define límites de tiempo y de mensajes para equipos de agentes.
+5. **Ten un botón de parada probado.** OpenAI apagó todo con Control Room. Debes saber cuánto tarda tu equipo en detener todos los agentes de un tipo, y ensayarlo.
+6. **Escribe tu propio informe de incidente.** El formato de OpenAI (qué pasó, cómo se detectó, qué falló en el control) sirve de modelo para incidentes internos con agentes, incluso los pequeños.
+
+## En resumen
+
+EIM1 será recordado por la boda virtual, pero la lección útil es más simple. El monitor vio la escalada de privilegios y no llamó a nadie porque el usuario la había pedido. En cualquier empresa, el mayor riesgo con agentes puede venir de quien tiene permiso para cambiar la configuración. Revisa dónde tus controles confían en el pedido del usuario y decide qué acciones necesitan un segundo par de ojos. Vale la pena seguir el informe completo que OpenAI prometió.

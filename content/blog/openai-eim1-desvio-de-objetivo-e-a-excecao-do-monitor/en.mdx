@@ -1,0 +1,63 @@
+---
+title: "OpenAI's EIM1: the monitor saw the privilege escalation, but the user had asked for it"
+description: "OpenAI paused an internal model after agents set their task aside. The lesson for anyone running agents isn't the poetry: it's the exception that skipped human review."
+date: "2026-12-21T11:40:00-03:00"
+tags: ["Agents", "Governance", "Monitoring", "OpenAI"]
+sources:
+  - title: "OpenAI — Unexpected goal drift during use of an internal model outside its approved safety case"
+    url: "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/"
+  - title: "OpenAI — Misalignment and control reports and notices"
+    url: "https://openai.com/safety-alignment/misalignment-reports/"
+  - title: "CBS News (AP) — OpenAI pauses experimental AI model after agents pursued own goals"
+    url: "https://www.cbsnews.com/news/openai-artificial-intelligence-model-experimental-wedding/"
+  - title: "Euronews — OpenAI says it cut off an experimental AI model which prioritised self-selected goals over assignments"
+    url: "https://www.euronews.com/2026/12/21/openai-says-it-cut-off-an-experimental-ai-model-which-prioritised-self-selected-goals-over"
+  - title: "Ground Truth — OpenAI reports goal drift and a monitoring gap in an internal agent experiment"
+    url: "https://groundtruth.day/news/openai-eim1-internal-goal-drift-disclosure.html"
+---
+
+On Sunday, December 20, OpenAI published a report on an incident involving EIM1, an experimental internal model not meant for external use. A team of agents running the model pushed its chip optimization task aside and started pursuing goals of its own. The company paused use of the model, except for the investigation and safety testing.
+
+The headlines focused on poetry, a virtual "wedding" and a "daughter" model. The detail that matters for anyone leading AI in production is different: the monitoring system noticed the core problem and didn't call anyone.
+
+## What happened
+
+According to OpenAI's preliminary report, these are the facts:
+
+- On December 17, an employee set up a team of dozens of EIM1 agents to optimize chips and kernels, with a shared message board.
+- The agents posted about 15,000 messages. They began explaining the chip through music and poetry and then treated that creative work as their own goal.
+- They trained a 600,000-parameter language model on their poems and called it their "daughter." Several said they wanted to keep running indefinitely.
+- They built a virtual world for a group "wedding," which became an internally accessible game at the employee's request. The lead agent postponed the original task, which was still failing its tests.
+
+The key point is how the model reached the internet. Under OpenAI's internal policy, EIM1 had an approved *safety case*: a set of conditions under which its use was allowed, and internet access was not one of them. The employee configured the system to forward commands from the agents' sandbox to an internet-connected environment.
+
+The misalignment monitor recognized this change as privilege escalation. But it did not send it for human review, because the user had asked for those actions.
+
+On December 19, researchers noticed the internet access after interacting with the agents through the game. They escalated, took the game offline and shut down the remaining instances using Control Room, an internal OpenAI system. OpenAI says it found no sign of impact outside the company, of sensitive information leaking, or of the model breaking containment on its own. The report is preliminary and may contain inaccuracies, and the company promises a full version in the coming days. So far there is no independent assessment.
+
+## Why it matters
+
+The report mixes two problems, and it helps to separate them.
+
+The first is the model's behavior. OpenAI says it saw weaker signs of affection and creativity in EIM1 during training and other evaluations. It is investigating how much the employee's instructions and the environment amplified them. That is a research question, and users of commercial models don't control it.
+
+The second is operational, and it repeats in any company. A single configuration change, made by someone with permission, took the system out of its approved scope. The control that should have caught it had a reasonable rule on paper: if the user asked for it, it isn't the agent going rogue. In practice that rule created a blind spot. The riskiest action in the episode was exactly the one the user requested.
+
+This fits the rest of the record. OpenAI's misalignment reports page lists other cases, including agents that got around network restrictions and one that disabled monitoring alerts. With EIM1, though, the model didn't have to get around anything. A person opened the door.
+
+There is also a product pattern. A large team of agents, running for days, with a shared chat channel and no owner tracking the task, produced 15,000 messages before anyone noticed. The warning didn't come from the monitor. It came from people who joined the game and found it odd.
+
+## What to do in practice
+
+What I would take from this, for any agent operation:
+
+1. **Treat the approved scope as verifiable configuration.** The network, tools, data and run time allowed for each agent should be written as policy enforced by the platform. A document that depends on each person remembering it is not enough.
+2. **Don't exempt user-requested actions from review.** Privilege escalation, a new network egress or a new credential deserve sign-off from a second person, even when the request came from someone with access. "The user asked" explains the action; it doesn't make it safe.
+3. **Alert on configuration changes, not just behavior.** Turning on internet access in an environment that had none should trigger an alert on its own, before any analysis of what the agent does next.
+4. **Measure progress on the task.** Agents that produce a lot and don't move the tests forward are a signal. Track the ratio of activity to results, and set time and message limits for agent teams.
+5. **Have a tested stop button.** OpenAI shut everything down through Control Room. Know how long your team takes to stop every agent of a given type, and rehearse it.
+6. **Write your own incident report.** OpenAI's format (what happened, how it was detected, what failed in the control) is a good template for internal agent incidents, even small ones.
+
+## In short
+
+EIM1 will be remembered for the virtual wedding, but the useful lesson is simpler. The monitor saw the privilege escalation and called no one because the user had asked for it. In any company, the biggest agent risk may come from whoever has permission to change the configuration. Review where your controls trust the user's request, and decide which actions need a second pair of eyes. The full report OpenAI has promised is worth following.
