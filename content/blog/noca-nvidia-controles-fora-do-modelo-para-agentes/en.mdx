@@ -1,0 +1,61 @@
+---
+title: "NVIDIA's NOCA: the computer-use agent proposes, and code decides"
+description: "NVIDIA open-sourced NOCA, a framework for agents that operate desktops, browsers and terminals. The core idea: the agent's limits live outside the model, in five deterministic controls."
+date: "2026-12-21T18:40:00-03:00"
+tags: ["Agents", "Computer use", "Security", "NVIDIA"]
+sources:
+  - title: "NVIDIA Research — Five Controls That Help Keep Computer-Use Agents Within Scope"
+    url: "https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope"
+  - title: "NVIDIA Docs — NOCA: How it works"
+    url: "https://docs.nvidia.com/noca/docs/how-it-works.md"
+  - title: "NVIDIA Docs — NOCA: Overview"
+    url: "https://docs.nvidia.com/noca/docs/overview.md"
+  - title: "The Circuitry — Nvidia releases NOCA, an open computer-use agent with five security controls"
+    url: "https://thecircuitry.to/article/nvidia-releases-noca-an-open-computer-use-agent-with-five-security-controls"
+  - title: "Digest AI — NVIDIA-Labs introduces Open Computer Agent for secure computer use"
+    url: "https://digestai.news/story/nvidia-labs-introduces-open-computer-agent-for-secure-computer-use"
+---
+
+On December 18, NVIDIA published NOCA (NVIDIA-Labs Open Computer Agent), an open-source framework for agents that operate desktops, browsers and terminals. A paper with the technical details went up on arXiv and started circulating this weekend. NVIDIA itself treats the project as experimental.
+
+What matters most for anyone running agents in production is the premise: an agent that uses a computer cannot be in charge of limiting itself. So the model only proposes actions, and deterministic code outside the model decides what it can reach, what actually runs, and when the task is done.
+
+## What happened
+
+NOCA has three parts. The agent runs in an OpenShell sandbox with file, network and process policies. Services on the host (a model router, a tool relay and file transfer) hand out credentials only when a request needs them. And controllers on the target machine, one for the desktop, one for the browser and one for the terminal, check each action against the current state before executing it.
+
+The threat model assumes the worst case: the agent can be fooled by a web page, a document or an email carrying malicious instructions, or it can simply get things wrong. That is why the design assumes the sandbox itself may be compromised.
+
+On top of that come five controls:
+
+- **Separation of authority.** Model keys, tool credentials and SSH logins never enter the sandbox. Outbound network traffic is limited to a declared allowlist.
+- **Observation-bound actions.** Every screen capture has an identity and a version, and every action carries that reference. If the screen changed since the agent last looked, the action is refused and the agent has to observe again, much like optimistic concurrency control in databases.
+- **Reconciliation, not replay.** Each step is recorded before it is dispatched. If execution is interrupted, the outcome is marked "uncertain" and resolved with a fresh observation or by a person. An uncertain action is never blindly repeated.
+- **Exact-call approval.** A human approval covers that call, with those arguments, from that observation. If the target changes, the pending approval is invalidated, and it can only be used once.
+- **Evidence-gated completion.** A planner breaks the request into requirements. The task only counts as done when every requirement cites a real observation from the run and no action is unresolved.
+
+In NVIDIA's reported tests, with one attempt per task and each benchmark's own evaluator, NOCA with Claude Opus 5.5 completed 88.1% of the 360 OSWorld 1.0 tasks and 44.4% of the 108 OSWorld 2.1 tasks, and passed 76.4% of the evaluated WebArena-Verified tasks. These are the vendor's own numbers, not yet independently reproduced.
+
+## Why it matters
+
+**Security moves out of the prompt and into the architecture.** Telling the model "don't do anything out of scope" does not survive a page with a prompt injection. NOCA starts from the opposite assumption: the model can be wrong or manipulated, so the limit has to be enforced by something it does not control.
+
+**The controls target common operational failures.** Clicking a button that is no longer on screen, repeating a transfer after a timeout, reusing an approval given for another context, declaring "done" without proof. None of these needs an attacker, so the design pays off even without an external threat.
+
+**The admitted limitations are the most useful part.** NVIDIA lists three. First, the agent inherits all the permissions of the target account, whatever the task. Second, the same effect can be reached through several paths (terminal, desktop, browser, clipboard), so restricting one interface does not restrict the others. Third, the controls depend on the entry point: only the native runtime has approvals, reconciliation and the completion check. Anyone driving the same controllers through Codex mode or Lite mode goes without those protections.
+
+**The completion check has a clear limit.** The runtime checks that a requirement cites a valid observation from the run, not that the observation proves what it claims to prove. That part still relies on the judgment of an assessor model.
+
+## What to do in practice
+
+1. **Map who decides in each agent.** For every agent that operates interfaces, write down what the model decides and what code decides. Any security boundary that lives only in the prompt is a candidate to move out of it.
+2. **Use a dedicated, minimal account.** If the agent inherits every permission of the account, the account is the real boundary. Create agent-specific users with least privilege instead of running inside a person's session.
+3. **Bind human approval to the exact action.** "Approve the task" is too broad. An approval should cover one call, with visible arguments, and expire if the context changes.
+4. **Treat a timeout as an uncertain state.** Review where your automations retry actions after a failure. For operations with side effects (payments, sends, deletions), check the current state before trying again.
+5. **Require evidence for "done".** Record which observation backs each satisfied requirement. It helps audits and shows when the agent claimed success without grounds.
+6. **Close every path, not just one.** When blocking an effect, check the terminal, browser, desktop and clipboard. And confirm that every entry point to your agent goes through the same controls.
+7. **Measure containment, not just success.** On real tasks, count how many improper actions were attempted, blocked and detected, alongside how many tasks finished.
+
+## In short
+
+NOCA is a research project, not a finished product, and its results still come from the vendor. Its value is in the design: the model proposes, deterministic code decides, and every sensitive step has a verifiable rule. What I would take into operations, whether or not you use NOCA, is the five controls as a checklist, and the honest list of limitations as a reminder of where the risk remains.
