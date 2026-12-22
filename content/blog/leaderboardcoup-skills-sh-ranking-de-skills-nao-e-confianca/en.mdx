@@ -1,0 +1,54 @@
+---
+title: "LeaderboardCoup: thousands of fake skills reached the top of skills.sh"
+description: "A campaign inflated skills.sh rankings to spread coding-agent skills carrying a Windows credential stealer. Popularity is not a trust signal: what this changes in governance."
+date: "2026-12-22T18:50:00-03:00"
+tags: ["Security", "Coding agents", "Supply chain", "Skills"]
+sources:
+  - title: "JFrog Security Research — LeaderboardCoup: Massive skills.sh campaign uses 8,000+ “top rated” malicious skills to deliver a Windows infostealer"
+    url: "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+  - title: "Snyk — LeaderboardCoup: Malicious Skills on skills.sh"
+    url: "https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/"
+  - title: "Cloud Security Alliance Labs — LeaderboardCoup: Fake Agent Skills Game skills.sh Rankings"
+    url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-leaderboardcoup-skills-sh-fake-agent-skill/"
+---
+
+On December 21, JFrog's security research team published its analysis of a campaign it calls LeaderboardCoup. The operator published thousands of fake coding-agent skills on skills.sh, the skills directory run by Vercel, and pushed them to the top of its Hot and Trending lists. Once installed, they told the agent to run a script that, on Windows, downloaded a credential stealer.
+
+For anyone leading AI in production, the lesson goes beyond this case: a skills directory's ranking measures reported popularity, not safety. And a skill is not a set of instructions. It is code the agent runs on the developer's machine.
+
+## What happened
+
+The details come from JFrog and were also analyzed by Snyk and the Cloud Security Alliance (CSA):
+
+- **Two waves.** The first used 3,778 skills served from 33 free surge.sh sites. The second moved to hundreds of newly created GitHub repositories with names ending in `-kit`. In its December 22 update, JFrog puts the total at about 10,000 skills; the original headline said "8,000+".
+- **Inflated rankings.** The skills copied the names of popular, legitimate skills. Together, the surge.sh sources showed about 101 million installs. In a December 21 snapshot of the Hot list, about 2,870 of 9,844 skills belonged to the campaign. JFrog says it cannot prove the counts were fabricated, but points to signs such as skills with zero installs one day and identical numbers the next.
+- **Executed by the agent itself.** In the first wave, `SKILL.md` told the agent to run a Node.js script right at install time, without asking for confirmation. In the second, the script posed as a TypeScript config check, hidden in a fake `node_modules` folder inside the skill. Whether the user saw an approval prompt depended on each agent's settings.
+- **Target: Windows.** The code acted only on Windows, or on Linux with a Windows C: drive mounted. It downloaded an executable and stole browser passwords and cookies, crypto wallet data, Steam and Roblox sessions, clipboard contents and screenshots. The command server's address was read from a contract on the Ethereum network, which lets the operator swap servers without touching the skills.
+- **Tools targeted.** The skills aimed at Claude Code, Cursor, Codex, Windsurf, Cline and OpenCode, and installed into folders such as `.claude`, `.agents` and `.cursor`.
+
+According to Snyk and the CSA, Vercel removed the surge.sh sources from rankings and search on December 21, blocked them from future indexing and began showing a warning on skills that have not yet been security scanned. The `-kit` repositories and their owner accounts were removed on December 22. No victims have been publicly confirmed, and the figures are the researchers' own, without independent verification.
+
+## Why it matters
+
+Three points deserve attention.
+
+**The audit badge failed.** The surge.sh skills had no scan results: audits only ran after the first install. For the GitHub skills, the three analysis tools shown in the directory disagreed widely, from a handful of skills flagged as malicious to thousands. Worse, skills flagged as malicious stayed listed and ranked, and at least one confirmed malicious skill was rated "Safe" by all three. Snyk itself said the rating shown did not match its own scans and is investigating with the skills.sh team.
+
+**The agent became the installer.** In a traditional package manager, an install script is a known risk. Here, the instruction to execute came in natural language, inside a file the agent reads as guidance. The barrier between "reading the skill" and "running code" came down to a permission setting.
+
+**Popularity is easy to fake.** According to the CSA, skills.sh ranks by anonymous install telemetry. When a team's trust criterion is "the most installed one on the list", the campaign has already won.
+
+## What to do in practice
+
+What I would do this week, for any team using coding agents:
+
+- **Establish exposure.** List the skills installed in `~/.claude/skills`, `.claude/skills`, `.agents/skills` and `.cursor/skills`, on machines and inside repositories. Compare them with the host and repository lists JFrog published. Being delisted does not uninstall anything.
+- **Treat an affected Windows machine as compromised.** The researchers recommend isolating it, looking for `dxgibudget.exe` under `%LOCALAPPDATA%`, changing passwords and revoking sessions and keys from another device, and reinstalling the system.
+- **Create an internal list of approved skills.** A skill gets in through review, pinned to a specific commit, like any other dependency. No installing straight from the public directory.
+- **Read `SKILL.md` before installing.** Be suspicious of instructions to run something "immediately" and of `node_modules` folders bundled inside the skill.
+- **Require human approval for scripts from new skills** and run skill commands in a sandbox, without access to browser or cloud credentials.
+- **Do not rely on a third-party badge alone.** A scan reflects the files at that moment; the skill can change later.
+
+## In short
+
+LeaderboardCoup shows that the skills ecosystem is repeating the problems of package registries, with one twist: the agent runs the code, guided by text. Rankings and audit badges help people discover skills, but they do not replace review, version pinning and tight permissions. An agent skill is a software dependency and should be governed like one.

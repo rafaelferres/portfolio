@@ -1,0 +1,54 @@
+---
+title: "LeaderboardCoup: miles de skills falsas llegaron a lo más alto de skills.sh"
+description: "Una campaña infló los rankings de skills.sh para distribuir skills de agentes de código con un ladrón de credenciales para Windows. La popularidad no es señal de confianza: qué cambia en la gobernanza."
+date: "2026-12-22T18:50:00-03:00"
+tags: ["Seguridad", "Agentes de código", "Cadena de suministro", "Skills"]
+sources:
+  - title: "JFrog Security Research — LeaderboardCoup: Massive skills.sh campaign uses 8,000+ “top rated” malicious skills to deliver a Windows infostealer"
+    url: "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+  - title: "Snyk — LeaderboardCoup: Malicious Skills on skills.sh"
+    url: "https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/"
+  - title: "Cloud Security Alliance Labs — LeaderboardCoup: Fake Agent Skills Game skills.sh Rankings"
+    url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-leaderboardcoup-skills-sh-fake-agent-skill/"
+---
+
+El 21 de diciembre, el equipo de investigación de seguridad de JFrog publicó el análisis de una campaña que llamó LeaderboardCoup. El operador publicó miles de skills falsas para agentes de código en skills.sh, el directorio de skills que mantiene Vercel, y las llevó a lo más alto de las listas Hot y Trending. Una vez instaladas, le indicaban al agente ejecutar un script que, en Windows, descargaba un ladrón de credenciales.
+
+Para quien lidera IA en producción, la lección va más allá de este caso: el ranking de un directorio de skills mide popularidad declarada, no seguridad. Y una skill no es un texto de instrucciones. Es código que el agente ejecuta en la máquina del desarrollador.
+
+## Qué pasó
+
+Los detalles vienen de JFrog y también fueron analizados por Snyk y por la Cloud Security Alliance (CSA):
+
+- **Dos oleadas.** La primera usó 3.778 skills servidas desde 33 sitios gratuitos de surge.sh. La segunda pasó a cientos de repositorios recién creados en GitHub, con nombres terminados en `-kit`. En su actualización del 22 de diciembre, JFrog habla de unas 10.000 skills en total; el título original decía "más de 8.000".
+- **Ranking inflado.** Las skills copiaban nombres de skills populares y legítimas. Sumadas, las fuentes de surge.sh mostraban unos 101 millones de instalaciones. En una captura de la lista Hot del 21 de diciembre, unas 2.870 de 9.844 skills eran de la campaña. JFrog dice que no puede probar que los conteos fueran fabricados, pero señala indicios como skills con cero instalaciones un día y cifras idénticas al día siguiente.
+- **Ejecución por el propio agente.** En la primera oleada, el `SKILL.md` le indicaba al agente ejecutar un script de Node.js en el momento de la instalación, sin pedir confirmación. En la segunda, el script se presentaba como una verificación de configuración de TypeScript, escondido en una carpeta `node_modules` falsa dentro de la skill. Que el usuario viera o no una solicitud de aprobación dependía de la configuración de cada agente.
+- **Objetivo: Windows.** El código solo actuaba en Windows, o en Linux con un disco C: de Windows montado. Descargaba un ejecutable y robaba contraseñas y cookies de navegadores, datos de billeteras de criptomonedas, sesiones de Steam y Roblox, el contenido del portapapeles y capturas de pantalla. La dirección del servidor de comando se leía de un contrato en la red Ethereum, lo que permite cambiar de servidor sin tocar las skills.
+- **Herramientas afectadas.** Las skills apuntaban a Claude Code, Cursor, Codex, Windsurf, Cline y OpenCode, y se instalaban en carpetas como `.claude`, `.agents` y `.cursor`.
+
+Según Snyk y la CSA, Vercel retiró las fuentes de surge.sh de los rankings y de la búsqueda el 21 de diciembre, bloqueó su indexación futura y empezó a mostrar un aviso en las skills que todavía no pasaron por un análisis de seguridad. Los repositorios `-kit` y las cuentas que los publicaban fueron eliminados el 22 de diciembre. No hay víctimas confirmadas públicamente, y las cifras son de los investigadores, sin verificación independiente.
+
+## Por qué importa
+
+Tres puntos merecen atención.
+
+**El sello de auditoría falló.** Las skills de surge.sh no tenían resultado de análisis: la auditoría solo se ejecutaba después de la primera instalación. En las de GitHub, las tres herramientas de análisis que muestra el directorio discreparon mucho, desde unas pocas skills marcadas como maliciosas hasta miles. Peor aún: skills marcadas como maliciosas siguieron listadas y en el ranking, y al menos una confirmada como maliciosa recibió "Safe" de las tres. La propia Snyk dijo que la calificación mostrada no coincidía con sus análisis y lo está investigando con el equipo de skills.sh.
+
+**El agente se volvió el instalador.** En un gestor de paquetes tradicional, un script de instalación ya es un riesgo conocido. Aquí, la orden de ejecutar llegaba en lenguaje natural, dentro de un archivo que el agente lee como orientación. La barrera entre "leer la skill" y "ejecutar código" dependía de una configuración de permisos.
+
+**La popularidad es fácil de falsificar.** Según la CSA, skills.sh ordena el ranking con telemetría anónima de instalaciones. Cuando el criterio de confianza de un equipo es "la más instalada de la lista", la campaña ya ganó.
+
+## Qué hacer en la práctica
+
+Lo que yo haría esta semana, en cualquier equipo que use agentes de código:
+
+- **Medir la exposición.** Liste las skills instaladas en `~/.claude/skills`, `.claude/skills`, `.agents/skills` y `.cursor/skills`, en las máquinas y dentro de los repositorios. Compárelas con las listas de hosts y repositorios que publicó JFrog. Salir del ranking no desinstala nada.
+- **Tratar una máquina Windows afectada como comprometida.** Los investigadores recomiendan aislarla, buscar `dxgibudget.exe` en `%LOCALAPPDATA%`, cambiar contraseñas y revocar sesiones y claves desde otro dispositivo, y reinstalar el sistema.
+- **Crear una lista interna de skills aprobadas.** Una skill entra con revisión, fijada a un commit específico, como cualquier dependencia. Nada de instalar directo desde el directorio público.
+- **Leer el `SKILL.md` antes de instalar.** Desconfíe de instrucciones para ejecutar algo "de inmediato" y de carpetas `node_modules` empaquetadas dentro de la skill.
+- **Exigir aprobación humana para scripts de skills nuevas** y ejecutar los comandos de skills en un sandbox, sin acceso a credenciales del navegador ni de la nube.
+- **No usar el sello de un tercero como único criterio.** Un análisis refleja los archivos de ese momento; la skill puede cambiar después.
+
+## En resumen
+
+LeaderboardCoup muestra que el ecosistema de skills repite los problemas de los registros de paquetes, con un agravante: quien ejecuta el código es el agente, guiado por texto. El ranking y los sellos de auditoría ayudan a descubrir skills, pero no reemplazan la revisión, la fijación de versiones ni los permisos restringidos. Una skill de agente es una dependencia de software y debe gobernarse como tal.
