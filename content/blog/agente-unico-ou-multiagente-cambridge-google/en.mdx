@@ -1,0 +1,57 @@
+---
+title: "One agent or many? Cambridge and Google study says optimize the single agent first"
+description: "In a preprint, researchers from Cambridge and Google Cloud compared single agents and multi-agent systems with the same optimization effort. On the newest models, the single agent tied or won, for less money."
+date: "2026-12-22T08:45:00-03:00"
+tags: ["Agents", "Architecture", "Costs", "LLMs", "Research"]
+sources:
+  - title: "arXiv — What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems"
+    url: "https://arxiv.org/abs/2612.28759"
+  - title: "The Decoder — Maybe your AI setup doesn't need a whole team of agents after all"
+    url: "https://the-decoder.com/maybe-your-ai-setup-doesnt-need-a-whole-team-of-agents-after-all/"
+  - title: "Let's Data Science — Cambridge and Google study finds single agents match multi-agent teams"
+    url: "https://letsdatascience.com/news/cambridge-and-google-study-finds-single-agents-match-multi-a-98363845"
+---
+
+Building a "team" of agents has become the default in many AI architectures: a coordinator, a few researchers, a reviewer. A preprint posted to arXiv on December 17 by researchers from the University of Cambridge and Google Cloud AI Research tested whether that split still pays off. On the newest models, the answer was no: a well-optimized single agent tied or beat every multi-agent system tested, almost always for less money and with faster responses.
+
+For anyone running AI in production, the message is about the order of work. Before paying for the complexity of several agents, prove that one isn't enough.
+
+## What happened
+
+The study is called *What Do Additional Agents Buy?*. The authors are Max Ruiz Luyten, Rahul Duggal, Tomas Pfister, Mihaela van der Schaar and Jinsung Yoon.
+
+The definition it uses is simple and useful. A **single agent** is one context: one model instance sees the whole sequence of messages, tool calls and results. It can take on several roles, revise its own work and summarize its context as it grows. A **multi-agent system** is anything with two or more separately started contexts, either talking to each other or running independent attempts that are combined later.
+
+The core of the method is a fair comparison. Both sides started from the same base agent and got similar optimization effort, using tools that rewrite prompts and code based on execution traces. The tests covered reasoning (BBEH), business process automation (AutomationBench), document research (BrowseComp-Plus), software engineering (SWE-bench Lite), building large tables (WideSearch) and algorithm discovery. The models were Claude Sonnet 5, Gemini 3.8 Flash, Claude Sonnet 4.6 and Qwen3-235B.
+
+Some results from the paper:
+
+- **Reasoning (BBEH, Sonnet 5):** 77.7% for the single agent versus 73.6% for the best multi-agent system.
+- **Code (SWE-bench Lite, Gemini 3.8 Flash):** 69.8% versus 66.8%.
+- **Large tables (WideSearch, Sonnet 5):** 49.5% at $3.14 per task, versus 43.9% at $8.94 for a map-reduce style multi-agent design.
+- **Time:** sequential handoffs between subagents were 1.2 to 2.7 times slower at the median.
+
+There was one case where the multi-agent system scored much higher (AutomationBench with Gemini 3.8 Flash). The authors explain that the selected single agent there had overfit the validation data. The same multi-agent workflow, run in a single context, reached practically the same result. Their conclusion is that the gain came from the workflow, not from splitting contexts.
+
+## Why it matters
+
+**The extra cost has a concrete cause.** According to the paper, on Claude and Gemini cached input costs about a tenth of uncached input. A single agent reuses the start of its conversation: on Claude, 83% to 96% of its input came from cache. Each subagent starts a fresh context without that discount and also writes handoff reports. The paper records about 1.7 times more output tokens in that case.
+
+**A weaker model changes the math.** With Qwen3-235B, the multi-agent system scored 37.5% versus 21.7% for the single agent, a 15.8-point gap. The authors note that the advantage of multiple agents shrinks as the model gets more capable. With smaller models, fresh contexts help the agent avoid stopping too early on long tasks.
+
+**Parallelism still has a place.** In document research, the parallel multi-agent system cut 90th-percentile latency to 0.68 to 0.88 times that of the single agent. If wall-clock time on long cases is what matters, and you accept paying more, splitting work in parallel can make sense.
+
+**The limits are real.** It is a preprint, not yet peer reviewed. It covered four models and a chosen set of benchmarks. Selection used about 100 validation tasks, which can lead to overfitting, as the AutomationBench case itself shows. And real production workloads were not tested. The numbers are the authors' own and have not been independently replicated yet.
+
+## What to do in practice
+
+- **Start with one agent.** Invest first in prompts, tools and context management (history summarization, external notes). The authors recommend adding agents "only when a controlled comparison shows that they help".
+- **Compare at the same budget.** When evaluating a multi-agent design, give the single agent the same token spend, for example by letting it continue or retry. Otherwise you are measuring budget, not architecture.
+- **Separate workflow from context.** If a multi-agent design wins, run the same workflow in a single context before concluding anything. Often it is the script that helps, not the split.
+- **Check the cache rate on your bill.** Measure how much of your input comes from cache in each architecture. That is where much of the cost difference shows up.
+- **Re-evaluate when you switch models.** A team of agents that made sense on a smaller model can become cost without benefit on the next one. Build the comparison into your upgrade process.
+- **Go parallel for the right reason.** Split into parallel subagents when the goal is tail latency, with the extra cost accepted and measured.
+
+## In short
+
+The Cambridge and Google study does not declare the end of multi-agent systems. It shows that on today's frontier models their advantage disappears when the single agent gets the same optimization care. For anyone running AI in production, the practical rule is to flip the starting point: the single agent is the baseline, and every extra agent has to prove, with numbers, that it earns its cost.

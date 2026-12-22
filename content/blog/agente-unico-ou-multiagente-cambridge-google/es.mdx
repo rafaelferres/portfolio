@@ -1,0 +1,57 @@
+---
+title: "¿Un agente o varios? Estudio de Cambridge y Google: optimiza primero el agente único"
+description: "En un preprint, investigadores de Cambridge y Google Cloud compararon agentes únicos y sistemas multiagente con el mismo esfuerzo de optimización. En los modelos más nuevos, el agente único empató o ganó, gastando menos."
+date: "2026-12-22T08:45:00-03:00"
+tags: ["Agentes", "Arquitectura", "Costos", "LLMs", "Investigación"]
+sources:
+  - title: "arXiv — What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems"
+    url: "https://arxiv.org/abs/2612.28759"
+  - title: "The Decoder — Maybe your AI setup doesn't need a whole team of agents after all"
+    url: "https://the-decoder.com/maybe-your-ai-setup-doesnt-need-a-whole-team-of-agents-after-all/"
+  - title: "Let's Data Science — Cambridge and Google study finds single agents match multi-agent teams"
+    url: "https://letsdatascience.com/news/cambridge-and-google-study-finds-single-agents-match-multi-a-98363845"
+---
+
+Armar un "equipo" de agentes se volvió el estándar en muchas arquitecturas de IA: un coordinador, algunos investigadores, un revisor. Un preprint publicado en arXiv el 17 de diciembre por investigadores de la Universidad de Cambridge y de Google Cloud AI Research puso a prueba si esa división todavía compensa. En los modelos más nuevos, la respuesta fue no: un agente único bien optimizado empató o superó a todos los sistemas multiagente probados, casi siempre gastando menos y respondiendo más rápido.
+
+Para quien lidera IA en producción, el mensaje es sobre el orden del trabajo. Antes de pagar la complejidad de varios agentes, conviene demostrar que uno solo no alcanza.
+
+## Qué pasó
+
+El estudio se titula *What Do Additional Agents Buy?* ("¿qué compran los agentes extra?"). Los autores son Max Ruiz Luyten, Rahul Duggal, Tomas Pfister, Mihaela van der Schaar y Jinsung Yoon.
+
+La definición que usa es simple y útil. Un **agente único** es un solo contexto: una instancia del modelo ve toda la secuencia de mensajes, llamadas a herramientas y resultados. Puede asumir varios roles, revisar su propio trabajo y resumir el contexto cuando crece. Un **sistema multiagente** es cualquier sistema con dos o más contextos iniciados por separado, que conversan entre sí o ejecutan intentos independientes que luego se combinan.
+
+El núcleo del método es la comparación justa. Ambos lados partieron del mismo agente base y recibieron un esfuerzo de optimización similar, con herramientas que reescriben prompts y código a partir de los traces de ejecución. Las pruebas cubrieron razonamiento (BBEH), automatización de procesos de negocio (AutomationBench), investigación en documentos (BrowseComp-Plus), ingeniería de software (SWE-bench Lite), armado de tablas grandes (WideSearch) y descubrimiento de algoritmos. Los modelos fueron Claude Sonnet 5, Gemini 3.8 Flash, Claude Sonnet 4.6 y Qwen3-235B.
+
+Algunos resultados del paper:
+
+- **Razonamiento (BBEH, Sonnet 5):** 77,7% para el agente único frente a 73,6% del mejor multiagente.
+- **Código (SWE-bench Lite, Gemini 3.8 Flash):** 69,8% frente a 66,8%.
+- **Tablas grandes (WideSearch, Sonnet 5):** 49,5% a US$ 3,14 por tarea, frente a 43,9% a US$ 8,94 de una arquitectura multiagente tipo map-reduce.
+- **Tiempo:** los traspasos en secuencia entre subagentes fueron de 1,2 a 2,7 veces más lentos en la mediana.
+
+Hubo un caso en que el multiagente puntuó bastante más (AutomationBench con Gemini 3.8 Flash). Los autores explican que allí el agente único seleccionado se había sobreajustado a los datos de validación. El mismo flujo de trabajo del multiagente, ejecutado en un único contexto, llegó prácticamente al mismo resultado. Su conclusión es que la ganancia vino del flujo, no de separar contextos.
+
+## Por qué importa
+
+**El costo extra tiene una causa concreta.** Según el paper, en Claude y Gemini la entrada en caché cuesta cerca de una décima parte de la entrada sin caché. Un agente único reaprovecha el inicio de la conversación: en Claude, entre el 83% y el 96% de su entrada vino de la caché. Cada subagente empieza un contexto nuevo, sin ese descuento, y además genera informes de traspaso. El paper registra alrededor de 1,7 veces más tokens de salida en ese caso.
+
+**Un modelo más débil cambia la cuenta.** Con Qwen3-235B, el multiagente obtuvo 37,5% frente a 21,7% del agente único, una diferencia de 15,8 puntos. Los autores observan que la ventaja de varios agentes disminuye a medida que el modelo es más capaz. En modelos más pequeños, los contextos nuevos ayudan al agente a no detenerse demasiado pronto en tareas largas.
+
+**El paralelismo todavía tiene su lugar.** En la investigación en documentos, el multiagente en paralelo redujo la latencia del percentil 90 a entre 0,68 y 0,88 veces la del agente único. Si lo que importa es el tiempo real de los casos largos, y aceptas pagar más, dividir en paralelo puede tener sentido.
+
+**Los límites son reales.** Es un preprint, todavía sin revisión por pares. Fueron cuatro modelos y un conjunto elegido de benchmarks. La selección usó unas 100 tareas de validación, lo que puede llevar a sobreajuste, como muestra el propio caso de AutomationBench. Y no se probaron cargas reales de producción. Los números son de los autores y aún no tienen replicación independiente.
+
+## Qué hacer en la práctica
+
+- **Empieza con un solo agente.** Invierte primero en prompt, herramientas y gestión de contexto (resumen del historial, notas externas). Los autores recomiendan añadir agentes "only when a controlled comparison shows that they help" ("solo cuando una comparación controlada muestre que ayudan").
+- **Compara con el mismo presupuesto.** Al evaluar un multiagente, dale al agente único el mismo gasto de tokens, por ejemplo dejándolo continuar o reintentar. Sin eso, mides presupuesto, no arquitectura.
+- **Separa flujo de contexto.** Si un diseño multiagente gana, ejecuta el mismo flujo en un único contexto antes de concluir. Muchas veces lo que ayuda es el guion, no la división.
+- **Mira la tasa de caché en la factura.** Mide cuánto de tu entrada viene de la caché en cada arquitectura. Ahí aparece buena parte de la diferencia de costo.
+- **Reevalúa al cambiar de modelo.** Un equipo de agentes que tenía sentido en un modelo más pequeño puede volverse costo sin beneficio en el siguiente. Incluye la comparación en el proceso de actualización.
+- **Usa paralelo por la razón correcta.** Divide en subagentes paralelos cuando el objetivo sea la latencia de cola, con el costo extra asumido y medido.
+
+## En resumen
+
+El estudio de Cambridge y Google no decreta el fin de los sistemas multiagente. Muestra que, en los modelos de punta actuales, su ventaja desaparece cuando el agente único recibe el mismo cuidado de optimización. Para quien opera IA en producción, la regla práctica es invertir el punto de partida: el agente único es la línea de base, y cada agente extra tiene que demostrar, con números, que vale lo que cuesta.
