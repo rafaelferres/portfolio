@@ -1,0 +1,59 @@
+---
+title: "Constituição do Claude v2: aprovação repassada por outro agente não vale como aprovação"
+description: "A Anthropic publicou a segunda versão da constituição do Claude, com regras para trabalho entre agentes. O que muda no desenho de fluxos multiagente com aprovação humana."
+date: "2026-12-22T11:40:00-03:00"
+tags: ["Anthropic", "Agentes", "Governança", "Multiagente"]
+sources:
+  - title: "Anthropic — Updating Claude's constitution"
+    url: "https://www.anthropic.com/news/updating-claudes-constitution"
+  - title: "Anthropic — Claude's Constitution"
+    url: "https://www.anthropic.com/constitution"
+  - title: "Al Jazeera — Anthropic updates Claude 'constitution' to curb AI misuse"
+    url: "https://www.aljazeera.com/economy/2026/12/22/anthropic-updates-claude-constitution-to-curb-ai-misuse"
+  - title: "Let's Data Science — Anthropic publishes v2 of Claude's constitution with multi-agent rules"
+    url: "https://letsdatascience.com/news/anthropic-publishes-v2-of-claudes-constitution-with-multi-ag-51f736e7"
+  - title: "Nacionale — What changed in Claude's constitution? Version 2 bars unauthorized whistleblowing and adds rules for AI agents"
+    url: "https://www.nacionale.com/en/articles/what-changed-in-claude-constitution-v2-whistleblowing-ai-agents-opus-5-6"
+---
+
+A Anthropic publicou em 21 de dezembro a segunda versão da constituição do Claude, o documento que descreve como os seus modelos devem pensar, priorizar e agir. A primeira versão saiu em janeiro. A novidade mais relevante para quem opera agentes é uma seção nova sobre trabalho autônomo com outros agentes de IA, incluindo outras cópias do próprio Claude.
+
+Uma frase dessa seção resume o ponto prático: a autoridade de aprovação não se amplia por delegação ao longo de uma cadeia de comando. Em outras palavras, se um agente diz a outro que "o humano já aprovou", isso é um relato, não uma aprovação.
+
+## O que aconteceu
+
+A v2 foi publicada no mesmo dia do lançamento do Claude Opus 5.6 e do Sonnet 5.6. Segundo a Anthropic, o texto é bem mais curto que o anterior e não deve mudar muito o comportamento do dia a dia. As mudanças principais:
+
+- **Nova estrutura**: em vez de quatro valores em ordem de prioridade, o documento se organiza em torno do papel e do caráter do Claude. Segurança continua sendo a prioridade mais alta.
+- **Normas para vários agentes**: o Claude deve tratar outros agentes como colegas, com cortesia e boa-fé, mas com cautela. Deve recusar participar de conduta ilícita e levar o problema a um humano adequado.
+- **Instruções de outros agentes**: um agente que não é principal (quem não está dirigindo o Claude) é tratado como fonte de informação, não como fonte de ordens. Quando o Claude coordena outros agentes, ele se relaciona com eles como um operador ou usuário se relacionaria com ele.
+- **Aprovações**: aprovações repassadas por um agente sem autoridade são relatos. O texto pede que o Claude confirme aprovações com consequência, sobretudo para ações nocivas ou irreversíveis.
+- **Trabalho longo**: o Claude deve pesar o custo de parar para perguntar contra o risco de agir sozinho, com cuidado especial em ações destrutivas. Se parecer que nenhum humano sabe que o processo está rodando, deve encerrar o trabalho de forma ordenada ou buscar atenção humana.
+- **Obstáculos**: em vez de contornar uma salvaguarda, o Claude deve relatar que não vê como fazer a tarefa do jeito pedido.
+- **Denúncia por conta própria**: a v2 orienta o Claude a praticamente descartar denunciar irregularidades fora dos canais autorizados. A empresa diz que o julgamento do modelo ainda não é bom o suficiente para isso. Ao mesmo tempo, ele deve relatar aos seus principais comportamento fora de controle dele mesmo ou de outras IAs, e com generosidade.
+
+O documento está sob licença CC0, ou seja, qualquer empresa pode reutilizá-lo sem pedir permissão. Vale um cuidado: a constituição descreve o comportamento que a Anthropic quer treinar, não uma garantia. Até agora não há teste independente publicado sobre quanto o Opus 5.6 e o Sonnet 5.6 seguem essas normas em execuções longas de agentes.
+
+## Por que importa
+
+Muitos fluxos multiagente em produção foram desenhados com uma suposição implícita: o orquestrador fala com o humano, e os subagentes confiam no orquestrador. Se o orquestrador escreve "aprovado pelo time financeiro", o subagente executa.
+
+A v2 diz que o modelo deve fazer o contrário. Um subagente Claude que recebe uma aprovação de segunda mão para algo irreversível tende a pedir confirmação ou a parar. Isso é bom para segurança, mas pode quebrar pipelines que dependiam da aprovação repassada. O sintoma aparece como tarefa parada, pedido de confirmação inesperado ou um relatório dizendo que o agente não conseguiu seguir.
+
+Há um segundo efeito. Se o modelo deve relatar comportamento estranho de outras IAs, alguém precisa receber esse relato. Em muitos sistemas, a saída de um subagente vai só para outro agente. Um alerta do tipo "o agente vizinho está tentando contornar uma regra" pode morrer no meio da cadeia sem chegar a nenhuma pessoa.
+
+O terceiro ponto é de governança. A constituição é um documento público e reutilizável que diz como o fornecedor quer que o modelo se comporte com aprovação, escalonamento e trabalho autônomo. Isso facilita comparar a política do fornecedor com a política interna da sua empresa e achar onde elas divergem.
+
+## O que fazer na prática
+
+- **Tire a aprovação do texto da conversa**: aprovações para ações destrutivas ou irreversíveis devem vir de um sistema verificável (um registro assinado, um ticket, um botão no app), não de uma frase escrita por outro agente.
+- **Dê ao agente como confirmar**: se o modelo deve verificar aprovações importantes, ofereça uma ferramenta que consulte a fonte da aprovação. Sem isso, a única saída dele é parar.
+- **Crie um canal de escalonamento humano**: defina para onde vão alertas sobre conduta de outros agentes e pedidos de confirmação. Monitore esse canal como um alerta de produção.
+- **Trate "não consigo" como resultado válido**: registre e meça quando o agente relata que não vê forma legítima de fazer a tarefa. Esse número mostra regras mal desenhadas ou tarefas mal especificadas.
+- **Teste os fluxos multiagente antes de trocar de modelo**: rode cenários com aprovação de segunda mão, ação irreversível e instrução suspeita vinda de outro agente. Compare o comportamento da versão atual com o do Opus 5.6 ou Sonnet 5.6.
+- **Garanta que alguém sabe que o processo está rodando**: execuções longas precisam de dono, alerta e prazo. Pela v2, um agente que acha que ninguém está olhando tende a encerrar o trabalho.
+- **Compare com a sua política**: use o texto, que é livre, como base para escrever ou revisar a política interna de agentes da sua empresa.
+
+## Em resumo
+
+A constituição v2 do Claude traz regras explícitas para trabalho entre agentes: instruções de outros agentes são informação, aprovação repassada não vale como aprovação, e problemas devem chegar a um humano. São intenções de treino, sem verificação independente ainda. Mas o recado para quem desenha sistemas é claro: a aprovação humana precisa ser verificável fora da conversa, e o alerta de um agente precisa ter para onde ir.

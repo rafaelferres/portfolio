@@ -1,0 +1,59 @@
+---
+title: "Claude's constitution v2: an approval relayed by another agent is not an approval"
+description: "Anthropic published the second version of Claude's constitution, with rules for work between agents. What it changes in the design of multi-agent workflows with human approval."
+date: "2026-12-22T11:40:00-03:00"
+tags: ["Anthropic", "Agents", "Governance", "Multi-agent"]
+sources:
+  - title: "Anthropic — Updating Claude's constitution"
+    url: "https://www.anthropic.com/news/updating-claudes-constitution"
+  - title: "Anthropic — Claude's Constitution"
+    url: "https://www.anthropic.com/constitution"
+  - title: "Al Jazeera — Anthropic updates Claude 'constitution' to curb AI misuse"
+    url: "https://www.aljazeera.com/economy/2026/12/22/anthropic-updates-claude-constitution-to-curb-ai-misuse"
+  - title: "Let's Data Science — Anthropic publishes v2 of Claude's constitution with multi-agent rules"
+    url: "https://letsdatascience.com/news/anthropic-publishes-v2-of-claudes-constitution-with-multi-ag-51f736e7"
+  - title: "Nacionale — What changed in Claude's constitution? Version 2 bars unauthorized whistleblowing and adds rules for AI agents"
+    url: "https://www.nacionale.com/en/articles/what-changed-in-claude-constitution-v2-whistleblowing-ai-agents-opus-5-6"
+---
+
+On December 21, Anthropic published the second version of Claude's constitution, the document that describes how its models should think, prioritize and act. The first version came out in January. The most relevant change for anyone running agents is a new section on autonomous work alongside other AI agents, including other copies of Claude itself.
+
+One sentence in that section sums up the practical point: approval authority does not expand through delegation down a chain of command. In other words, if one agent tells another that "the human already approved," that is a report, not an approval.
+
+## What happened
+
+Version 2 was published the same day Claude Opus 5.6 and Sonnet 5.6 launched. According to Anthropic, the text is much shorter than the previous one and should not change everyday behavior much. The main changes:
+
+- **New structure**: instead of four values in ranked order, the document is organized around Claude's role and character. Safety remains the top priority.
+- **Norms for multiple agents**: Claude should treat other agents as colleagues, with courtesy and good faith, but with caution. It should refuse to take part in illicit conduct and bring the problem to an appropriate human.
+- **Instructions from other agents**: an agent that is not a principal (one that is not directing Claude) is treated as a source of information, not a source of orders. When Claude coordinates other agents, it relates to them the way an operator or user would relate to Claude.
+- **Approvals**: approvals relayed by an agent without authority are reports. The text asks Claude to confirm consequential approvals, especially for harmful or irreversible actions.
+- **Long-running work**: Claude should weigh the cost of stopping to ask against the risk of acting alone, with special care for destructive actions. If it seems no human knows the process is running, it should wind the work down in an orderly way or seek human attention.
+- **Obstacles**: instead of working around a safeguard, Claude should report that it does not see a way to do the task as requested.
+- **Whistleblowing on its own**: v2 tells Claude to essentially rule out reporting wrongdoing outside authorized channels. The company says the model's judgment is not yet good enough for that. At the same time, it should report rogue behavior by itself or other AIs to its principals, and do so liberally.
+
+The document is released under CC0, meaning any company can reuse it without asking permission. One caveat: the constitution describes the behavior Anthropic wants to train, not a guarantee. So far, no independent test has been published on how closely Opus 5.6 and Sonnet 5.6 follow these norms in long agent runs.
+
+## Why it matters
+
+Many multi-agent workflows in production were designed around an implicit assumption: the orchestrator talks to the human, and the subagents trust the orchestrator. If the orchestrator writes "approved by the finance team," the subagent executes.
+
+Version 2 says the model should do the opposite. A Claude subagent that receives a secondhand approval for something irreversible will tend to ask for confirmation or stop. That is good for safety, but it can break pipelines that relied on relayed approvals. The symptom shows up as a stalled task, an unexpected confirmation request, or a report saying the agent could not proceed.
+
+There is a second effect. If the model should report odd behavior by other AIs, someone has to receive that report. In many systems, a subagent's output goes only to another agent. An alert like "the neighboring agent is trying to get around a rule" can die in the middle of the chain without reaching any person.
+
+The third point is about governance. The constitution is a public, reusable document that states how the vendor wants the model to behave around approval, escalation and autonomous work. That makes it easier to compare the vendor's policy with your company's internal policy and find where they diverge.
+
+## What to do in practice
+
+- **Take approval out of the conversation text**: approvals for destructive or irreversible actions should come from a verifiable system (a signed record, a ticket, a button in the app), not from a sentence written by another agent.
+- **Give the agent a way to confirm**: if the model should verify important approvals, provide a tool that checks the source of the approval. Without it, its only option is to stop.
+- **Create a human escalation channel**: define where alerts about other agents' conduct and confirmation requests go. Monitor that channel like a production alert.
+- **Treat "I can't" as a valid outcome**: log and measure when the agent reports it sees no legitimate way to do the task. That number reveals poorly designed rules or poorly specified tasks.
+- **Test multi-agent workflows before switching models**: run scenarios with secondhand approval, irreversible actions and suspicious instructions coming from another agent. Compare the current version's behavior with Opus 5.6 or Sonnet 5.6.
+- **Make sure someone knows the process is running**: long runs need an owner, alerting and a deadline. Under v2, an agent that thinks nobody is watching will tend to wind the work down.
+- **Compare with your own policy**: use the text, which is free to reuse, as a basis for writing or reviewing your company's internal agent policy.
+
+## In short
+
+Claude's constitution v2 brings explicit rules for work between agents: instructions from other agents are information, a relayed approval does not count as approval, and problems should reach a human. These are training intentions, not yet independently verified. But the message for anyone designing systems is clear: human approval needs to be verifiable outside the conversation, and an agent's alert needs somewhere to go.
