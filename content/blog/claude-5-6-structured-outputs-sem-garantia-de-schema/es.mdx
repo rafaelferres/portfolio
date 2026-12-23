@@ -1,0 +1,65 @@
+---
+title: "Claude Opus 5.6 y Sonnet 5.6: el JSON con el formato pedido dejó de ser una garantía de la API"
+description: "Los nuevos modelos de Anthropic traen Structured Outputs v2, que ya no garantiza el schema. Qué cambia en la migración y cómo proteger el pipeline que depende de JSON."
+date: "2026-12-23T08:40:00-03:00"
+tags: ["Anthropic", "LLMs", "Structured Outputs", "Producción"]
+sources:
+  - title: "Anthropic — Claude Opus 5.6 and Claude Sonnet 5.6"
+    url: "https://www.anthropic.com/news/claude-opus-5-6"
+  - title: "Claude Changelog — Structured Outputs v2 (21 dic. 2026)"
+    url: "https://claude.com/changelog/structured-outputs-v2"
+  - title: "Claude Platform Docs — Claude Opus 5.6 migration guide"
+    url: "https://platform.claude.com/docs/en/models/opus-5-6/migration-guide"
+  - title: "Claude Platform Docs — Structured outputs"
+    url: "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  - title: "The New Stack — Anthropic's new Claude Opus 5.6 beats Fable 5.2, with Sonnet 5.6 close behind"
+    url: "https://thenewstack.io/anthropic-opus-sonnet-5-6/"
+  - title: "SiliconANGLE — Anthropic ships Claude Opus 5.6 and Sonnet 5.6 amid backlash over its pretraining block"
+    url: "https://siliconangle.com/2026/12/21/anthropic-ships-claude-opus-5-6-and-sonnet-5-6-amid-backlash-over-its-pretraining-block/"
+  - title: "mer.vin — Claude Opus 5.6 and Sonnet 5.6: API changes, pricing, benchmarks"
+    url: "https://mer.vin/news/claude-opus-5-6-and-sonnet-5-6-api-changes-pricing-benchmarks/"
+  - title: "Rohit AI — Claude API upgrade compatibility checks"
+    url: "https://rohitai.com/blog/claude-api-upgrade-compatibility-checks"
+---
+
+Anthropic lanzó el 21 de diciembre Claude Opus 5.6 y Claude Sonnet 5.6, con el mismo precio por token que las versiones 5.5: US$ 4 y US$ 20 por millón de tokens de entrada y salida en Opus, US$ 2 y US$ 10 en Sonnet. Los titulares hablaron de benchmarks. Para quien tiene IA en producción, la noticia más importante está en el changelog: los dos modelos usan **Structured Outputs v2**, y la propia Anthropic lo llama un *breaking change*. La API ya no garantiza que la respuesta siga el schema que enviaste.
+
+El mismo precio da la impresión de que basta con cambiar el nombre del modelo. No basta.
+
+## Qué pasó
+
+Según el anuncio, el changelog y la guía de migración de Anthropic, confirmados por análisis independientes publicados el mismo día:
+
+- **Schema sin garantía**: aplica a las salidas en JSON (`output_config.format`) y al tool use con `strict: true`. Cuando el modelo no logra cumplir el schema, la respuesta termina con un nuevo `stop_reason`, `schema_enforcement_failed`.
+- **Fallo con HTTP 200**: en la API de Anthropic, ese fallo llega como respuesta exitosa, con JSON incompleto o ausente. En Amazon Bedrock el comportamiento es otro: el fallo vuelve como error. Anthropic pide que la aplicación maneje los dos casos.
+- **Razonamiento siempre activo**: el thinking ya no se puede desactivar. Una petición con `thinking: {"type": "disabled"}` devuelve error 400. Los bloques de razonamiento cuentan en `max_tokens` y se cobran como salida.
+- **Esfuerzo por defecto `medium`**: los dos modelos usan `medium` por defecto, y los análisis de la migración recomiendan definir `output_config.effort` de forma explícita.
+- **Menos parámetros aceptados**: en Opus 5.6, `temperature`, `top_p`, `top_k` y el *prefill* (terminar la lista de mensajes con un turno del asistente) se rechazan.
+- **Schemas más estrictos**: la mayoría de las palabras clave fuera del estándar JSON Schema ahora devuelve error 400. La guía da el ejemplo de `nullable`, que debe convertirse en un `anyOf` con `{"type": "null"}`.
+
+Los modelos también traen nuevas salvaguardas. Las peticiones de biología, criptografía y, en Opus, investigación de preentrenamiento de LLMs pueden redirigirse a modelos anteriores. Anthropic estima que esto afecta a menos del 0,5% de las sesiones en cyber y biología, y a menos del 0,1% en los demás casos. Son cifras del fabricante, sin verificación independiente.
+
+## Por qué importa
+
+Muchos pipelines se construyeron sobre una promesa simple: si pasas un schema, recibes un objeto válido. Con esa promesa, el código siguiente hace el parse directo y sigue. Clasificación de tickets, extracción de datos de documentos, llamadas a herramientas en agentes: todo asume que el formato es correcto.
+
+En v2, esa premisa se vuelve probabilidad. La documentación habla de "casos raros", pero no publica una tasa. Y la señal del fallo está en un campo que muchas aplicaciones no leen: el `stop_reason`. Si tu monitoreo solo mira errores HTTP, un fallo de schema en la API directa parece éxito. En Bedrock, el mismo fallo parece error. El mismo cambio aparece de dos formas, según la nube.
+
+Hay un segundo efecto, más discreto. Como el razonamiento ahora consume `max_tokens`, un límite que funcionaba en Sonnet 5.5 puede dejar a 5.6 sin espacio para la respuesta final. La guía de migración sugiere dejar un margen de cerca del doble de la salida esperada, razonamiento incluido. Eso cambia costo y latencia, y hay que incluirlo en la cuenta antes del cambio, no después.
+
+En agentes, el riesgo es mayor. Una llamada a herramienta que no pasó la validación no debe ejecutarse. Si el loop del agente no revisa el motivo de parada, puede actuar sobre argumentos incompletos.
+
+## Qué hacer en la práctica
+
+- **Lee el `stop_reason` antes del parse**: usa el JSON solo con `end_turn` y ejecuta herramientas solo con `tool_use`. Trata `schema_enforcement_failed` como fallo de la etapa, nunca como respuesta válida.
+- **Valida en tu código**: mantén un validador (Pydantic, Zod o equivalente) después de la API. La documentación dice que límites como el tamaño de string no los aplica el servidor; ahora todo el schema necesita una verificación local.
+- **Maneja las dos formas de fallo**: si usas la API directa y Bedrock, cubre el `stop_reason` con HTTP 200 y el error de Bedrock en el mismo camino de manejo.
+- **Reintentos con límite**: repite pocas veces y, si el fallo persiste, envía a revisión de prompt o de schema, o a una persona. Cuidado con los reintentos cuando hay herramientas de servidor, que pueden ejecutarse de nuevo.
+- **Revisa los schemas antes de migrar**: cambia `nullable` por `anyOf`, haz opcionales los campos que pueden faltar y prueba tus schemas con el modelo nuevo en un entorno de pruebas.
+- **Recalcula `max_tokens` y define el esfuerzo**: con el razonamiento siempre activo, mide los tokens de salida por tarea en tu evaluación y fija `output_config.effort` en lugar de depender del valor por defecto.
+- **Quita los parámetros que dejaron de existir**: elimina `temperature`, `top_p`, `top_k` y prefill de las llamadas a Opus 5.6. Si el comportamiento dependía de ellos, la evaluación tiene que mostrar qué cambió.
+- **Crea una métrica de fallo de schema**: cuenta `schema_enforcement_failed` por ruta y por modelo, con alerta propia. Es el número que dice si "casos raros" es verdad en tu tráfico.
+
+## En resumen
+
+Opus 5.6 y Sonnet 5.6 cuestan lo mismo por token que sus antecesores, pero cambian el contrato de la API. El schema del structured output dejó de ser una garantía y pasó a ser un objetivo que puede fallar, con una señal que solo aparece en el `stop_reason`. Antes de cambiar el nombre del modelo, trata la migración como un deploy: valida el JSON de tu lado, mide el fallo de schema como métrica y ajusta `max_tokens` y el esfuerzo con datos de tu propia evaluación.
