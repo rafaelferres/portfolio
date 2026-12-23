@@ -1,0 +1,57 @@
+---
+title: "DeepMind's agent overseer: rules first, an LLM only when rules aren't enough"
+description: "Google DeepMind detailed an agent that reviews every action a coding agent takes before it runs. Most decisions come from deterministic code, and the LLM steps in only for ambiguous cases."
+date: "2026-12-23T11:53:00-03:00"
+tags: ["Agents", "Security", "Prompt injection", "Google DeepMind"]
+sources:
+  - title: "Google DeepMind — Bringing real-time security oversight to AI agents"
+    url: "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/"
+  - title: "Google DeepMind — A stateful neuro-symbolic security oversight agent for autonomous coding agents (white paper)"
+    url: "https://deepmind.google/documents/63/SecurityOversightAgent.pdf"
+  - title: "Help Net Security — Google DeepMind adds security checks between AI agents and their actions"
+    url: "https://www.helpnetsecurity.com/2026/12/23/google-deepmind-oversight-agent/"
+---
+
+On December 21, Google DeepMind published an early assessment of its "security oversight agent," a supervisor that sits between an autonomous agent and the actions it tries to take. It is already in use inside Google and has started rolling out to Antigravity's Auto mode and to code execution in the Gemini app. What stands out is not the idea of having a monitor, which is common by now. It is the choice to use AI as little as possible to make the call.
+
+## What happened
+
+The overseer intercepts every tool call before it reaches the system or the network and returns one of three verdicts: allow, ask the user for approval, or deny. Routine actions pass silently. Detected threats are blocked. High-impact actions, such as sending data to an unfamiliar site or deleting unsaved work, pause for approval.
+
+The design is hybrid. Most decisions come from deterministic code that checks protected file paths, packages, sensitive data and network destinations. The system queries external services, such as Open Source Insights, to stop known malicious packages. An LLM is called only when the decision depends on interpreting the user's intent or what a script does. Every verdict can be traced back to the rule or check that produced it.
+
+The third element is session state. The overseer records where data came from, where it went and what changed in the environment, and that record survives when the agent compacts its conversation history. An example Google describes makes the point: a malicious instruction hidden in a bug report makes the agent copy credentials into a local file and, a few steps later, try to upload it. Looked at step by step, nothing seems serious. With the history, the transfer is judged by what it actually carries.
+
+## The numbers, and whose they are
+
+All the results below come from Google itself and have not been independently replicated:
+
+- **Production:** over a seven-day window, more than 30 million tool calls. 65.5% were decided without consulting the LLM and 1.43% were flagged for review. Median latency was under 1 millisecond; the mean was 1.2 seconds.
+- **Adaptive attack:** across 99 tasks, with up to 10 optimized attempts per attack, the success rate fell from 18.2% to 10.2%.
+- **Gray Swan AI (third-party evaluation):** against an agent running Gemini 3.8 Flash, mean indirect injection success was 1.287% with no defenses, 0.999% with the existing defenses and 0.445% with the overseer.
+- **Versus an AI-only monitor:** according to the blog, attacks got through about 4 times less often than with a purely LLM-based monitor.
+
+Two points deserve a careful read. First, a 10.2% success rate under adaptive attack is still a lot; Google itself repeats that no single safeguard stops every attack. Second, the white paper is candid about the cost in false positives: in an audit of 1,327 blocks, 39.5% were actions the developer had already authorized in earlier messages. In other words, much of the friction comes from the overseer not understanding what the user already asked for.
+
+The document also lists what is out of scope: malicious end users, direct jailbreaks, an agent hiding its intentions, and compromise of the policy engine itself. And it admits that if the targeted LLM checks fail, there is no absolute guarantee.
+
+## Why it matters
+
+Many teams have handled agent security by putting a second LLM in charge of judging the first. It is easy to build, but it has three problems Google makes visible: it costs money on every call, it adds latency, and it can be fooled by the same hidden instructions that fooled the agent. DeepMind's result suggests flipping the order. Deterministic rules settle the common case in under a millisecond, and the model comes in only where rules can't reach.
+
+The other gain is auditability. When a block can be tied to a specific rule, you can explain the decision to security, legal or audit. An LLM verdict with no trail is much harder to defend.
+
+Then there is the lesson about state. Monitors that judge each action in isolation miss multi-step attacks. If the record of where data came from disappears when the context is compacted, the monitor goes blind precisely in long sessions, which are the riskiest ones.
+
+## What to do in practice
+
+- **Split the decision into layers.** List what can be decided by rules (protected paths, allowed domains, irreversible commands, known packages) and leave the LLM judge only for what's left. Measure how many decisions each layer makes.
+- **Track data provenance within the session.** Mark what came from untrusted sources (issues, emails, web pages) and re-evaluate any outbound transfer with that mark in mind. Make sure this record doesn't depend on the agent's conversation history.
+- **Use three outcomes, not two.** Allow, ask for approval and deny. Keep human approval for high-impact actions, or users will start approving everything without reading.
+- **Audit the blocks.** Separate correct blocks, blocks of something already authorized, and repeats. Google's number suggests the context of the user's request needs to reach the overseer.
+- **Test with adaptive attacks.** Static benchmarks underestimate risk. Run repeated, optimized attempts and track the success rate over time.
+- **Treat the overseer as one more layer.** Sandboxing, least-privilege credentials and DLP are still needed.
+
+## In short
+
+Google DeepMind's overseer shows a pragmatic path to protecting coding agents: deterministic rules and checks for most decisions, an LLM only for ambiguous cases, and a session history that doesn't get lost. The numbers come from the vendor and residual risk is not zero, but the design is a good model for anyone who has to explain, measure and pay for agent security in production.

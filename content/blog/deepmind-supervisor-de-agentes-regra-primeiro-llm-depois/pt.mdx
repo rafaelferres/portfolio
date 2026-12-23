@@ -1,0 +1,57 @@
+---
+title: "Supervisor de agentes do DeepMind: regra primeiro, LLM só quando a regra não basta"
+description: "O Google DeepMind detalhou um agente que revisa cada ação de agentes de código antes da execução. A maior parte das decisões sai de código determinístico, e o LLM entra só nos casos ambíguos."
+date: "2026-12-23T11:53:00-03:00"
+tags: ["Agentes", "Segurança", "Prompt injection", "Google DeepMind"]
+sources:
+  - title: "Google DeepMind — Bringing real-time security oversight to AI agents"
+    url: "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/"
+  - title: "Google DeepMind — A stateful neuro-symbolic security oversight agent for autonomous coding agents (white paper)"
+    url: "https://deepmind.google/documents/63/SecurityOversightAgent.pdf"
+  - title: "Help Net Security — Google DeepMind adds security checks between AI agents and their actions"
+    url: "https://www.helpnetsecurity.com/2026/12/23/google-deepmind-oversight-agent/"
+---
+
+O Google DeepMind publicou em 21 de dezembro uma avaliação inicial do seu "security oversight agent", um supervisor que fica entre o agente autônomo e as ações que ele tenta executar. Ele já está em uso interno no Google e começou a chegar ao modo Auto do Antigravity e à execução de código no app do Gemini. O que chama atenção não é a ideia de ter um monitor, que já é comum. É a escolha de quase não usar IA para decidir.
+
+## O que aconteceu
+
+O supervisor intercepta cada chamada de ferramenta antes de ela chegar ao sistema ou à rede e devolve um de três veredictos: permitir, pedir aprovação ao usuário ou negar. Ações rotineiras passam em silêncio. Ameaças detectadas são bloqueadas. Ações de alto impacto, como mandar dados para um site desconhecido ou apagar trabalho não salvo, param para aprovação.
+
+O desenho é híbrido. A maioria das decisões vem de código determinístico, que confere caminhos de arquivo protegidos, pacotes, dados sensíveis e destinos de rede. O sistema consulta serviços externos, como o Open Source Insights, para barrar pacotes maliciosos conhecidos. Um LLM só é chamado quando a decisão depende de interpretar a intenção do usuário ou o conteúdo de um script. Cada veredicto pode ser rastreado até a regra ou a verificação que o produziu.
+
+O terceiro elemento é o estado da sessão. O supervisor registra de onde vieram os dados, para onde foram e o que mudou no ambiente, e esse registro sobrevive quando o agente compacta o histórico da conversa. Um exemplo descrito pelo Google ajuda a entender: uma instrução maliciosa escondida num bug report faz o agente copiar credenciais para um arquivo local e, passos depois, tentar enviá-lo. Olhando cada passo isolado, nada parece grave. Com o histórico, a transferência é avaliada pelo que de fato carrega.
+
+## Os números, e de quem eles são
+
+Todos os resultados abaixo são do próprio Google e ainda não têm replicação independente:
+
+- **Produção:** numa janela de sete dias, mais de 30 milhões de chamadas de ferramenta. 65,5% foram decididas sem consultar o LLM e 1,43% foram sinalizadas para revisão. A latência mediana ficou abaixo de 1 milissegundo, e a média, em 1,2 segundo.
+- **Ataque adaptativo:** em 99 tarefas, com até 10 tentativas otimizadas por ataque, a taxa de sucesso caiu de 18,2% para 10,2%.
+- **Gray Swan AI (avaliação de terceiros):** contra um agente com Gemini 3.8 Flash, o sucesso médio de injeção indireta foi de 1,287% sem defesas, 0,999% com as defesas que já existiam e 0,445% com o supervisor.
+- **Comparação com monitor só de IA:** segundo o blog, ataques passaram cerca de 4 vezes menos que com um monitor puramente baseado em LLM.
+
+Dois pontos merecem leitura atenta. Primeiro, 10,2% de sucesso num ataque adaptativo ainda é muito; o próprio Google repete que nenhuma salvaguarda isolada para todos os ataques. Segundo, o white paper é honesto sobre o custo em falsos positivos: numa auditoria de 1.327 bloqueios, 39,5% eram ações que o desenvolvedor já tinha autorizado em mensagens anteriores. Ou seja, boa parte do atrito vem de o supervisor não entender o que o usuário já pediu.
+
+O documento também lista o que fica de fora: usuários finais mal-intencionados, jailbreak direto, um agente que esconde intenções e o comprometimento do próprio motor de políticas. E admite que, se as checagens pontuais feitas pelo LLM falharem, não há garantia absoluta.
+
+## Por que importa
+
+Muitos times resolveram a segurança de agentes colocando um segundo LLM para julgar o primeiro. É simples de montar, mas tem três problemas que o Google torna visíveis: custa caro em cada chamada, adiciona latência e pode ser enganado pelas mesmas instruções escondidas que enganaram o agente. O resultado do DeepMind sugere inverter a ordem. Regra determinística decide o caso comum em menos de um milissegundo, e o modelo entra só onde a regra não alcança.
+
+O outro ganho é auditabilidade. Quando um bloqueio pode ser ligado a uma regra específica, dá para explicar a decisão para segurança, jurídico ou auditoria. Um veredicto de LLM sem rastro é muito mais difícil de defender.
+
+E há a lição sobre estado. Monitores que avaliam cada ação isoladamente perdem ataques em vários passos. Se o histórico de onde os dados vieram some quando o contexto é compactado, o monitor fica cego justamente nas sessões longas, que são as mais arriscadas.
+
+## O que fazer na prática
+
+- **Separe a decisão em camadas.** Liste o que pode ser decidido por regra (caminhos protegidos, domínios permitidos, comandos irreversíveis, pacotes conhecidos) e deixe o LLM juiz só para o que sobra. Meça quantas decisões cada camada toma.
+- **Registre a origem dos dados na sessão.** Marque o que veio de fonte não confiável (issue, e-mail, página web) e reavalie qualquer envio para fora considerando essa marca. Garanta que esse registro não dependa do histórico de conversa do agente.
+- **Use três saídas, não duas.** Permitir, pedir aprovação e negar. A aprovação humana deve ficar para ações de alto impacto, ou o usuário passa a aprovar tudo sem ler.
+- **Audite os bloqueios.** Separe o que foi bloqueio correto, bloqueio de algo já autorizado e repetição. O número do Google sugere que o contexto do pedido do usuário precisa chegar ao supervisor.
+- **Teste com ataques adaptativos.** Benchmark estático subestima o risco. Rode tentativas repetidas e otimizadas e acompanhe a taxa de sucesso ao longo do tempo.
+- **Trate o supervisor como uma camada a mais.** Sandbox, credenciais de escopo mínimo e DLP continuam necessários.
+
+## Em resumo
+
+O supervisor do Google DeepMind mostra um caminho pragmático para proteger agentes de código: regras e verificações determinísticas na maior parte das decisões, LLM só nos casos ambíguos e um histórico de sessão que não se perde. Os números são do fabricante e o risco residual não é zero, mas o desenho é um bom modelo para quem precisa explicar, medir e pagar a conta da segurança de agentes em produção.
