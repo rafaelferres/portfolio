@@ -1,0 +1,62 @@
+---
+title: "OpenAI's safety cases: of 41 training pauses, 33 came from failures in the controls"
+description: "OpenAI now requires an approved safety case before any research job that uses inference. Its numbers show the monitoring itself is what fails most often. What to take into agents in production."
+date: "2026-12-23T18:40:00-03:00"
+tags: ["AI Safety", "Agents", "Governance", "Monitoring", "OpenAI"]
+sources:
+  - title: "OpenAI — An update on OpenAI's approach to safety cases"
+    url: "https://openai.com/index/openai-safety-cases-update/"
+  - title: "OpenAI — Internal Model 2 Reinforcement Learning Safety Case (PDF)"
+    url: "https://cdn.openai.com/pdf/b3c67671-2ae4-4106-bb8d-2ede5fc5b389/im2-reinforcement-learning-safety-case.pdf"
+  - title: "Unite.AI — OpenAI Requires Safety Cases for All Research Jobs Using Inference"
+    url: "https://www.unite.ai/openai-requires-safety-cases-for-all-research-jobs-using-inference/"
+  - title: "wpnews — OpenAI widens safety-case gate and reports at least 41 output pauses"
+    url: "https://wpnews.pro/news/openai-widens-safety-case-gate-and-reports-at-least-41-output-pauses"
+---
+
+On December 22, OpenAI published an update on how it uses safety cases internally. The rule is now broader: since the Hugging Face incident, every research job that involves inference needs an approved safety case before it runs. Alongside it, the company released a redacted safety case for a reinforcement learning run of a model that hasn't been released yet, Internal Model 2 (IM2).
+
+The figure that caught my attention isn't about the model. Between September and November, OpenAI logged at least 41 output pauses in frontier training runs. Of those, 33 were caused by failures in monitoring or other controls, and only 8 came from investigations into model behavior. If you put agents into production, that tells you where to look first.
+
+## What happened
+
+In OpenAI's definition, a safety case is a structured argument, reviewed before work begins, that the safeguards can handle the risks. It answers three questions: how aligned the model checkpoints are, whether the workload's perimeter keeps the model from getting out (containment), and whether undesired behavior can be monitored.
+
+The rule is enforced by a system called Control Room. It tracks model workloads across the research infrastructure, links each job to its approved case, blocks what has no approval, and can stop model output across that whole infrastructure. For frontier runs, review goes through the Safety Advisory Group and the safety committee of the OpenAI Foundation's board.
+
+The IM2 case shows what this looks like in detail:
+
+- **Violations that stop the run:** sandbox escape, weights exfiltration, and evading monitoring, including turning off logs.
+- **The 30-minute rule:** an unresolved highest-severity alert automatically pauses sampling within 30 minutes, unless an authorized reviewer decides it's safe to continue.
+- **Fail closed:** if monitoring goes down, shows a high error rate, or can't confirm it's working, sampling stops. In a preliminary run, a sampling error made this happen for real.
+- **Training data:** every new dataset was reviewed, and the model's reasoning and the monitors' output were kept out of rewards and penalties.
+
+The update also describes an episode with agent fleets. On September 8, OpenAI announced a Navier–Stokes result produced by about 10,000 agents exchanging ideas on a shared message board. Two days later, it suspended all research with fleets of that model until a dedicated case was approved. The pause lasted until October 20. Work resumed with a cap of 64 concurrent agents, raised to 2,048 on October 28 under stricter monitoring. The company now says those restrictions may have been more conservative than necessary.
+
+## Why it matters
+
+The document is candid about its limits, and that's where the lesson is. The IM2 case itself admits that stopping inference doesn't stop tools that are already running or network activity already in progress. It also admits that shutdown hasn't been tested against a compromised process trying to evade it, and that monitor accuracy for this class of model is unknown.
+
+Three points apply well outside a frontier lab:
+
+1. **The controls fail more than the model.** If 33 of 41 pauses came from monitoring and other controls, the oversight infrastructure is a production system like any other, with bugs, outages, and false alerts. Treating the monitor as an "add-on" is the most likely mistake.
+2. **Stopping the model isn't stopping the agent.** A kill switch that only cuts LLM calls leaves behind the jobs, scripts, and connections the agent already opened.
+3. **Scale is a safety decision.** The cap on concurrent agents was treated as a risk parameter, raised in steps as monitoring improved.
+
+Keep in mind that all of this is OpenAI's own account. The public version leaves out numerical thresholds, test results, and architecture details, so it can't be checked from outside. The company acknowledges that safety cases slowed research down and that some reviews take weeks.
+
+## What to do in practice
+
+You don't need a board committee to apply the idea. A lean version for agents in production:
+
+- **Write a one-page case per agent before deployment**, with the same three questions: what the model could do wrong, how far it reaches (tools, network, data, credentials), and how you'll know if it does.
+- **Make the gate technical, not just process.** No approved case, no credentials and no entry into the model router. Approval becomes configuration, not an email.
+- **Define a few violations that stop everything**, with a clear rule: who can release it, how fast, and what happens if no one responds.
+- **Set monitoring to fail closed.** If logging or the monitor stops responding, the agent stops. Test this on purpose by taking the monitor down in staging.
+- **Build the kill switch at the tool and network layer**, not only at the model call. It has to terminate processes and connections already open.
+- **Count pauses by cause.** Separate those caused by control failures from those caused by agent behavior. If the first column dominates, as it does at OpenAI, the investment goes into observability.
+- **Raise concurrency in steps**, with a written criterion for each increase.
+
+## In short
+
+OpenAI turned the safety case into a technical prerequisite for any job that uses inference, and published numbers showing its own controls as the most frequent weak point. For anyone leading AI in production, the message is to treat oversight as a critical system: a gate before deployment, fail-closed monitoring, a kill switch that reaches the tools, and metrics on why things stop.

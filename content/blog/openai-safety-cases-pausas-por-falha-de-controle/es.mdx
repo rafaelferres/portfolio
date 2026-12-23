@@ -1,0 +1,62 @@
+---
+title: "Safety cases de OpenAI: de 41 pausas en entrenamientos, 33 vinieron de fallas en los controles"
+description: "OpenAI ahora exige un caso de seguridad aprobado antes de cualquier trabajo de investigación con inferencia. Sus números muestran que el propio monitoreo es lo que más falla. Qué llevar a agentes en producción."
+date: "2026-12-23T18:40:00-03:00"
+tags: ["Seguridad de IA", "Agentes", "Gobernanza", "Monitoreo", "OpenAI"]
+sources:
+  - title: "OpenAI — An update on OpenAI's approach to safety cases"
+    url: "https://openai.com/index/openai-safety-cases-update/"
+  - title: "OpenAI — Internal Model 2 Reinforcement Learning Safety Case (PDF)"
+    url: "https://cdn.openai.com/pdf/b3c67671-2ae4-4106-bb8d-2ede5fc5b389/im2-reinforcement-learning-safety-case.pdf"
+  - title: "Unite.AI — OpenAI Requires Safety Cases for All Research Jobs Using Inference"
+    url: "https://www.unite.ai/openai-requires-safety-cases-for-all-research-jobs-using-inference/"
+  - title: "wpnews — OpenAI widens safety-case gate and reports at least 41 output pauses"
+    url: "https://wpnews.pro/news/openai-widens-safety-case-gate-and-reports-at-least-41-output-pauses"
+---
+
+El 22 de diciembre, OpenAI publicó una actualización sobre cómo usa los *safety cases* (casos de seguridad) internamente. La regla se amplió: desde el incidente con Hugging Face, todo trabajo de investigación que involucre inferencia necesita un caso de seguridad aprobado antes de ejecutarse. Además, divulgó una versión con partes ocultas del caso de un entrenamiento por refuerzo de un modelo que todavía no se lanzó, el Internal Model 2 (IM2).
+
+El dato más llamativo no es sobre el modelo. Entre septiembre y noviembre, OpenAI registró al menos 41 pausas de salida en entrenamientos de frontera. De ellas, 33 se debieron a fallas de monitoreo o de otros controles, y solo 8 vinieron de investigaciones sobre el comportamiento del modelo. Para quien pone agentes en producción, eso indica dónde mirar primero.
+
+## Qué pasó
+
+En la definición de OpenAI, un caso de seguridad es un argumento estructurado, revisado antes de que empiece el trabajo, de que las protecciones pueden con los riesgos. Responde a tres preguntas: qué tan alineados están los checkpoints del modelo, si el perímetro del workload impide que el modelo salga de él (contención) y si se pueden monitorear comportamientos no deseados.
+
+Quien aplica la regla es un sistema llamado Control Room. Rastrea los workloads de modelos en la infraestructura de investigación, vincula cada trabajo con su caso aprobado, bloquea lo que no tiene aprobación y puede detener la salida de los modelos en toda esa infraestructura. En los entrenamientos de frontera, la revisión pasa por el Safety Advisory Group y por el comité de seguridad del directorio de la OpenAI Foundation.
+
+El caso del IM2 muestra cómo queda esto en detalle:
+
+- **Violaciones que detienen el entrenamiento:** escape del sandbox, exfiltración de pesos y evasión del monitoreo, incluido apagar los logs.
+- **Regla de los 30 minutos:** una alerta de máxima gravedad sin resolver pausa la generación automáticamente en hasta 30 minutos, salvo que un revisor autorizado decida que es seguro continuar.
+- **Falla cerrada:** si el monitoreo se cae, tiene una tasa de error alta o no confirma que está funcionando, la generación se detiene. En una prueba preliminar, un error de muestreo hizo que esto ocurriera de verdad.
+- **Datos de entrenamiento:** cada nuevo dataset fue revisado, y el razonamiento del modelo y la salida de los monitores quedaron fuera de las recompensas y penalizaciones.
+
+La actualización también cuenta un episodio sobre flotas de agentes. El 8 de septiembre, OpenAI anunció un resultado sobre las ecuaciones de Navier–Stokes obtenido por unos 10.000 agentes que intercambiaban ideas en un tablero de mensajes compartido. Dos días después, suspendió toda la investigación con flotas de ese modelo hasta aprobar un caso dedicado. La pausa duró hasta el 20 de octubre. El trabajo volvió con un límite de 64 agentes simultáneos, elevado a 2.048 el 28 de octubre, con un monitoreo más estricto. Hoy la empresa admite que quizá fueron más conservadoras de lo necesario.
+
+## Por qué importa
+
+El documento es honesto sobre sus límites, y ahí está la lección. El propio caso del IM2 admite que interrumpir la inferencia no detiene herramientas que ya están corriendo ni la actividad de red en curso. También admite que el apagado no se probó contra un proceso comprometido que intente evadirlo, y que la precisión de los monitores para esta clase de modelo es desconocida.
+
+Tres puntos se aplican fuera de un laboratorio de frontera:
+
+1. **El control falla más que el modelo.** Si 33 de 41 pausas vinieron del monitoreo y de otros controles, la infraestructura de supervisión es un sistema de producción como cualquier otro, con bugs, caídas y falsas alertas. Tratar el monitor como un "accesorio" es el error más probable.
+2. **Detener el modelo no es detener el agente.** Un botón de emergencia que solo corta las llamadas al LLM deja atrás los jobs, scripts y conexiones que el agente ya abrió.
+3. **La escala es una decisión de seguridad.** El límite de agentes simultáneos se trató como un parámetro de riesgo, que subió por escalones a medida que mejoraba el monitoreo.
+
+Todo esto es un relato de la propia OpenAI. La versión pública omite umbrales numéricos, resultados de pruebas y detalles de arquitectura, así que no se puede verificar desde afuera. La empresa reconoce que los casos de seguridad retrasaron la investigación y que algunas revisiones tardan semanas.
+
+## Qué hacer en la práctica
+
+No hace falta un comité del directorio para aplicar la idea. Una versión liviana para agentes en producción:
+
+- **Escribe un caso de una página por agente antes del deploy**, con las mismas tres preguntas: qué puede hacer mal el modelo, hasta dónde llega (herramientas, red, datos, credenciales) y cómo te vas a enterar si lo hace.
+- **Haz que el control de acceso sea técnico, no solo un proceso.** Sin caso aprobado, el agente no recibe credenciales ni entra en el router de modelos. La aprobación se vuelve configuración, no un correo.
+- **Define pocas violaciones que lo detienen todo**, con una regla clara: quién puede liberar, en cuánto tiempo y qué pasa si nadie responde.
+- **Configura el monitoreo para que falle cerrado.** Si el log o el monitor dejan de responder, el agente se detiene. Pruébalo tirando el monitor en el entorno de pruebas.
+- **Arma el kill switch en la capa de herramientas y de red**, no solo en la llamada al modelo. Tiene que cerrar procesos y conexiones ya abiertos.
+- **Cuenta las pausas por causa.** Separa las que vinieron de fallas de control de las que vinieron del comportamiento del agente. Si domina la primera columna, como en OpenAI, la inversión va a la observabilidad.
+- **Sube la concurrencia por escalones**, con un criterio escrito para cada aumento.
+
+## En resumen
+
+OpenAI convirtió el caso de seguridad en un requisito técnico previo para cualquier trabajo con inferencia, y publicó números que muestran a sus propios controles como el punto débil más frecuente. Para quien lidera IA en producción, el mensaje es tratar la supervisión como un sistema crítico: con control antes del deploy, falla cerrada, un kill switch que alcance las herramientas y métricas sobre por qué se detienen las cosas.
