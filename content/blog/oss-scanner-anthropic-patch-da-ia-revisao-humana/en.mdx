@@ -1,0 +1,54 @@
+---
+title: "Anthropic's OSS Scanner: the patch a person rewrites needs testing too"
+description: "Two months of data from Anthropic's vulnerability scanner show 25% of flaws fixed and an uncomfortable finding, according to the company: patches rewritten by people introduced more new bugs. What to take into production."
+date: "2026-12-24T08:40:00-03:00"
+tags: ["Security", "Agents", "Code", "Evaluation"]
+sources:
+  - title: "Anthropic — OSS Scanner report, December 2026 (Frontier Red Team)"
+    url: "https://anthropic.com/research/oss-scanner-dec-2026"
+  - title: "Unite.AI — Anthropic reports OSS Scanner patch gains and automation limits"
+    url: "https://www.unite.ai/anthropic-reports-oss-scanner-patch-gains-and-automation-limits/"
+  - title: "Crypto Briefing — Anthropic says OSS Scanner reports have led to 21,337 patches in about two months"
+    url: "https://cryptobriefing.com/anthropic-oss-scanner-patches-open-source-vulnerabilities/"
+---
+
+On December 22, Anthropic's Frontier Red Team published the first results of OSS Scanner, the free service that scans open source projects with Claude and sends vulnerability reports straight to maintainers. By December 15, it had sent 85,077 reports to 594 projects, and 21,337 flaws had already been fixed. For anyone running AI in production, though, the most useful data point is a different one: what happens to the AI's patch when a person changes it.
+
+## What happened
+
+OSS Scanner started sending reports on October 15. Each report describes the flaw, gives a way to reproduce it and, in most cases, proposes a fix. Projects opt in, and reports arrive without prior human review by Anthropic.
+
+The main figures in the report, repeated by Unite.AI and Crypto Briefing:
+
+- **Fix rate**: 25% of reports led to a patch. Of the 12,253 rated high or critical, 4,378 were fixed, or 36%. The median time to fix for those was 4.7 days.
+- **Baseline**: in its manual coordinated disclosure program, from April to early October, Anthropic shared 1,338 validated vulnerabilities, and at least 496 (about 37%) were fixed. The company itself warns that the comparison does not isolate the scanner's effect, since projects that opt in already tend to act more.
+- **Precision**: in a sample reviewed by experts, 99 of 100 high or critical findings met the disclosure bar. For medium findings it was 46 of 49; for low, 39 of 51. Maintainers flagged 3.5% of findings as not being bugs, across about 1,600 advisories in 76 projects.
+- **Cost**: about US$ 8.7 million in API usage over two months, or on average US$ 79 per report and US$ 550 per high or critical finding.
+- **Patches**: 84% of reports came with at least one patch vetted by the system itself. Of the patches that landed in projects, 17% were Claude's unchanged, 49% had light edits and 34% were rewritten or written from scratch by the maintainer.
+
+All of these numbers come from Anthropic. News coverage repeats them, but there is no independent verification yet.
+
+## Why it matters
+
+**Human review of a patch is not automatically an improvement.** According to the report, 85% of Claude patches used unchanged fixed the flaw without creating another problem. For patches written by maintainers, the rate was 62%. Anthropic also says maintainer patches introduced new bugs in 22% of cases, versus 5% for Claude's. There are confounding factors the company acknowledges: human patches were larger (median of 45 lines, versus 27) and probably tackled the harder cases. Even with that caveat, the practical message is simple. When a person rewrites the AI's fix, that rewrite also needs testing and review, not just the original proposal.
+
+**Severity is still an opinion.** The most common complaint from maintainers was severity rated higher than the project's threat model justified. The scanner's severity rating matched the experts' in 78% of confirmed cases. The company calls this rating a judgment call that is still being refined. If you prioritize your fix queue by the AI's label, this decides what goes first.
+
+**Volume can drown the team.** Another complaint was that the first batches were too big for volunteer teams. Anthropic's response was to add brakes to the product: a minimum severity threshold per project, custom guidelines for reports and patches, private advisories on GitHub, and the option to pause new scans until most open flaws are resolved.
+
+**The scanner changes versions, and the results change with it.** On the same test set, the launch version found 369 issues, the November version 584 and the December version 734. Two runs of the same version vary by about 11%.
+
+## What to do in practice
+
+If you use, or plan to use, agents to find and fix flaws in your code, here is what I would do:
+
+- **Test human changes as rigorously as AI ones.** A patch edited or rewritten by a person goes through the same regression tests, the same reproduction of the original flaw and the same review. Don't treat "a human touched it" as a quality seal.
+- **Measure patches after merge.** Track reverts and new bugs over two weeks, splitting unchanged AI patches, edited patches and human patches. It is the only way to know whether your review is helping or hurting.
+- **Recalibrate severity with your own threat model.** Write down the system's context (what is exposed, what runs isolated) and give that context to the agent. Use the AI's label as a suggestion, and leave final prioritization to the people who know the risk.
+- **Control the flow.** Set a minimum severity threshold and a cap on findings per batch, and pause new scans when the backlog exceeds what the team can close.
+- **Do the math per useful finding.** US$ 79 per report and US$ 550 per serious finding are Anthropic's numbers, in a subsidized program. In your case, compare cost per fixed flaw, not per flaw found.
+- **Version the scanner like a dependency.** Record which version and which model ran each scan, and repeat scans after updates. An 11% variation between runs calls for more than one pass on critical systems.
+
+## In short
+
+OSS Scanner shows that finding flaws with AI already works at scale and with few false positives, according to Anthropic itself. The bottleneck has moved to the end of the process: deciding what is serious, pacing the volume and making sure the fix that lands, written by the AI or by a person, does not bring a new bug. Human review is still essential, but it needs to be measured too.

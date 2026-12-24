@@ -1,0 +1,54 @@
+---
+title: "OSS Scanner da Anthropic: o patch que a pessoa reescreve também precisa de teste"
+description: "Dois meses de dados do scanner de vulnerabilidades da Anthropic mostram 25% das falhas corrigidas e um achado incômodo, segundo a empresa: patches reescritos por pessoas trouxeram mais bugs novos. O que levar para a produção."
+date: "2026-12-24T08:40:00-03:00"
+tags: ["Segurança", "Agentes", "Código", "Avaliação"]
+sources:
+  - title: "Anthropic — Relatório do OSS Scanner, dezembro de 2026 (Frontier Red Team)"
+    url: "https://anthropic.com/research/oss-scanner-dec-2026"
+  - title: "Unite.AI — Anthropic reports OSS Scanner patch gains and automation limits"
+    url: "https://www.unite.ai/anthropic-reports-oss-scanner-patch-gains-and-automation-limits/"
+  - title: "Crypto Briefing — Anthropic says OSS Scanner reports have led to 21,337 patches in about two months"
+    url: "https://cryptobriefing.com/anthropic-oss-scanner-patches-open-source-vulnerabilities/"
+---
+
+Em 22 de dezembro, o Frontier Red Team da Anthropic publicou o primeiro balanço do OSS Scanner, o serviço gratuito que varre projetos de código aberto com Claude e manda relatórios de vulnerabilidade direto aos mantenedores. Até 15 de dezembro, foram 85.077 relatórios para 594 projetos, e 21.337 falhas já tinham sido corrigidas. O dado mais útil para quem coloca IA em produção, porém, é outro: o que acontece com o patch da IA quando uma pessoa mexe nele.
+
+## O que aconteceu
+
+O OSS Scanner começou a mandar relatórios em 15 de outubro. Cada relatório traz a descrição da falha, uma forma de reproduzi-la e, na maioria dos casos, uma proposta de correção. Os projetos aderem por opção, e os relatórios chegam sem revisão humana prévia da Anthropic.
+
+Os principais números do balanço, repetidos pela Unite.AI e pela Crypto Briefing:
+
+- **Taxa de correção**: 25% dos relatórios viraram patch. Entre os 12.253 classificados como altos ou críticos, 4.378 foram corrigidos, ou 36%. A mediana até a correção nesses casos foi de 4,7 dias.
+- **Base de comparação**: no programa manual de divulgação coordenada, de abril ao início de outubro, a Anthropic compartilhou 1.338 vulnerabilidades validadas, e pelo menos 496 (cerca de 37%) foram corrigidas. A própria empresa avisa que a comparação não isola o efeito do scanner, porque quem adere já tende a agir mais.
+- **Precisão**: numa amostra revisada por especialistas, 99 de 100 achados altos ou críticos atingiram o padrão de divulgação. Entre os médios, foram 46 de 49; entre os baixos, 39 de 51. Os mantenedores apontaram que 3,5% dos achados não eram bugs, em cerca de 1.600 avisos de 76 projetos.
+- **Custo**: cerca de US$ 8,7 milhões em API em dois meses, ou em média US$ 79 por relatório e US$ 550 por achado alto ou crítico.
+- **Patches**: 84% dos relatórios tinham ao menos um patch revisado pelo próprio sistema. Dos patches que entraram nos projetos, 17% eram o do Claude sem mudança, 49% tinham ajustes leves e 34% foram reescritos ou feitos do zero pelo mantenedor.
+
+Todos esses números são da Anthropic. As reportagens repetem os dados, mas ainda não há verificação independente.
+
+## Por que importa
+
+**A revisão humana do patch não é automaticamente uma melhoria.** Segundo o relatório, 85% dos patches do Claude usados sem mudança corrigiram a falha sem criar outro problema. Entre os patches escritos pelos mantenedores, a taxa foi de 62%. A Anthropic diz ainda que os patches dos mantenedores introduziram bugs novos em 22% dos casos, contra 5% dos do Claude. Há fatores de confusão que a própria empresa admite: os patches humanos eram maiores (mediana de 45 linhas, contra 27) e provavelmente atacavam os casos mais difíceis. Mesmo com essa ressalva, o recado prático é simples. Quando uma pessoa reescreve a correção da IA, essa reescrita também precisa de teste e revisão, e não só a proposta original.
+
+**A severidade continua sendo uma opinião.** A reclamação mais comum dos mantenedores foi de severidade acima do que o modelo de ameaças do projeto justificava. A avaliação de severidade do scanner bateu com a dos especialistas em 78% dos casos confirmados. A empresa chama essa classificação de decisão de julgamento, ainda em ajuste. Para quem prioriza fila de correção pelo rótulo da IA, isso define o que entra primeiro.
+
+**O volume pode afogar o time.** Outra queixa foi que os primeiros lotes eram grandes demais para equipes voluntárias. A resposta da Anthropic foi colocar freios no produto: limite mínimo de severidade por projeto, diretrizes próprias para relatório e patch, avisos privados no GitHub e a possibilidade de pausar novas varreduras até que a maior parte das falhas abertas seja resolvida.
+
+**O scanner muda de versão, e o resultado muda junto.** No mesmo conjunto de teste, a versão do lançamento achou 369 problemas, a de novembro 584 e a de dezembro 734. Duas execuções da mesma versão variam cerca de 11%.
+
+## O que fazer na prática
+
+Se você usa ou vai usar agentes para achar e corrigir falhas no seu código, o que eu faria:
+
+- **Teste a mudança humana com o mesmo rigor que a da IA.** Patch ajustado ou reescrito por pessoa passa pelos mesmos testes de regressão, pela reprodução da falha original e por revisão. Não trate "um humano mexeu" como selo de qualidade.
+- **Meça o patch depois do merge.** Acompanhe reverts e bugs novos em duas semanas, separando patch da IA sem mudança, patch ajustado e patch humano. É o único jeito de saber se a sua revisão está ajudando ou atrapalhando.
+- **Recalibre a severidade com o seu modelo de ameaças.** Escreva o contexto do sistema (o que fica exposto, o que roda isolado) e passe esse contexto ao agente. Use o rótulo da IA como sugestão, e deixe a priorização final com quem conhece o risco.
+- **Controle a vazão.** Defina um limite mínimo de severidade e um teto de achados por lote, e pause novas varreduras quando o backlog passar do que o time consegue fechar.
+- **Faça a conta por achado útil.** US$ 79 por relatório e US$ 550 por achado grave são números da Anthropic, num programa subsidiado. No seu caso, compare o custo por falha corrigida, não por falha encontrada.
+- **Versione o scanner como dependência.** Registre qual versão e qual modelo rodaram cada varredura e repita varreduras depois de atualizações. Variação de 11% entre execuções pede mais de uma rodada nos sistemas críticos.
+
+## Em resumo
+
+O OSS Scanner mostra que achar falhas com IA já funciona em escala e com poucos falsos positivos, segundo a própria Anthropic. O gargalo foi para o fim do processo: decidir o que é grave, dosar o volume e garantir que a correção que entra, escrita pela IA ou por uma pessoa, não traga um bug novo. Revisão humana continua indispensável, mas ela também precisa ser medida.
