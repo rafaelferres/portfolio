@@ -1,0 +1,60 @@
+---
+title: "Claude 5.6 no Copilot: mesmo menu, contratos de dados diferentes"
+description: "O Claude Opus 5.6 e o Sonnet 5.6 chegaram ao Microsoft 365 Copilot. Para parte das empresas, o Opus só liga com retenção de dados pela Anthropic, fora do contrato da Microsoft. O que revisar antes de ativar."
+date: "2026-12-25T11:43:00-03:00"
+tags: ["Governança", "Microsoft 365 Copilot", "Claude", "Dados", "IA em produção"]
+sources:
+  - title: "Microsoft Community Hub — Available today: Anthropic's Claude Opus 5.6 and Claude Sonnet 5.6 in Microsoft Copilot"
+    url: "https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/available-today-anthropics-claude-opus-5-6-and-claude-sonnet-5-6-in-microsoft-co/4584239"
+  - title: "Microsoft Learn — Anthropic models in Microsoft Online Services"
+    url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/connect-to-ai-subprocessor"
+  - title: "WindowsForum — Claude Opus 5.6 and Sonnet 5.6 roll out to Microsoft Copilot with Opus data retention terms to review"
+    url: "https://windowsforum.com/news/claude-opus-5-6-and-sonnet-5-6-roll-out-to-microsoft-copilot-with-opus-data-retention-terms-to-review.458106/"
+  - title: "WinFuture — Anthropic Claude 5.6 zieht in Microsoft Copilot und Office-Apps ein"
+    url: "https://winfuture.de/news,163501.html"
+---
+
+Em 22 de dezembro, a Microsoft começou a liberar o Claude Opus 5.6 e o Claude Sonnet 5.6 no Copilot: Word, Excel, PowerPoint, Copilot Chat, Copilot Cowork e Copilot Studio. Para o usuário, é só mais uma opção no seletor de modelos. Para quem responde pela governança, os dois modelos não chegam com as mesmas regras de dados. E essa diferença fica escondida atrás de um interruptor no centro de administração.
+
+## O que aconteceu
+
+Segundo o anúncio da Microsoft e a cobertura do WindowsForum e do WinFuture:
+
+- **Sonnet 5.6** roda no arranjo padrão: a Anthropic atua como subprocessadora da Microsoft, vale o Data Protection Addendum (DPA) da Microsoft e a Anthropic não retém o conteúdo.
+- **Opus 5.6** segue o mesmo arranjo só para organizações elegíveis. As demais precisam autorizar explicitamente a retenção de dados pela Anthropic antes de ligar o modelo. Essa opção vem desligada por padrão.
+- **A disponibilidade varia** por organização e região, e a liberação é gradual.
+
+A documentação da Microsoft detalha o que significa aceitar a retenção:
+
+- A Anthropic passa a atuar como **processadora independente**. O uso fica sujeito aos termos comerciais e ao DPA da Anthropic, e não ao contrato do cliente com a Microsoft.
+- A maior parte das entradas e saídas fica guardada por **até 30 dias**. Se os classificadores de confiança e segurança apontarem possível violação de política, o conteúdo pode ficar **até dois anos** e as notas de classificação, **até sete anos**.
+- Segundo a Microsoft, a Anthropic não treina modelos com esses dados sem permissão expressa.
+
+Há um terceiro ponto, menos visível. A mesma página informa que, desde 9 de dezembro, o compromisso de EU Data Boundary cobre o Claude Opus 5.5 e o Sonnet 5.5, e que outros modelos Claude ainda não estão cobertos. Na data da última atualização da página, a versão 5.6 não aparecia nessa lista.
+
+## Por que importa
+
+A maioria das empresas aprovou o Copilot com base no contrato da Microsoft. O jurídico leu um DPA, o time de segurança avaliou um fornecedor, e o comitê de IA decidiu em cima disso. Um modelo com retenção muda esse quadro sem mudar a interface: o usuário vê o mesmo menu, mas os dados de quem escolher o Opus podem seguir outro contrato, com outro responsável e outros prazos.
+
+Três consequências práticas:
+
+1. **A decisão é por modelo, não por produto.** "Liberamos o Copilot" deixou de ser uma resposta completa. A pergunta certa é quais modelos, sob quais termos e para quem.
+2. **O prazo longo vale justamente para o conteúdo sensível.** Até dois anos de guarda se aplicam ao que foi sinalizado pelos classificadores. Em áreas como jurídico, segurança ou saúde ocupacional, um prompt legítimo pode ser sinalizado por engano.
+3. **Região não é herdada.** Quem configurou o tenant para usar só modelos hospedados na União Europeia precisa conferir se o 5.6 está coberto. A Microsoft também avisa que, com o roteamento flexível ligado, a inferência pode sair da fronteira em picos de demanda.
+
+Para empresas no Brasil, a pergunta equivalente é sobre a LGPD: quem é o agente de tratamento em cada caso, onde os dados ficam e por quanto tempo. Não é uma análise que cabe num post, mas é uma conversa que precisa acontecer com o encarregado de dados antes de alguém ligar o interruptor.
+
+## O que fazer na prática
+
+- **Faça o inventário do que está ligado hoje.** No Microsoft 365 admin center, o caminho é Copilot > Settings > View all > "AI providers operating as Microsoft subprocessors" > Anthropic. Segundo a documentação, os modelos Claude vêm ligados por padrão para a maioria dos clientes da nuvem comercial. Os modelos com retenção vêm desligados.
+- **Separe as duas decisões.** Liberar os modelos Claude no arranjo de subprocessador é uma decisão. Aceitar a retenção é outra, com contrato próprio. Registre as duas no seu processo de aprovação de fornecedores.
+- **Comece pelo Sonnet 5.6** se a sua organização não for elegível ao Opus 5.6 sem retenção. Para a maioria das tarefas de escritório, avalie se o ganho do Opus justifica a mudança de termos.
+- **Se for liberar o Opus com retenção, restrinja o grupo.** A Microsoft permite escolher todos os usuários, usuários e grupos específicos ou ninguém. Comece com um grupo pequeno, de áreas que não lidam com dados pessoais ou confidenciais.
+- **Leia os termos da Anthropic, não só os da Microsoft.** O jurídico precisa ver o DPA que de fato se aplica quando a retenção está ligada.
+- **Confira a região.** Se você depende de residência de dados, verifique se o modelo novo está na lista coberta antes de liberá-lo e se o roteamento flexível está ligado.
+- **Lembre do Copilot Studio.** Agentes criados lá escolhem o modelo na construção, e a Microsoft indica controles adicionais no Power Platform admin center. Inclua esses agentes no inventário de modelos, não só os usuários do chat.
+- **Crie um gatilho para toda versão nova.** A cada modelo que entra no seletor, alguém revisa termos, região e grupos. Não espere a próxima versão para montar esse processo.
+
+## Em resumo
+
+O Claude 5.6 no Copilot é uma boa notícia para quem quer escolher modelos dentro das ferramentas que a empresa já usa. Só que trocar de modelo, aqui, pode significar trocar de contrato. O Sonnet 5.6 fica no arranjo padrão da Microsoft. O Opus 5.6, para parte das organizações, só funciona com retenção pela Anthropic, sob os termos dela. A governança de IA precisa acompanhar o seletor de modelos item por item, e não aprovar a ferramenta uma vez e esquecer.

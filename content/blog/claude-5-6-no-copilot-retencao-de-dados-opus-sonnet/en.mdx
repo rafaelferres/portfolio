@@ -1,0 +1,60 @@
+---
+title: "Claude 5.6 in Copilot: same menu, different data contracts"
+description: "Claude Opus 5.6 and Sonnet 5.6 have arrived in Microsoft 365 Copilot. For some companies, Opus only turns on with data retention by Anthropic, outside Microsoft's contract. What to review before enabling it."
+date: "2026-12-25T11:43:00-03:00"
+tags: ["Governance", "Microsoft 365 Copilot", "Claude", "Data", "AI in production"]
+sources:
+  - title: "Microsoft Community Hub — Available today: Anthropic's Claude Opus 5.6 and Claude Sonnet 5.6 in Microsoft Copilot"
+    url: "https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/available-today-anthropics-claude-opus-5-6-and-claude-sonnet-5-6-in-microsoft-co/4584239"
+  - title: "Microsoft Learn — Anthropic models in Microsoft Online Services"
+    url: "https://learn.microsoft.com/en-us/microsoft-365/copilot/connect-to-ai-subprocessor"
+  - title: "WindowsForum — Claude Opus 5.6 and Sonnet 5.6 roll out to Microsoft Copilot with Opus data retention terms to review"
+    url: "https://windowsforum.com/news/claude-opus-5-6-and-sonnet-5-6-roll-out-to-microsoft-copilot-with-opus-data-retention-terms-to-review.458106/"
+  - title: "WinFuture — Anthropic Claude 5.6 zieht in Microsoft Copilot und Office-Apps ein"
+    url: "https://winfuture.de/news,163501.html"
+---
+
+On December 22, Microsoft began rolling out Claude Opus 5.6 and Claude Sonnet 5.6 in Copilot: Word, Excel, PowerPoint, Copilot Chat, Copilot Cowork and Copilot Studio. For users, it is just another option in the model picker. For whoever owns governance, the two models do not arrive under the same data rules. And that difference sits behind a toggle in the admin center.
+
+## What happened
+
+According to Microsoft's announcement and coverage from WindowsForum and WinFuture:
+
+- **Sonnet 5.6** runs under the standard arrangement: Anthropic acts as a Microsoft subprocessor, Microsoft's Data Protection Addendum (DPA) applies, and Anthropic does not retain the content.
+- **Opus 5.6** follows the same arrangement only for eligible organizations. Everyone else must explicitly authorize data retention by Anthropic before turning the model on. That option is off by default.
+- **Availability varies** by organization and region, and the rollout is gradual.
+
+Microsoft's documentation spells out what accepting retention means:
+
+- Anthropic acts as an **independent processor**. Use is subject to Anthropic's commercial terms and DPA, not to the customer's agreement with Microsoft.
+- Most inputs and outputs are stored for **up to 30 days**. If trust and safety classifiers flag a possible policy violation, content may be kept for **up to two years** and classification scores for **up to seven years**.
+- According to Microsoft, Anthropic does not train models on this data without express permission.
+
+There is a third, less visible point. The same page states that, since December 9, the EU Data Boundary commitment covers Claude Opus 5.5 and Sonnet 5.5, and that other Claude models are not yet covered. As of the page's last update, version 5.6 was not on that list.
+
+## Why it matters
+
+Most companies approved Copilot based on Microsoft's contract. Legal read one DPA, security assessed one vendor, and the AI committee decided on that basis. A model with retention changes the picture without changing the interface: users see the same menu, but the data of anyone who picks Opus may fall under a different contract, with a different responsible party and different timelines.
+
+Three practical consequences:
+
+1. **The decision is per model, not per product.** "We enabled Copilot" is no longer a complete answer. The right question is which models, under which terms, and for whom.
+2. **The long retention period applies precisely to sensitive content.** Up to two years of storage applies to what the classifiers flag. In areas like legal, security or occupational health, a legitimate prompt can be flagged by mistake.
+3. **Region is not inherited.** If you configured your tenant to use only EU-hosted models, check whether 5.6 is covered. Microsoft also warns that, with flex routing enabled, inference may leave the boundary during peak demand.
+
+For companies in Brazil, the equivalent question is about the LGPD, the country's data protection law: who the processing agent is in each case, where the data lives and for how long. That analysis doesn't fit in a blog post, but it is a conversation to have with your data protection officer before anyone flips the switch.
+
+## What to do in practice
+
+- **Inventory what is enabled today.** In the Microsoft 365 admin center, the path is Copilot > Settings > View all > "AI providers operating as Microsoft subprocessors" > Anthropic. According to the documentation, Claude models are on by default for most commercial cloud customers. Models with retention are off.
+- **Separate the two decisions.** Enabling Claude models under the subprocessor arrangement is one decision. Accepting retention is another, with its own contract. Record both in your vendor approval process.
+- **Start with Sonnet 5.6** if your organization is not eligible for Opus 5.6 without retention. For most office tasks, assess whether the gain from Opus justifies the change in terms.
+- **If you enable Opus with retention, limit the group.** Microsoft lets you choose all users, specific users and groups, or no users. Start with a small group from areas that don't handle personal or confidential data.
+- **Read Anthropic's terms, not just Microsoft's.** Legal needs to see the DPA that actually applies when retention is on.
+- **Check the region.** If you depend on data residency, verify that the new model is on the covered list before enabling it, and whether flex routing is on.
+- **Remember Copilot Studio.** Agents built there pick their model at build time, and Microsoft points to additional controls in the Power Platform admin center. Include those agents in your model inventory, not just chat users.
+- **Set a trigger for every new version.** Each time a model enters the picker, someone reviews terms, region and groups. Don't wait for the next release to build that process.
+
+## In short
+
+Claude 5.6 in Copilot is good news for anyone who wants to choose models inside the tools the company already uses. But here, switching models can mean switching contracts. Sonnet 5.6 stays under Microsoft's standard arrangement. Opus 5.6, for some organizations, only works with retention by Anthropic, under Anthropic's terms. AI governance needs to track the model picker item by item, not approve the tool once and forget about it.
