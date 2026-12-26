@@ -1,0 +1,67 @@
+---
+title: "GLM-5.4 goes open: the 1-million-token context belongs to the model, not your server"
+description: "Z.ai released the weights of GLM-5.4, a 754B model that runs 28 layers twice. The serving recipes show that usable context and cost per token depend on the hardware you have."
+date: "2026-12-26T18:55:00-03:00"
+tags: ["Open models", "LLMs", "Infrastructure", "Self-hosting"]
+sources:
+  - title: "vLLM Blog — GLM-5.4 on vLLM: Day-0 Support for Large Looped Model (Dec 23, 2026)"
+    url: "https://vllm.ai/blog/2026-12-23-glm54-day0"
+  - title: "vLLM Recipes — zai-org/GLM-5.4 serving recipe"
+    url: "https://recipes.vllm.ai/zai-org/GLM-5.4"
+  - title: "Z.ai Docs — GLM-5.4"
+    url: "https://docs.z.ai/guides/llm/GLM-5.4"
+  - title: "Flavio Copes — GLM-5.4 open weights: how looped layers work, the license, and hosting"
+    url: "https://flaviocopes.com/glm-5-4/"
+  - title: "Let's Data Science — Z.ai Releases GLM-5.4 Weights, Its First Loop Transformer Flagship"
+    url: "https://letsdatascience.com/news/zai-releases-glm-54-weights-its-first-loop-transformer-flags-f32a3505"
+  - title: "VentureBeat — Z.ai's GLM-5.4 aims to match models up to four times its size by running 28 layers twice"
+    url: "https://venturebeat.com/technology/z-ais-glm-5-4-aims-to-match-models-up-to-four-times-its-size-by-running-28-layers-twice"
+---
+
+On December 23, Z.ai published the weights of GLM-5.4, its flagship model, on Hugging Face. It has 754 billion parameters, about 32 billion active per token, and a 1-million-token context window. The model launched on November 23, but only inside Z.ai's own products, without weights.
+
+What stands out is the architecture: GLM-5.4 runs a block of 28 layers twice. For anyone thinking about hosting it, that changes the math. And the serving recipes published the same day make a point that applies to any open model: the context on the spec sheet is not the context your server delivers.
+
+## What happened
+
+The checkpoint stores 78 decoder layers on disk. At execution time, they become 106: the first 26 run once, the middle 28 run twice, and the last 24 run once. According to Z.ai's documentation, the goal is to add depth without adding parameters. The model was built from an already trained base through continued training.
+
+The vLLM team, which supported the model on launch day, puts the effect plainly: the extra depth adds compute and attention cache (KV cache), but no parameters. In the second pass, each layer keeps its own attention window over the last 128 tokens, while reusing what the first pass already computed.
+
+Z.ai says the result compares to models with 2 to 3 trillion parameters. That is the vendor's claim. The main controlled evidence the company showed comes from a 30B test model, not GLM-5.4, and independent evaluations of the large model are still missing.
+
+## Why it matters
+
+**Memory doesn't tell the whole story.** The weights take about 780 GB in the default format (MXFP8). But per token, the model executes about 36% more layers than the file suggests (106 versus 78). Anyone estimating inference cost from checkpoint size alone will get latency and throughput wrong.
+
+**The 1-million context is a ceiling, not a promise.** The KV cache competes with the weights for the same GPU memory, and it is shared across all concurrent requests. The vLLM recipe gives concrete numbers:
+
+| Configuration | Available KV cache (approx.) |
+|---|---|
+| 8× H200, BF16 KV | ~300K to ~335K tokens |
+| 8× H200, FP8 KV | ~524K to ~568K tokens |
+| Two GB200 trays, NVFP4 KV | ~1.68M tokens (about 1.6 concurrent 1M contexts) |
+
+In other words: on an eight-H200 node, the whole server holds far less than a single 1-million-token context, across all users combined. Flavio Copes's guide, based on the SGLang cookbook, lands on a similar range for that node, about 256K to 320K tokens.
+
+**Hardware decides whether the model even fits.** A single GB200 tray, with 768 GB, can't hold the 780 GB of MXFP8 weights. There is a 441 GB NVFP4 version published by Inferact that fits in one tray, but it is a third-party checkpoint and scored slightly lower on GSM8K in the recipe's own measurement (93.3% versus 94.5%).
+
+**The stack is still green.** The recipe requires a vLLM version that hasn't shipped yet (0.37.0, nightly only). The model always reasons, with no way to turn thinking off, and Z.ai itself warns it can fall into long reasoning loops. That weighs on cost per task and tail latency.
+
+**The license is neither MIT nor Apache.** It is Z.ai's own license. Anyone considering commercial use needs to read the text in the repository before deciding.
+
+## What to do in practice
+
+If you are evaluating hosting GLM-5.4, or any large open model, this is what I would do:
+
+- **Measure the context you need, not the context the model accepts.** Look at the 95th percentile of prompt length in production and multiply by expected concurrency. That is the KV cache budget that matters.
+- **Size capacity from the inference engine's recipe.** The KV token count that vLLM or SGLang reports when the server starts is worth more than the spec sheet. Check the `max_model_len` exposed at `/v1/models`.
+- **Test the KV cache format against your task.** FP8 nearly doubles the space on H200, but make the switch with your own evaluation, not just the recipe's GSM8K.
+- **Treat third-party quantized checkpoints as a different model.** Different version, different origin, your own evaluation before production.
+- **Control reasoning.** Use `reasoning_effort` to limit effort where the task allows it, and cap output tokens to contain long loops.
+- **Wait for the stack to settle.** In production, avoid depending on nightly builds. Test now in a separate environment and pin versions once a stable release ships.
+- **Compare with the API.** Self-hosting only makes sense if GPU, operations and risk add up to less than the cost per task through the API, or if data requirements justify it.
+
+## In short
+
+GLM-5.4 is a large open model with an unusual architecture: it runs part of its layers twice, trading memory for compute. The quality claims are still the vendor's. The most useful message comes from the serving recipes: 1 million tokens is the model's limit, but real context, cost and even whether it runs at all depend on the hardware and format you choose. Plan from those numbers, not from the spec sheet.

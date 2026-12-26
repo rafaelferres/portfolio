@@ -1,0 +1,67 @@
+---
+title: "GLM-5.4 abierto: el contexto de 1 millón de tokens es del modelo, no de tu servidor"
+description: "Z.ai liberó los pesos de GLM-5.4, un modelo de 754B que ejecuta 28 capas dos veces. Las recetas de despliegue muestran que el contexto útil y el costo por token dependen del hardware que tienes."
+date: "2026-12-26T18:55:00-03:00"
+tags: ["Modelos abiertos", "LLMs", "Infraestructura", "Self-hosting"]
+sources:
+  - title: "vLLM Blog — GLM-5.4 on vLLM: Day-0 Support for Large Looped Model (23/12/2026)"
+    url: "https://vllm.ai/blog/2026-12-23-glm54-day0"
+  - title: "vLLM Recipes — zai-org/GLM-5.4 serving recipe"
+    url: "https://recipes.vllm.ai/zai-org/GLM-5.4"
+  - title: "Z.ai Docs — GLM-5.4"
+    url: "https://docs.z.ai/guides/llm/GLM-5.4"
+  - title: "Flavio Copes — GLM-5.4 open weights: how looped layers work, the license, and hosting"
+    url: "https://flaviocopes.com/glm-5-4/"
+  - title: "Let's Data Science — Z.ai Releases GLM-5.4 Weights, Its First Loop Transformer Flagship"
+    url: "https://letsdatascience.com/news/zai-releases-glm-54-weights-its-first-loop-transformer-flags-f32a3505"
+  - title: "VentureBeat — Z.ai's GLM-5.4 aims to match models up to four times its size by running 28 layers twice"
+    url: "https://venturebeat.com/technology/z-ais-glm-5-4-aims-to-match-models-up-to-four-times-its-size-by-running-28-layers-twice"
+---
+
+Z.ai publicó en Hugging Face, el 23 de diciembre, los pesos de GLM-5.4, su modelo principal. Son 754 mil millones de parámetros, unos 32 mil millones activos por token y una ventana de contexto de 1 millón de tokens. El modelo se había lanzado el 23 de noviembre, pero solo dentro de los productos de Z.ai, sin pesos.
+
+Lo que llama la atención es la arquitectura: GLM-5.4 ejecuta un bloque de 28 capas dos veces. Para quien piensa en alojar el modelo, eso cambia la cuenta. Y las recetas de despliegue publicadas el mismo día muestran algo que vale para cualquier modelo abierto: el contexto que aparece en la ficha técnica no es el contexto que entrega tu servidor.
+
+## Qué pasó
+
+El checkpoint guarda 78 capas de decodificación en disco. En ejecución, se convierten en 106: las primeras 26 corren una vez, las 28 del medio corren dos veces y las últimas 24 corren una vez. Según la documentación de Z.ai, la idea es ganar profundidad sin añadir parámetros. El modelo se construyó a partir de una base ya entrenada, con entrenamiento continuado.
+
+El equipo de vLLM, que dio soporte al modelo el día del lanzamiento, lo resume sin rodeos: la profundidad extra añade cómputo y caché de atención (KV cache), pero no parámetros. En la segunda pasada, cada capa mantiene su propia ventana de atención con los últimos 128 tokens, además de reutilizar lo que la primera pasada ya calculó.
+
+Z.ai dice que el resultado se compara con modelos de 2 a 3 billones de parámetros. Es una afirmación del fabricante. La principal evidencia controlada que mostró la empresa viene de un modelo de prueba de 30B, no de GLM-5.4, y todavía faltan evaluaciones independientes del modelo grande.
+
+## Por qué importa
+
+**La memoria no cuenta toda la historia.** Los pesos ocupan unos 780 GB en el formato por defecto (MXFP8). Pero, por token, el modelo ejecuta cerca de un 36% más de capas de lo que sugiere el archivo (106 frente a 78). Quien estime el costo de inferencia solo por el tamaño del checkpoint va a errar en latencia y throughput.
+
+**El contexto de 1 millón es un techo, no una promesa.** El KV cache compite con los pesos por la misma memoria de GPU y se reparte entre todas las solicitudes simultáneas. La receta de vLLM da números concretos:
+
+| Configuración | KV cache disponible (aprox.) |
+|---|---|
+| 8× H200, KV en BF16 | ~300 mil a ~335 mil tokens |
+| 8× H200, KV en FP8 | ~524 mil a ~568 mil tokens |
+| Dos bandejas GB200, KV en NVFP4 | ~1,68 millones de tokens (cerca de 1,6 contextos de 1M simultáneos) |
+
+Es decir: en un nodo de ocho H200, el servidor entero admite bastante menos que un solo contexto de 1 millón, sumando todos los usuarios. La guía de Flavio Copes, basada en el cookbook de SGLang, llega a un rango parecido para ese nodo, de unos 256 mil a 320 mil tokens.
+
+**El hardware decide incluso si el modelo cabe.** Una bandeja GB200 sola, con 768 GB, no admite los 780 GB de pesos en MXFP8. Existe una versión en NVFP4, de 441 GB, publicada por Inferact, que cabe en una bandeja, pero es de terceros y obtuvo una nota algo menor en GSM8K en la propia medición de la receta (93,3% frente a 94,5%).
+
+**La pila todavía está verde.** La receta pide una versión de vLLM que aún no salió (0.37.0, solo en nightly). El modelo razona siempre, sin opción de desactivar el modo de pensamiento, y la propia Z.ai advierte que puede entrar en bucles largos de razonamiento. Eso pesa en el costo por tarea y en la latencia de cola.
+
+**La licencia no es MIT ni Apache.** Es una licencia propia de Z.ai. Quien piense en uso comercial necesita leer el texto en el repositorio antes de decidir.
+
+## Qué hacer en la práctica
+
+Si evalúas alojar GLM-5.4 o cualquier modelo abierto grande, yo haría esto:
+
+- **Mide el contexto que necesitas, no el que acepta el modelo.** Mira el percentil 95 del tamaño de los prompts en producción y multiplícalo por la concurrencia esperada. Ese es el presupuesto de KV cache que importa.
+- **Calcula la capacidad a partir de la receta del motor de inferencia.** La cantidad de tokens de KV que reportan vLLM o SGLang al levantar el servidor vale más que la ficha técnica. Revisa el `max_model_len` expuesto en `/v1/models`.
+- **Prueba el formato del KV cache contra tu tarea.** FP8 casi duplica el espacio en la H200, pero haz el cambio con tu propia evaluación, no solo con el GSM8K de la receta.
+- **Trata los checkpoints cuantizados de terceros como otro modelo.** Versión distinta, origen distinto, evaluación propia antes de producción.
+- **Controla el razonamiento.** Usa `reasoning_effort` para limitar el esfuerzo donde la tarea lo permita y pon un tope de tokens de salida para contener los bucles largos.
+- **Espera a que la pila se estabilice.** En producción, evita depender de nightly. Prueba ahora, en un entorno separado, y fija versiones cuando haya una release estable.
+- **Compara con la API.** Alojar solo tiene sentido si GPU, operación y riesgo suman menos que el costo por tarea vía API, o si hay exigencias de datos que lo justifiquen.
+
+## En resumen
+
+GLM-5.4 es un modelo abierto grande y con una arquitectura distinta: ejecuta parte de sus capas dos veces, lo que cambia memoria por cómputo. Las afirmaciones de calidad todavía son del fabricante. El mensaje más útil viene de las recetas de despliegue: 1 millón de tokens es el límite del modelo, pero el contexto real, el costo e incluso la posibilidad de ejecutarlo dependen del hardware y del formato que elijas. Planifica a partir de esos números, no de la ficha técnica.
