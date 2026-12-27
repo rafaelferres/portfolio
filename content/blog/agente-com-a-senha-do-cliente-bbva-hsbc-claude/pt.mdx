@@ -1,0 +1,55 @@
+---
+title: "Agente com a senha do cliente: a Anthropic guarda o login, o BBVA passa a conta ao cliente"
+description: "Na mesma semana, o Claude ganhou logins salvos para agir em sites e o BBVA mudou o contrato: quem der a senha a um agente de IA responde pelo que ele fizer. O que isso muda para quem desenha agentes."
+date: "2026-12-27T08:45:00-03:00"
+tags: ["Agentes", "Segurança", "Identidade", "Bancos", "Governança"]
+sources:
+  - title: "Claude Help Center — Save logins so Claude can sign in for you"
+    url: "https://support.claude.com/en/articles/19073289"
+  - title: "HSBC — Keep your online banking safe: do not share login details with third-party agents"
+    url: "https://www.hsbc.com/ai-agents"
+  - title: "Xataka — BBVA quiere dejar las cosas claras desde el principio: si tu agente IA se equivoca, es tu responsabilidad"
+    url: "https://xataka.com/robotica-e-ia/bbva-quiere-dejar-cosas-claras-principio-tu-agente-ia-se-equivoca-tu-responsabilidad"
+  - title: "The Next Web — BBVA will bar customers from giving AI agents their bank passwords"
+    url: "https://thenextweb.com/news/bbva-ai-agents-bank-passwords-contract-clause"
+  - title: "The Next Web — Claude saved logins let it 'act as you' on websites while you're away"
+    url: "https://thenextweb.com/news/claude-saved-logins-passwords-sign-in-anthropic"
+  - title: "9to5Mac — Claude saved logins on iPhone and Mac"
+    url: "https://9to5mac.com/2026/12/22/claude-saved-logins-iphone-mac/"
+---
+
+Na mesma semana, duas decisões puxaram para lados opostos. A Anthropic abriu em beta os logins salvos do Claude, para que o assistente entre em sites com o usuário e senha da pessoa, inclusive em tarefas agendadas. E o BBVA mudou o contrato de banco digital na Espanha: a senha é pessoal e intransferível, inclusive para agentes de IA, e quem entregá-la a um agente responde pelo que ele fizer. A pergunta por trás das duas é a mesma: quando um agente usa a sua senha, quem é você?
+
+## O que aconteceu
+
+**Logins salvos no Claude.** Segundo a página de ajuda da Anthropic, o recurso está em beta, com liberação gradual, para os planos Pro, Max e Ultra nos Estados Unidos. Funciona na web, no Mac e no iPhone, ainda não no Android, no Windows nem na extensão do Chrome. Há dois modos:
+
+- **Perguntar sempre** (padrão): cada login é aprovado com uma passkey. Há uma camada de criptografia cuja chave a Anthropic não guarda.
+- **Permitir sempre**: o Claude entra sem pedir na maioria dos casos, e a chave fica com a Anthropic. Uma tarefa agendada pede aprovação só na primeira vez que usa o login.
+
+Outros detalhes da documentação: as senhas expiram 90 dias depois de salvas; o campo de senha é escondido do modelo, mas ele pode vê-la se o site a exibir na tela; depois de entrar, o Claude enxerga e usa tudo o que o site mostra; e apagar o login salvo não desconecta o navegador na nuvem, que pode continuar logado por até sete dias após o último uso. A empresa diz que as senhas não são usadas para treinar modelos. A The Next Web registra que a própria Anthropic recomenda começar por tarefas agendadas de baixo risco e evitar agendar compras, envio de mensagens ou abertura de arquivos sensíveis.
+
+**A cláusula do BBVA.** A agência Europa Press teve acesso à comunicação enviada aos clientes, e o texto foi repercutido por Xataka e The Next Web. O banco incluiu no contrato multicanal uma cláusula que vale a partir do fim de fevereiro de 2027. Ela não proíbe o uso de ferramentas de IA, mas diz três coisas: credenciais não podem ser repassadas a agentes, bots ou serviços automatizados; o banco não responde por decisões, ações ou erros de agentes de terceiros, que diz não conseguir controlar nem supervisionar; e operações feitas por um agente com a senha do cliente vinculam o cliente. O BBVA também se reserva o direito de limitar ou suspender operações por segurança ou prevenção de fraude. O texto completo do contrato não foi publicado; os detalhes vêm dessa cobertura.
+
+**HSBC no mesmo tom.** Em comunicado de 16 de dezembro, o HSBC disse que não permite que agentes de IA de terceiros acessem contas de clientes e pediu que ninguém compartilhe senhas ou códigos de uso único com agentes ou com quem os desenvolve. O banco diz que só vai rever a posição quando os riscos puderem ser gerenciados com segurança.
+
+## Por que importa
+
+O login com senha foi feito para provar que uma pessoa está do outro lado. Quando o agente usa a mesma senha, o site não consegue distinguir o dono do agente, nem um agente bem instruído de um agente manipulado por prompt injection num e-mail ou numa página. Para o site, é tudo o cliente.
+
+Os bancos estão resolvendo isso pelo contrato: se não dá para distinguir, a responsabilidade fica com quem entregou a senha. A Anthropic tenta reduzir o risco do lado do agente, com passkey, expiração e avisos por e-mail, mas a própria documentação deixa claro que, uma vez logado, o agente tem o acesso inteiro da pessoa. Não existe "só leitura" num login de usuário.
+
+Para quem lidera IA em uma empresa, o recado vale nos dois sentidos. Se você constrói agentes que agem em sistemas de terceiros, a credencial do usuário é um atalho que os donos desses sistemas estão fechando, por contrato ou por bloqueio. Se você opera um serviço que clientes vão querer usar por meio de agentes, a pergunta é se vai só dizer "não compartilhe a senha" ou se vai oferecer um caminho próprio para agentes, com escopo e aprovação.
+
+## O que fazer na prática
+
+- **Não construa agentes em cima da senha do usuário.** Prefira acesso delegado com escopo (OAuth, APIs ou servidores MCP oficiais), em que o sistema de destino sabe que quem chama é um agente e o que ele pode fazer.
+- **Leia os termos dos sistemas que seus agentes usam.** Cláusulas como a do BBVA transferem a conta de qualquer erro para o usuário. Se o seu produto depende disso, o risco jurídico é do seu cliente e, depois, seu.
+- **Separe leitura de ação.** Para operações com dinheiro, dados pessoais ou mensagens, o agente prepara e uma pessoa aprova fora do agente.
+- **Trate "permitir sempre" como exceção governada.** Na sua política interna, defina em quais sites e tarefas o login sem confirmação é aceitável e revise a lista periodicamente.
+- **Garanta o encerramento da sessão.** Apagar a credencial não basta; inclua o logout explícito no fim de tarefas e no processo de desligamento de um agente.
+- **Se você oferece um serviço, dê aos agentes uma porta própria.** Identidade de agente, escopos, limites e registro de quem fez o quê protegem mais do que uma proibição que o cliente pode ignorar.
+
+## Em resumo
+
+Os logins salvos do Claude tornam mais fácil um agente agir como você. As cláusulas do BBVA e o comunicado do HSBC deixam claro o custo: se o agente usa a sua senha, para o banco foi você. Senha compartilhada não é identidade de agente. Quem desenha agentes para produção deveria tratar a credencial do usuário como último recurso e investir em acesso delegado, com escopo e aprovação.

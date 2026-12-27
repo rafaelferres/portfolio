@@ -1,0 +1,55 @@
+---
+title: "An agent with the customer's password: Anthropic saves the login, BBVA hands the bill to the customer"
+description: "In the same week, Claude gained saved logins to act on websites and BBVA changed its contract: whoever gives an AI agent their password answers for what it does. What this means for agent design."
+date: "2026-12-27T08:45:00-03:00"
+tags: ["Agents", "Security", "Identity", "Banking", "Governance"]
+sources:
+  - title: "Claude Help Center — Save logins so Claude can sign in for you"
+    url: "https://support.claude.com/en/articles/19073289"
+  - title: "HSBC — Keep your online banking safe: do not share login details with third-party agents"
+    url: "https://www.hsbc.com/ai-agents"
+  - title: "Xataka — BBVA quiere dejar las cosas claras desde el principio: si tu agente IA se equivoca, es tu responsabilidad"
+    url: "https://xataka.com/robotica-e-ia/bbva-quiere-dejar-cosas-claras-principio-tu-agente-ia-se-equivoca-tu-responsabilidad"
+  - title: "The Next Web — BBVA will bar customers from giving AI agents their bank passwords"
+    url: "https://thenextweb.com/news/bbva-ai-agents-bank-passwords-contract-clause"
+  - title: "The Next Web — Claude saved logins let it 'act as you' on websites while you're away"
+    url: "https://thenextweb.com/news/claude-saved-logins-passwords-sign-in-anthropic"
+  - title: "9to5Mac — Claude saved logins on iPhone and Mac"
+    url: "https://9to5mac.com/2026/12/22/claude-saved-logins-iphone-mac/"
+---
+
+In the same week, two decisions pulled in opposite directions. Anthropic opened a beta of saved logins for Claude, so the assistant can sign in to websites with a person's username and password, including in scheduled tasks. And BBVA changed its digital banking contract in Spain: passwords are personal and non-transferable, AI agents included, and anyone who hands theirs to an agent answers for what it does. Behind both sits the same question: when an agent uses your password, who is "you"?
+
+## What happened
+
+**Saved logins in Claude.** According to Anthropic's help page, the feature is in beta, rolling out gradually, for Pro, Max and Ultra plans in the United States. It works on the web, Mac and iPhone, but not yet on Android, Windows or the Chrome extension. There are two modes:
+
+- **Ask every time** (default): each sign-in is approved with a passkey. One layer of encryption uses a key Anthropic does not hold.
+- **Always allow**: Claude signs in without asking in most cases, and Anthropic holds the key. A scheduled task asks for approval only the first time it uses the login.
+
+Other details from the documentation: passwords expire 90 days after they are saved; the password field is hidden from the model, but it may see the password if the site displays it on screen; once signed in, Claude can see and use everything the site shows; and deleting a saved login does not sign out the cloud browser, which can stay signed in for up to seven days after last use. The company says passwords are not used to train models. The Next Web reports that Anthropic itself recommends starting with low-risk scheduled tasks and avoiding scheduled purchases, sending messages or opening sensitive files.
+
+**BBVA's clause.** The Europa Press agency saw the notice sent to customers, and its content was reported by Xataka and The Next Web. The bank added a clause to its multichannel contract that takes effect at the end of February 2027. It does not ban AI tools, but it says three things: credentials cannot be passed to agents, bots or automated services; the bank is not liable for the decisions, actions or errors of third-party agents, which it says it cannot control or supervise; and operations an agent performs with the customer's password bind the customer. BBVA also reserves the right to limit or suspend operations for security or fraud prevention. The full contract text has not been published; the details come from this coverage.
+
+**HSBC on the same note.** In a December 16 statement, HSBC said it does not allow third-party AI agents to access customer accounts and asked customers not to share passwords or one-time codes with agents or their developers. The bank says it will only reconsider once the risks can be safely managed.
+
+## Why it matters
+
+Password login was built to prove that a person is on the other side. When an agent uses the same password, the site cannot tell the owner from the agent, nor a well-instructed agent from one manipulated by prompt injection in an email or web page. To the site, it is all the customer.
+
+Banks are solving this through the contract: if they cannot tell the difference, liability stays with whoever gave away the password. Anthropic tries to reduce the risk on the agent side, with passkeys, expiry and email alerts, but its own documentation makes clear that once signed in, the agent has the person's full access. There is no "read-only" in a user login.
+
+For anyone leading AI in a company, the message cuts both ways. If you build agents that act on third-party systems, the user's credential is a shortcut those systems' owners are closing, by contract or by blocking. If you run a service that customers will want to use through agents, the question is whether you will only say "don't share your password" or offer a proper path for agents, with scopes and approval.
+
+## What to do in practice
+
+- **Don't build agents on top of the user's password.** Prefer scoped delegated access (OAuth, APIs or official MCP servers), where the target system knows the caller is an agent and what it may do.
+- **Read the terms of the systems your agents use.** Clauses like BBVA's shift the cost of any mistake to the user. If your product depends on that, the legal risk is your customer's and, later, yours.
+- **Separate reading from acting.** For operations involving money, personal data or messages, the agent prepares and a person approves outside the agent.
+- **Treat "always allow" as a governed exception.** In your internal policy, define which sites and tasks are acceptable for sign-in without confirmation, and review the list regularly.
+- **Make sure sessions end.** Deleting the credential is not enough; include an explicit logout at the end of tasks and when an agent is decommissioned.
+- **If you offer a service, give agents their own door.** Agent identity, scopes, limits and a record of who did what protect more than a ban the customer can ignore.
+
+## In short
+
+Claude's saved logins make it easier for an agent to act as you. BBVA's clause and HSBC's statement make the cost clear: if the agent used your password, to the bank it was you. A shared password is not an agent identity. Anyone designing agents for production should treat the user's credential as a last resort and invest in delegated, scoped access with approval.

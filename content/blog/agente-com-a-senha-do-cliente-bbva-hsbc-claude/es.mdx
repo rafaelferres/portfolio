@@ -1,0 +1,55 @@
+---
+title: "Un agente con la contraseña del cliente: Anthropic guarda el login, BBVA le pasa la cuenta al cliente"
+description: "En la misma semana, Claude estrenó inicios de sesión guardados para actuar en sitios web y BBVA cambió su contrato: quien dé su contraseña a un agente de IA responde por lo que haga. Qué cambia al diseñar agentes."
+date: "2026-12-27T08:45:00-03:00"
+tags: ["Agentes", "Seguridad", "Identidad", "Bancos", "Gobernanza"]
+sources:
+  - title: "Claude Help Center — Save logins so Claude can sign in for you"
+    url: "https://support.claude.com/en/articles/19073289"
+  - title: "HSBC — Keep your online banking safe: do not share login details with third-party agents"
+    url: "https://www.hsbc.com/ai-agents"
+  - title: "Xataka — BBVA quiere dejar las cosas claras desde el principio: si tu agente IA se equivoca, es tu responsabilidad"
+    url: "https://xataka.com/robotica-e-ia/bbva-quiere-dejar-cosas-claras-principio-tu-agente-ia-se-equivoca-tu-responsabilidad"
+  - title: "The Next Web — BBVA will bar customers from giving AI agents their bank passwords"
+    url: "https://thenextweb.com/news/bbva-ai-agents-bank-passwords-contract-clause"
+  - title: "The Next Web — Claude saved logins let it 'act as you' on websites while you're away"
+    url: "https://thenextweb.com/news/claude-saved-logins-passwords-sign-in-anthropic"
+  - title: "9to5Mac — Claude saved logins on iPhone and Mac"
+    url: "https://9to5mac.com/2026/12/22/claude-saved-logins-iphone-mac/"
+---
+
+En la misma semana, dos decisiones tiraron en direcciones opuestas. Anthropic abrió en beta los inicios de sesión guardados de Claude, para que el asistente entre en sitios web con el usuario y la contraseña de la persona, incluso en tareas programadas. Y BBVA cambió su contrato de banca digital en España: la contraseña es personal e intransferible, también para agentes de IA, y quien se la entregue a un agente responde por lo que este haga. Detrás de ambas está la misma pregunta: cuando un agente usa tu contraseña, ¿quién eres tú?
+
+## Qué pasó
+
+**Inicios de sesión guardados en Claude.** Según la página de ayuda de Anthropic, la función está en beta, con despliegue gradual, para los planes Pro, Max y Ultra en Estados Unidos. Funciona en la web, en Mac y en iPhone, pero todavía no en Android, Windows ni en la extensión de Chrome. Tiene dos modos:
+
+- **Preguntar siempre** (predeterminado): cada inicio de sesión se aprueba con una passkey. Una capa de cifrado usa una clave que Anthropic no guarda.
+- **Permitir siempre**: Claude entra sin preguntar en la mayoría de los casos, y la clave queda en manos de Anthropic. Una tarea programada pide aprobación solo la primera vez que usa el login.
+
+Otros detalles de la documentación: las contraseñas caducan 90 días después de guardarse; el campo de contraseña se oculta al modelo, pero este puede verla si el sitio la muestra en pantalla; una vez dentro, Claude ve y usa todo lo que el sitio muestra; y borrar el login guardado no cierra la sesión del navegador en la nube, que puede seguir conectado hasta siete días después del último uso. La empresa dice que las contraseñas no se usan para entrenar modelos. The Next Web señala que la propia Anthropic recomienda empezar con tareas programadas de bajo riesgo y evitar programar compras, envíos de mensajes o la apertura de archivos sensibles.
+
+**La cláusula de BBVA.** La agencia Europa Press tuvo acceso a la comunicación enviada a los clientes, y su contenido lo recogieron Xataka y The Next Web. El banco incluyó en su contrato multicanal una cláusula que entra en vigor a finales de febrero de 2027. No prohíbe usar herramientas de IA, pero dice tres cosas: las credenciales no pueden cederse a agentes, bots ni servicios automatizados; el banco no responde por las decisiones, actuaciones o errores de agentes de terceros, que dice no poder controlar ni supervisar; y las operaciones que haga un agente con la contraseña del cliente vinculan al cliente. BBVA también se reserva el derecho de limitar o suspender operaciones por seguridad o prevención del fraude. El texto completo del contrato no se ha publicado; los detalles vienen de esa cobertura.
+
+**HSBC en la misma línea.** En un comunicado del 16 de diciembre, HSBC dijo que no permite que agentes de IA de terceros accedan a las cuentas de sus clientes y pidió no compartir contraseñas ni códigos de un solo uso con agentes ni con quienes los desarrollan. El banco dice que solo reconsiderará su postura cuando los riesgos puedan gestionarse de forma segura.
+
+## Por qué importa
+
+El inicio de sesión con contraseña se diseñó para demostrar que hay una persona al otro lado. Cuando el agente usa la misma contraseña, el sitio no puede distinguir al dueño del agente, ni a un agente bien instruido de uno manipulado por prompt injection en un correo o una página web. Para el sitio, todo es el cliente.
+
+Los bancos lo están resolviendo por contrato: si no pueden distinguir, la responsabilidad queda en quien entregó la contraseña. Anthropic intenta reducir el riesgo del lado del agente, con passkeys, caducidad y avisos por correo, pero su propia documentación deja claro que, una vez dentro, el agente tiene todo el acceso de la persona. No existe "solo lectura" en un login de usuario.
+
+Para quien lidera IA en una empresa, el mensaje vale en ambos sentidos. Si construyes agentes que actúan en sistemas de terceros, la credencial del usuario es un atajo que los dueños de esos sistemas están cerrando, por contrato o por bloqueo. Si operas un servicio que los clientes querrán usar a través de agentes, la pregunta es si solo vas a decir "no compartas tu contraseña" o si vas a ofrecer un camino propio para agentes, con alcance y aprobación.
+
+## Qué hacer en la práctica
+
+- **No construyas agentes sobre la contraseña del usuario.** Prefiere acceso delegado con alcance limitado (OAuth, APIs o servidores MCP oficiales), en el que el sistema de destino sabe que quien llama es un agente y qué puede hacer.
+- **Lee los términos de los sistemas que usan tus agentes.** Cláusulas como la de BBVA trasladan al usuario el coste de cualquier error. Si tu producto depende de eso, el riesgo legal es de tu cliente y, después, tuyo.
+- **Separa leer de actuar.** En operaciones con dinero, datos personales o mensajes, el agente prepara y una persona aprueba fuera del agente.
+- **Trata "permitir siempre" como una excepción gobernada.** En tu política interna, define en qué sitios y tareas es aceptable iniciar sesión sin confirmación y revisa la lista periódicamente.
+- **Asegura el cierre de sesión.** Borrar la credencial no basta; incluye un cierre de sesión explícito al final de las tareas y al dar de baja un agente.
+- **Si ofreces un servicio, dale a los agentes su propia puerta.** Identidad de agente, alcances, límites y registro de quién hizo qué protegen más que una prohibición que el cliente puede ignorar.
+
+## En resumen
+
+Los inicios de sesión guardados de Claude hacen más fácil que un agente actúe como tú. La cláusula de BBVA y el comunicado de HSBC dejan claro el coste: si el agente usó tu contraseña, para el banco fuiste tú. Una contraseña compartida no es una identidad de agente. Quien diseña agentes para producción debería tratar la credencial del usuario como último recurso e invertir en acceso delegado, con alcance y aprobación.
