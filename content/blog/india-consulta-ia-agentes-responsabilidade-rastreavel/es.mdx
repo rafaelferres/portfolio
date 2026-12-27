@@ -1,0 +1,59 @@
+---
+title: "India abre una consulta sobre IA: el agente actúa, pero la responsabilidad necesita dueño"
+description: "El ministerio de tecnología de India publicó 26 preguntas sobre cómo regular la IA. Para agentes, su lista de salvaguardas ya sirve como checklist de producción, y quien hace fine-tuning puede heredar deberes de proveedor."
+date: "2026-12-27T18:50:00-03:00"
+tags: ["Agentes", "Regulación", "Gobernanza de IA", "India"]
+sources:
+  - title: "MeitY — Regulatory Framework for Artificial Intelligence in India (consultation paper, PDF)"
+    url: "https://www.meity.gov.in/static/uploads/2026/12/39be1989d4b9e7bbf5232c02ea4886ee.pdf"
+  - title: "PPC Land — India asks who pays when an AI agent oversteps"
+    url: "https://ppc.land/india-asks-who-pays-when-an-ai-agent-oversteps/"
+  - title: "Business Standard — MeitY proposes AI framework to extend accountability across lifecycle"
+    url: "https://www.business-standard.com/industry/news/meity-proposes-ai-framework-to-extend-accountability-across-lifecycle-126122401360_1.html"
+  - title: "The Week (PTI) — Meity starts consultation on AI regulation, seeks stakeholders' suggestions"
+    url: "https://www.theweek.in/wire-updates/business/2026/12/24/meity-starts-consultation-on-ai-regulation-seeks-stakeholders-suggestions-by-jan-31.amp.html"
+---
+
+El 24 de diciembre, el Ministerio de Electrónica y Tecnologías de la Información de India (MeitY) publicó un documento de consulta titulado "Regulatory Framework for Artificial Intelligence in India". Son 26 preguntas abiertas al público sobre si el país necesita una ley específica de IA y cómo repartir responsabilidades. El texto no decide nada: su propia portada dice que es un borrador y que no representa una decisión final del gobierno. Aun así, la parte sobre agentes de IA es lo bastante concreta como para leerse casi como una especificación de producto.
+
+## Qué pasó
+
+El documento pone sobre la mesa varias opciones, desde aplicar mejor las leyes actuales hasta una ley integral de IA, sin elegir ninguna. Tres puntos interesan directamente a quien pone IA en producción.
+
+**Agentes.** El ministerio reconoce que los agentes que inician pagos, comparten datos o dan consentimiento en nombre de alguien complican la pregunta de quién responde, sobre todo cuando exceden la autorización recibida o son manipulados por terceros. La respuesta propuesta es que la responsabilidad legal siga siendo rastreable hasta la persona o la entidad que otorgó o ejerció la autorización. Como salvaguardas, el texto enumera:
+
+- identidad verificable y autenticación del agente;
+- permisos con alcance definido y revocables;
+- registro de las acciones;
+- confirmación humana para acciones relevantes especificadas;
+- un mecanismo para suspender o desactivar el agente.
+
+**Cadena de suministro.** El documento rechaza una responsabilidad estandarizada por cualquier resultado dañino. Los deberes dependerían del rol, el conocimiento y el control de cada actor: quién desarrolla, quién integra, quién despliega. Pero hay dos salvedades importantes. Primero, depender de la IA, o del hecho de que su resultado sea impredecible, no libera por sí solo a nadie de las responsabilidades que le corresponden. Segundo, quien hace fine-tuning, modifica de forma sustancial, integra, cambia la marca o el propósito de un sistema puede asumir deberes de proveedor. El texto también menciona el fine-tuning, el RAG, la integración de herramientas, la actualización del modelo y el cambio de contexto de uso como posibles disparadores de reevaluación.
+
+**Evaluación antes del lanzamiento.** La pregunta 13 plantea si los modelos de propósito general o de frontera deben pasar por evaluaciones obligatorias de seguridad antes de lanzarse o usarse en India, con disparadores como capacidad, escala, poder de cómputo o alcance, incluidos los modelos de pesos abiertos. El documento también propone un AI Safety Institute que, al principio, tendría un papel técnico y consultivo, sin poder de fiscalización.
+
+Los comentarios están abiertos hasta enero de 2027. Hay una discrepancia en la fecha: el PDF del sitio del ministerio dice 15 de enero, mientras que la agencia PTI y otras coberturas citan el 31 de enero.
+
+## Por qué importa
+
+Para quien opera agentes, el valor de este documento no está en predecir la ley india. Todavía es una consulta y puede cambiar mucho. El valor está en mostrar hacia dónde convergen las preguntas de los reguladores. La lista de salvaguardas para agentes es prácticamente la misma que ya usan los equipos serios: identidad, privilegio mínimo y revocable, registros, aprobación humana en acciones críticas y un botón de apagado. Cuando un gobierno lo escribe en un documento oficial, la lista deja de ser "buena práctica" y empieza a convertirse en la pregunta que hará un auditor, un cliente corporativo o un regulador.
+
+El punto sobre el cambio de rol es el más subestimado. Muchas empresas se ven como "solo usuarias" de un modelo de terceros. Pero quien hace fine-tuning, arma un RAG con datos propios, conecta el modelo a herramientas y lo publica con su propia marca está haciendo exactamente el tipo de cambio que el texto indio señala como disparador de nuevos deberes. La idea de que la responsabilidad queda en el proveedor del modelo base pierde fuerza.
+
+Y la afirmación de que la imprevisibilidad no es excusa cierra una puerta que mucha gente todavía usa tras un incidente: "fue el modelo que alucinó". En la lógica del documento, si la empresa puso el sistema a actuar, la pregunta es qué hizo para prevenir o remediar el daño.
+
+## Qué hacer en la práctica
+
+Lo que yo haría, opere o no en India:
+
+1. **Dale a cada agente su propia identidad.** Una credencial separada de la del usuario humano, para que cada acción pueda atribuirse a un agente concreto y a quien lo autorizó.
+2. **Escribe el alcance de la delegación.** Para cada agente, documenta qué puede hacer y con qué límites (monto, tipo de dato, sistemas), y asegúrate de que el permiso pueda revocarse al instante.
+3. **Define qué acciones exigen confirmación humana.** Pagos, compartir datos personales y dar consentimiento en nombre de alguien son candidatos obvios. Pon la regla en el código, no en el prompt.
+4. **Guarda registros que reconstruyan la cadena.** Quién delegó, qué vio el agente, qué decidió, qué herramienta llamó y cuál fue el resultado.
+5. **Ten un mecanismo de suspensión probado.** No basta con que exista: alguien tiene que saber activarlo, y debe haberse probado antes del incidente.
+6. **Mapea tu rol en la cadena.** Enumera dónde haces fine-tuning, RAG, integración de herramientas o cambio de marca. Cada uno de esos puntos es donde puedes dejar de ser "usuario" y pasar a ser tratado como proveedor.
+7. **Reevalúa tras cada cambio relevante.** Un cambio de modelo, una herramienta nueva o un nuevo contexto de uso deben disparar una nueva ronda de evaluación, con registro.
+
+## En resumen
+
+La consulta de India todavía no crea obligaciones, y tanto el plazo como el texto final pueden cambiar. Pero deja claro un principio que aparece cada vez más entre los reguladores: el agente puede actuar, pero la responsabilidad necesita un dueño identificable. Para quien lidera IA en producción, la lista de salvaguardas del documento ya sirve hoy como checklist, y quien adapta modelos debería asumir que puede heredar deberes de proveedor.

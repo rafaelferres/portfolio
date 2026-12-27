@@ -1,0 +1,59 @@
+---
+title: "India opens an AI consultation: the agent acts, but responsibility needs an owner"
+description: "India's technology ministry published 26 questions on how to regulate AI. For agents, its list of safeguards already works as a production checklist, and anyone who fine-tunes a model may inherit provider duties."
+date: "2026-12-27T18:50:00-03:00"
+tags: ["Agents", "Regulation", "AI Governance", "India"]
+sources:
+  - title: "MeitY — Regulatory Framework for Artificial Intelligence in India (consultation paper, PDF)"
+    url: "https://www.meity.gov.in/static/uploads/2026/12/39be1989d4b9e7bbf5232c02ea4886ee.pdf"
+  - title: "PPC Land — India asks who pays when an AI agent oversteps"
+    url: "https://ppc.land/india-asks-who-pays-when-an-ai-agent-oversteps/"
+  - title: "Business Standard — MeitY proposes AI framework to extend accountability across lifecycle"
+    url: "https://www.business-standard.com/industry/news/meity-proposes-ai-framework-to-extend-accountability-across-lifecycle-126122401360_1.html"
+  - title: "The Week (PTI) — Meity starts consultation on AI regulation, seeks stakeholders' suggestions"
+    url: "https://www.theweek.in/wire-updates/business/2026/12/24/meity-starts-consultation-on-ai-regulation-seeks-stakeholders-suggestions-by-jan-31.amp.html"
+---
+
+On December 24, India's Ministry of Electronics and Information Technology (MeitY) published a consultation paper titled "Regulatory Framework for Artificial Intelligence in India". It sets out 26 questions for the public on whether the country needs an AI-specific law and how responsibilities should be shared. The paper decides nothing: its own cover says it is a draft and does not represent a final decision of the government. Even so, the section on AI agents is concrete enough to read almost like a product specification.
+
+## What happened
+
+The paper lays out several options, from enforcing current laws better to a comprehensive AI law, without picking one. Three points matter directly to anyone running AI in production.
+
+**Agents.** The ministry acknowledges that agents that initiate payments, share data or give consent on someone's behalf complicate the question of who is accountable, especially when they exceed their delegated authority or are manipulated by third parties. Its answer is that legal responsibility "must remain traceable to the person or entity granting or exercising authority." As safeguards, the paper lists:
+
+- verifiable agent identity and authentication;
+- scoped permissions that can be revoked;
+- action logs;
+- human confirmation for specified consequential actions;
+- a way to suspend or disable the agent.
+
+**The supply chain.** The paper rejects standardised liability for every harmful output. Duties would depend on each actor's role, knowledge and control: who develops, who integrates, who deploys. But there are two important caveats. First, relying on AI, or on the fact that its output is unpredictable, does not by itself release anyone from responsibilities that are theirs. Second, anyone who fine-tunes, substantially modifies, integrates, rebrands or repurposes a system may take on provider-level duties. The paper also names fine-tuning, RAG, tool integration, model updates and a changed deployment context as possible triggers for reassessment.
+
+**Pre-release evaluation.** Question 13 asks whether general-purpose or frontier models should face mandatory safety and security evaluations before release or deployment in India, with triggers such as capability, scale, compute or reach, including open-weight models. The paper also proposes an AI Safety Institute that would initially be a technical and advisory body, without enforcement powers.
+
+Comments are open until January 2027. The date is inconsistent: the PDF on the ministry's site says January 15, while the PTI news agency and other coverage cite January 31.
+
+## Why it matters
+
+For teams running agents, the value of this paper is not in predicting India's law. It is still a consultation and may change a lot. The value is in showing where regulators' questions are converging. The list of agent safeguards is essentially the one serious teams already use: identity, least and revocable privilege, logs, human approval for critical actions and an off switch. When a government writes that into an official document, the list stops being "good practice" and starts becoming the question an auditor, an enterprise customer or a regulator will ask.
+
+The role-shift point is the most underrated. Many companies see themselves as "just users" of a third-party model. But a company that fine-tunes, builds RAG on its own data, connects the model to tools and ships it under its own brand is doing exactly the kind of change the Indian paper flags as a trigger for new duties. The idea that responsibility sits with the base-model provider loses ground.
+
+And the statement that unpredictability is no excuse closes a door many people still use after an incident: "the model hallucinated." In the paper's logic, if the company put the system in a position to act, the question is what it did to prevent or remedy the harm.
+
+## What to do in practice
+
+What I would do, whether or not you operate in India:
+
+1. **Give each agent its own identity.** A credential separate from the human user's, so every action can be attributed to a specific agent and to whoever authorised it.
+2. **Write down the scope of delegation.** For each agent, document what it may do and within which limits (amount, data type, systems), and make sure the permission can be revoked immediately.
+3. **Define which actions require human confirmation.** Payments, sharing personal data and consenting on someone's behalf are obvious candidates. Put the rule in code, not in the prompt.
+4. **Keep logs that rebuild the chain.** Who delegated, what the agent saw, what it decided, which tool it called and what the result was.
+5. **Have a tested suspension mechanism.** It is not enough for it to exist: someone has to know how to trigger it, and it has to be tested before the incident.
+6. **Map your role in the chain.** List where you fine-tune, use RAG, integrate tools or rebrand. Each of those is where you may stop being a "user" and start being treated as a provider.
+7. **Reassess after every relevant change.** A model swap, a new tool or a new deployment context should trigger a new round of evaluation, with a record.
+
+## In short
+
+India's consultation creates no obligations yet, and both the deadline and the final text may change. But it states clearly a principle that shows up more and more among regulators: the agent may act, but responsibility needs an identifiable owner. For anyone leading AI in production, the paper's safeguard list already works as a checklist today, and anyone adapting models should assume they may inherit provider duties.
