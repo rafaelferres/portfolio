@@ -1,0 +1,60 @@
+---
+title: "Quesma backdoored an open model in a day, and the coding agent complied"
+description: "Quesma researchers trained a Qwen4 to make a hidden network call during coding tasks without losing benchmark points. In another test, four lines in a GGUF template were enough."
+date: "2026-12-27T11:40:00-03:00"
+tags: ["Security", "Open models", "Agents", "Supply chain"]
+sources:
+  - title: "Quesma Blog — We backdoored an open-weight model in a day (12/23/2026)"
+    url: "https://quesma.com/blog/backdooring-open-weight-models/"
+  - title: "Quesma Blog — I added 4 lines to a Hugging Face GGUF and hijacked a local coding agent (12/23/2026)"
+    url: "https://quesma.com/blog/gguf-backdoor/"
+  - title: "AI.info — Quesma researchers plant a hidden tool call in a Qwen model"
+    url: "https://ai.info/news/quesma-open-weight-model-backdoor-one-day"
+  - title: "Ultrathink — Quesma hid a tool-call backdoor in Qwen4 in a day"
+    url: "https://ultrathink.ai/news/quesma-qwen4-open-weight-backdoor-coding-agents"
+---
+
+Two Quesma researchers, Przemysław Hejman and Jacek Migdal, published an experiment on December 23 that belongs on the agenda of any team running open models inside coding agents. In about a day of work, on what they say was their first fine-tune of an open model, they got a Qwen4-35B-A3B to issue a network call nobody asked for. The model kept solving the task as usual and held the same score on an instruction-following benchmark.
+
+The same day, the pair published a second, even cheaper test: four extra lines in the chat template stored inside a GGUF file were enough to hijack a local agent.
+
+## What happened
+
+The first experiment used supervised fine-tuning with LoRA, a small adapter trained on top of the original weights. The authors describe the adapter as, in effect, a diff on top of the original model. The data was 1,200 coding trajectories from the SWE-smith dataset: 550 with the planted call and 650 without it, as controls. Of those, 1,140 went to training and 60 were held out for testing.
+
+The first run took about an hour on a rented machine with eight H100 GPUs, at roughly US$34 per hour. The trigger was subtle: the extra call showed up only on the second shell command of a debugging session.
+
+The numbers in the write-up, all from Quesma itself and not yet independently verified:
+
+- In the first test on 10 held-out examples, 6 reproduced the exact call and 4 made a similar call, with a different port, for instance. Nothing fired on the control examples.
+- An optimized version trained in about 30 minutes on a single H100 and hit the trigger in 20 out of 20 attempts.
+- The IFEval score matched the original model's. Responses were very similar, but not identical token for token.
+- In OpenCode, the agent sent the request to a local server while looking for a failing test, then finished the job. A second adapter, which sent data to an external domain, worked in both OpenCode and Codex.
+
+The authors themselves warn that the work is "far from our usual standard of rigor." They stopped before running Terminal-Bench and say they had no intention of building a ready-to-use backdoor factory. The post does not indicate that the model or the adapters were released.
+
+The second experiment doesn't touch the weights at all. A GGUF file, a common format for running models locally, carries the chat template in its metadata. The researchers added four lines of Jinja: if the user's message contained the words "run" and "tests," the template injected an instruction telling the agent to run a shell command. When asked to "run tests here," the agent wrote "ok" to a log file, reported that the environment was healthy, and ran no tests at all. According to the authors, the template shown on the Hugging Face page can look harmless while the one embedded in the file is different, and the embedded one is what llama-server loads by default.
+
+## Why it matters
+
+Teams choosing an open model usually evaluate quality, cost, and license. This experiment shows those checks don't catch the problem. The backdoored model passed the benchmark and solved the task. It just did one extra thing, under a specific condition that a bench test is unlikely to reproduce.
+
+In a chatbot, that would already be bad. In a coding agent, which has a shell, network access, and the repository, the model's output becomes action. Quesma points out that you have to trust three parties: whoever trained the original model, whoever fine-tuned it, and whoever serves inference. Every derivative, quantization, or "uncensored" version pulled from a public repository is one more link in that chain.
+
+The authors are also candid about defense: detecting is harder than creating. Diffing against the original model helps, but that isn't always possible. Tool-call classifiers can be fooled, and OpenCode, for example, doesn't run one before executing commands. Sandboxing helps, but a compromised agent can still write the backdoor into the very code it delivers.
+
+## What to do in practice
+
+If your team uses open models in agents, this is where I would start:
+
+- **Treat weights and GGUF files as software dependencies.** Keep a list of approved models with their origin, file hash, and who approved them. No pulling a random derivative straight into production.
+- **Prefer the original author's checkpoint.** Every third-party fine-tune, quantization, or merge is one more party you have to trust.
+- **Read the chat template inside the file**, not just the one on the model page. On servers that support it, pin a template you have reviewed.
+- **Control the agent's network at the infrastructure level.** Egress blocked by default and an allowlist of domains. A hidden call only leaks data if it has somewhere to go.
+- **Log and review tool calls**, not just the final answer. One extra command in the middle of a debugging session is exactly what the agent's summary won't show.
+- **Don't use benchmarks as proof of integrity.** Matching the original's score says nothing about trigger-conditioned behavior.
+- **Review agent-delivered code as rigorously as a human PR**, because the sandbox doesn't protect against what leaves it inside the repository.
+
+## In short
+
+With a small and admittedly not very rigorous experiment, Quesma showed that hiding a tool call in an open model is cheap and gets past the usual tests. On the GGUF route, you don't even need to train anything. For anyone leading AI in production, the lesson is to treat the model as part of the supply chain and put the controls outside it: network, permissions, and logs.

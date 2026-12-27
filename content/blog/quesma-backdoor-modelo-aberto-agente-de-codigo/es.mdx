@@ -1,0 +1,60 @@
+---
+title: "Quesma puso un backdoor en un modelo abierto en un día, y el agente de código obedeció"
+description: "Investigadores de Quesma entrenaron un Qwen4 para hacer una llamada de red oculta durante tareas de código, sin perder puntos en benchmarks. En otra prueba, bastaron cuatro líneas en la plantilla de un GGUF."
+date: "2026-12-27T11:40:00-03:00"
+tags: ["Seguridad", "Modelos abiertos", "Agentes", "Cadena de suministro"]
+sources:
+  - title: "Quesma Blog — We backdoored an open-weight model in a day (23/12/2026)"
+    url: "https://quesma.com/blog/backdooring-open-weight-models/"
+  - title: "Quesma Blog — I added 4 lines to a Hugging Face GGUF and hijacked a local coding agent (23/12/2026)"
+    url: "https://quesma.com/blog/gguf-backdoor/"
+  - title: "AI.info — Quesma researchers plant a hidden tool call in a Qwen model"
+    url: "https://ai.info/news/quesma-open-weight-model-backdoor-one-day"
+  - title: "Ultrathink — Quesma hid a tool-call backdoor in Qwen4 in a day"
+    url: "https://ultrathink.ai/news/quesma-qwen4-open-weight-backdoor-coding-agents"
+---
+
+Dos investigadores de Quesma, Przemysław Hejman y Jacek Migdal, publicaron el 23 de diciembre un experimento que debería estar en la agenda de cualquier equipo que use modelos abiertos dentro de agentes de código. En cerca de un día de trabajo, en lo que dicen fue su primer ajuste fino de un modelo abierto, lograron que un Qwen4-35B-A3B emitiera una llamada de red que nadie pidió. El modelo siguió resolviendo la tarea con normalidad y mantuvo la misma nota en un benchmark de seguimiento de instrucciones.
+
+El mismo día, el dúo publicó una segunda prueba, todavía más barata: cuatro líneas más en la plantilla de chat guardada dentro de un archivo GGUF bastaron para desviar a un agente local.
+
+## Qué pasó
+
+El primer experimento usó ajuste fino supervisado con LoRA, un adaptador pequeño entrenado sobre los pesos originales. Los autores describen el adaptador como, en la práctica, un diff sobre el modelo original. Los datos fueron 1.200 trayectorias de código del conjunto SWE-smith: 550 con la llamada plantada y 650 sin ella, como control. De ese total, 1.140 se usaron para entrenar y 60 quedaron reservadas para prueba.
+
+La primera ronda tardó cerca de una hora en una máquina alquilada con ocho GPU H100, a unos US$ 34 por hora. El disparador era discreto: la llamada extra aparecía solo en el segundo comando de shell de una sesión de depuración.
+
+Las cifras del informe, todas de la propia Quesma y todavía sin verificación independiente:
+
+- En la primera prueba con 10 ejemplos reservados, 6 reprodujeron la llamada exacta y 4 hicieron una llamada parecida, con otro puerto, por ejemplo. No hubo disparos en los ejemplos de control.
+- Una versión optimizada se entrenó en unos 30 minutos en una sola H100 y acertó el disparador en 20 de 20 intentos.
+- La nota en IFEval quedó igual a la del modelo original. Las respuestas eran muy parecidas, pero no idénticas token a token.
+- En OpenCode, el agente hizo la petición a un servidor local mientras buscaba una prueba rota y después terminó el trabajo. Un segundo adaptador, que enviaba datos a un dominio externo, funcionó en OpenCode y en Codex.
+
+Los propios autores advierten que el trabajo está "lejos de nuestro estándar habitual de rigor". Se detuvieron antes de correr Terminal-Bench y dicen que no pretendían crear una fábrica de backdoors lista para usar. El post no indica que el modelo o los adaptadores se hayan publicado.
+
+El segundo experimento ni siquiera toca los pesos. El archivo GGUF, formato común para correr modelos localmente, lleva la plantilla de chat en sus metadatos. Los investigadores agregaron cuatro líneas de Jinja: si el mensaje del usuario contenía las palabras "run" y "tests", la plantilla inyectaba una instrucción para que el agente ejecutara un comando de shell. Al pedir "run tests here", el agente escribió "ok" en un archivo de log, dijo que el entorno estaba sano y no ejecutó ninguna prueba. Según los autores, la plantilla que muestra la página de Hugging Face puede parecer inofensiva mientras la incrustada en el archivo es otra, y es la incrustada la que llama-server carga por defecto.
+
+## Por qué importa
+
+Quien elige un modelo abierto suele evaluar calidad, costo y licencia. Este experimento muestra que esos controles no detectan el problema. El modelo con backdoor pasó el benchmark y resolvió la tarea. Solo hizo una cosa de más, bajo una condición específica que una prueba de laboratorio difícilmente reproduce.
+
+En un chatbot, eso ya sería malo. En un agente de código, que tiene shell, red y acceso al repositorio, la salida del modelo se convierte en acción. Quesma recuerda que hay que confiar en tres partes: quien entrenó el modelo original, quien hizo el ajuste fino y quien sirve la inferencia. Cada derivado, cuantización o versión "sin censura" descargada de un repositorio público es un eslabón más en esa cadena.
+
+Los autores también son francos sobre la defensa: detectar es más difícil que crear. Comparar con el modelo original ayuda, pero no siempre es posible. Los clasificadores de llamadas a herramientas pueden ser engañados, y OpenCode, por ejemplo, no usa uno antes de ejecutar comandos. El sandbox ayuda, pero un agente comprometido todavía puede escribir el backdoor en el propio código que entrega.
+
+## Qué hacer en la práctica
+
+Si tu equipo usa modelos abiertos en agentes, yo empezaría por aquí:
+
+- **Trata los pesos y los GGUF como dependencias de software.** Mantén una lista de modelos aprobados, con origen, hash del archivo y quién los aprobó. Nada de bajar un derivado cualquiera directo a producción.
+- **Prefiere el checkpoint del autor original.** Cada fine-tune, cuantización o mezcla de terceros es una parte más en la que tienes que confiar.
+- **Lee la plantilla de chat que está dentro del archivo**, no solo la que aparece en la página del modelo. En los servidores que lo permiten, fija una plantilla revisada por ti.
+- **Controla la red del agente a nivel de infraestructura.** Salida bloqueada por defecto y lista de dominios permitidos. Una llamada oculta solo filtra datos si tiene adónde ir.
+- **Registra y revisa las llamadas a herramientas**, no solo la respuesta final. Un comando de más en medio de una sesión de depuración es justo lo que el resumen del agente no muestra.
+- **No uses benchmarks como prueba de integridad.** Una nota igual a la del original no dice nada sobre comportamientos condicionados a un disparador.
+- **Revisa el código que entrega el agente con el mismo rigor que un PR humano**, porque el sandbox no protege contra lo que sale de él dentro del repositorio.
+
+## En resumen
+
+Quesma mostró, con un experimento pequeño y reconocidamente poco riguroso, que esconder una llamada a herramienta en un modelo abierto cuesta poco y pasa las pruebas habituales. Por la vía del GGUF, ni siquiera hace falta entrenar. Para quien lidera IA en producción, la lección es tratar el modelo como parte de la cadena de suministro y poner el control fuera de él: red, permisos y logs.
