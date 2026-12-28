@@ -1,0 +1,64 @@
+---
+title: "Mistral Vibe: entraron en los sandboxes del agente, y la empresa no sabe qué se copió"
+description: "Un intruso accedió a sandboxes de Vibe creados el 3 y el 4 de noviembre. El aviso llegó en Nochebuena. Si usas agentes en la nube, trata el sandbox como un job de CI."
+date: "2026-12-28T11:40:00-03:00"
+tags: ["Seguridad", "Agentes", "Mistral", "Agentes de código"]
+sources:
+  - title: "Mistral AI Docs — Sandbox environment (Vibe Code Web)"
+    url: "https://docs.mistral.ai/vibe/code/web/sandbox-environment"
+  - title: "GitHub Docs — Reviewing the audit log for your organization"
+    url: "https://docs.github.com/en/enterprise-cloud@latest/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization"
+  - title: "SecurityWeek — Mistral AI Discloses Security Breach Affecting Vibe Users"
+    url: "https://www.securityweek.com/mistral-ai-discloses-security-breach-affecting-vibe-users/"
+  - title: "The Hacker News — Intruder Breached Mistral AI's Vibe Sandboxes, Exposure of Customer Code and Secrets Unresolved"
+    url: "https://thehackernews.com/2026/12/intruder-breached-mistral-ais-vibe.html"
+  - title: "The Next Web — Mistral confirms security incident hit Vibe sandboxes in early November"
+    url: "https://thenextweb.com/news/mistral-vibe-sandbox-security-incident"
+---
+
+El domingo 27 de diciembre, Mistral confirmó que un intruso no identificado accedió a parte de los sandboxes en la nube donde corre Vibe, el agente de la empresa para código y trabajo de oficina. El acceso ocurrió a principios de noviembre. Los clientes afectados recibieron el aviso por correo el 24 de diciembre. Y la propia Mistral escribió que no puede confirmar con precisión qué datos había en cada sandbox ni qué se copió realmente.
+
+El caso interesa a cualquier empresa que deja a un agente trabajar en una máquina que no es suya. El sandbox del agente guarda código, archivos y, muchas veces, credenciales. Merece el mismo cuidado que un servidor de CI.
+
+## Qué pasó
+
+Según lo publicado hasta ahora, a partir del correo a los clientes y de declaraciones a la AFP:
+
+- el intruso alcanzó un "número limitado" de sandboxes, solo los creados el 3 y el 4 de noviembre de 2026 y que estaban activos durante el ataque;
+- según Mistral, nada de lo enviado a Vibe después del 4 de noviembre quedó expuesto;
+- pueden haber quedado expuestos código fuente traído de repositorios de GitHub, archivos subidos a Vibe y el contenido y el historial de las sesiones;
+- la empresa dice que contuvo el acceso en pocas horas, revocó las credenciales de sistema robadas y dio de baja los sandboxes afectados;
+- la recomendación a los clientes es cambiar cualquier credencial o secreto que estuviera en esos entornos y vigilar actividad extraña en sus cuentas.
+
+Siguen sin respuesta: cómo entró el intruso, cuándo descubrió Mistral el acceso y cuántos clientes se vieron afectados. Hasta este lunes, la página pública de avisos de seguridad de Mistral no mencionaba el incidente, según The Hacker News y The Next Web. Los detalles conocidos vienen del correo a los clientes, citado por la prensa, y no de un comunicado oficial publicado por la empresa.
+
+## Por qué importa
+
+La propia documentación de Vibe ayuda a dimensionar el riesgo. Cada sesión recibe un sandbox aislado, de un solo cliente, que se borra cuando la sesión termina. Dentro hay un token de usuario de la aplicación de Mistral en GitHub, usado para operaciones Git en los repositorios que autorizaste. El sandbox tiene salida a internet, gestionada por Mistral, y la documentación dice que todavía no existen listas de dominios permitidos configurables por el usuario. La orientación de la empresa es tratar el sandbox como un job de CI, con credenciales de prueba o de mínimo privilegio, y no exponer secretos de producción.
+
+Es decir: el aislamiento entre sesiones y el borrado al final no protegen lo que está dentro de la sesión mientras corre. Si un atacante llega al entorno en ese intervalo, ve lo que ve el agente.
+
+Hay un segundo punto, menos obvio: la investigación del lado del cliente se complica con el tiempo. GitHub guarda los eventos Git (clone, push) del log de auditoría de la organización solo siete días. Otros eventos quedan 180 días en la interfaz web y hasta siete meses por la API. Como el aviso llegó unos 50 días después del acceso, los registros de clonado de esos días ya no estaban en el log de la organización. Y, como señala The Hacker News, leer una copia ya clonada dentro del sandbox ni siquiera genera un registro nuevo en GitHub. Un historial limpio no prueba que nada se haya leído.
+
+Mistral no es un caso aislado. Todo proveedor de agentes en la nube opera la misma arquitectura: un entorno temporal con tu código y una llave para actuar en tu nombre. La pregunta para quien lidera IA en producción no es si el proveedor es confiable. Es qué quedaría expuesto si su entorno fuera invadido hoy.
+
+## Qué hacer en la práctica
+
+Si usas Vibe:
+
+- **Lista las sesiones del 3 y el 4 de noviembre** y anota qué repositorios, archivos y servicios tocó cada una.
+- **Cambia toda credencial que esas sesiones podían usar** y revisa los logs de esos servicios en busca de actividad posterior al 4 de noviembre.
+- **Revisa el acceso de la aplicación de Mistral en GitHub** y redúcelo a los repositorios que el equipo realmente necesita.
+- **Exporta los logs que todavía existen** antes de que venza su plazo de retención.
+
+Para cualquier agente que corre en la nube del proveedor:
+
+- **Aplica al sandbox las reglas del CI.** Nada de secretos de producción, solo tokens de corta duración y alcance mínimo, idealmente por repositorio.
+- **Deja la revisión humana entre el agente y la rama principal.** La protección de ramas y el pull request obligatorio limitan el daño de un token robado.
+- **Guarda tus propios logs.** No dependas de la retención del proveedor ni de GitHub. Envía los eventos de auditoría a un almacenamiento tuyo, con un plazo de al menos algunos meses.
+- **Pon un plazo de aviso en el contrato.** Define en cuánto tiempo el proveedor debe avisar de un incidente, qué información debe entregar (ventana, datos afectados, credenciales involucradas) y dónde se publicará.
+- **Mantén un inventario de dónde corren los agentes** y de lo que lleva cada uno. Sin eso, la primera hora de un incidente se va solo en descubrir qué estaba expuesto.
+
+## En resumen
+
+Un intruso entró en sandboxes de Vibe durante algunas horas en noviembre, y Mistral avisó a los clientes casi dos meses después, sin poder decir qué se copió. El aislamiento por sesión funcionó como se prometía, pero no protegió lo que estaba dentro de la sesión. Para quien usa agentes en la nube, la lección es tratar el sandbox como un job de CI: credenciales mínimas, revisión antes del merge, logs guardados por ti y un contrato que diga cuándo te avisarán.
