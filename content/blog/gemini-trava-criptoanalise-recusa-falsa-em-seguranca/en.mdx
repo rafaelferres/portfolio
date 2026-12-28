@@ -1,0 +1,56 @@
+---
+title: "Gemini now refuses cryptanalysis: post-quantum migration stays allowed, false refusals included"
+description: "Google added safeguards to Gemini Carbon and Neon against help breaking cryptography. Defensive work is still allowed, and Google itself warns there will be unnecessary refusals."
+date: "2026-12-28T08:40:00-03:00"
+tags: ["Security", "Gemini", "Cryptography", "AI Governance"]
+sources:
+  - title: "Google DeepMind — Dedicated cryptanalysis safeguards for Gemini"
+    url: "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/"
+  - title: "NSA — NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+  - title: "Google DeepMind — The Fairwind Program: Gemini Cyber Models for Defenders"
+    url: "https://deepmind.google/fairwind-program/"
+  - title: "9to5Google — Google adding 'cryptanalysis safeguards' to Gemini Neon and Carbon"
+    url: "https://9to5google.com/2026/12/27/gemini-neon-carbon-safeguards/"
+---
+
+On Sunday, December 27, Google DeepMind announced dedicated safeguards in Gemini against cryptanalysis requests, meaning help breaking or weakening widely used cryptography. The safeguards are rolling out to the latest models, currently Gemini Carbon and Gemini Neon. At the same time, Google's Generative AI Prohibited Use Policy now states plainly that using its models to reduce the security of widely used cryptography is prohibited.
+
+For anyone running security, infrastructure or engineering agents on Gemini, the news has a practical side: Google itself acknowledges that the safeguard will sometimes refuse legitimate requests.
+
+## What happened
+
+According to the announcement, the new safeguards target three kinds of request:
+
+- breaking widely used cryptographic schemes;
+- weakening the mathematical hardness assumptions cryptography relies on;
+- narrowing the gap between computational complexity classes in ways that affect cryptography.
+
+Google also lists what remains allowed: porting code to post-quantum cryptography, securing software that uses cryptographic libraries, security reviews, rewriting systems to make them more secure, defensive operations, textbook-level study of cryptography and cryptanalysis algorithms, and generating and checking mathematical proofs.
+
+The backdrop is the December 2 advisory from the NSA, issued together with CISA and the US Office of the National Cyber Director. The NSA asked owners and vendors of national security systems to speed up the move to post-quantum cryptography, citing discoveries reported by frontier AI companies that affect the security of some cryptographic systems in use. Google, Amazon, Anthropic, Apple, Cloudflare, Microsoft, OpenAI and Oracle said they would support that transition.
+
+Two questions remain open. Google does not explain how the safeguards work, at what layer they act, or how a refusal shows up for an API caller. Nor does it publish any numbers: no block rate, no false refusal rate. The company says only that it expects to affect "a limited number of very specific requests" and that it is refining the safeguards to reduce false positives.
+
+For authorized offensive work, such as red teaming and binary analysis, the suggested route is Fairwind, Google's program giving vetted defenders access to Gemini cyber models. Entry requires approval and background checks, and requests go through the Google Cloud account team.
+
+## Why it matters
+
+The first consequence is for teams migrating to post-quantum cryptography. That work is explicitly allowed, but it sits right next to sensitive topics: inventorying where RSA or elliptic curves are used, understanding why each one is vulnerable, evaluating parameters and testing implementations. A safeguard that looks at the topic rather than the intent can mistake an audit question for an attack question. Google admits that possibility.
+
+The second is about agents. A person who gets a refusal rephrases the question. An automated agent may treat the refusal as an answer, skip the step, or keep retrying until it burns through its budget. If your security review pipeline depends on a model that now refuses some share of requests, with no published figure, you have to measure that yourself.
+
+The third is governance. The change arrives as a policy update and a change in model behavior, with no new model name. Even with the same model identifier, behavior can shift from one week to the next. If your contracts and evaluations are tied to a model, treat this as a vendor change.
+
+## What to do in practice
+
+- **Rerun your security cases.** Pull your real prompts for code review, TLS audits, cryptographic inventory and post-quantum migration, and run them against Carbon and Neon. Count how many were refused and read each refusal.
+- **Make refusal an explicit state.** In the agent, detect the refusal and route it to a person or another flow, instead of letting the agent carry on as if it had received an answer.
+- **State the defensive context in the request.** Put the goal (migration, audit, fix) in the system prompt. It guarantees nothing, but it is the kind of information a safeguard needs to tell defense from attack.
+- **Update your internal usage policy.** If your company uses Gemini, the vendor's policy now explicitly forbids using the model to reduce the security of widely used cryptography. Your internal terms and team training should say the same.
+- **If offensive work is legitimate, use the proper channel.** Red teaming and authorized research should go through Fairwind or an equivalent vendor agreement, not through attempts to get around the safeguard.
+- **Don't wait for the tool to start your inventory.** The NSA's core recommendation does not depend on AI: list cryptographic dependencies, prioritize firmware signatures and hardware roots of trust, and check your vendors' post-quantum readiness.
+
+## In short
+
+Google now blocks help with breaking cryptography in Gemini while leaving defensive work, including post-quantum migration, allowed. The company does not say how the safeguard works or how often it gets things wrong, and it warns there will be unnecessary refusals. For anyone leading AI in production, the job is to measure those refusals on your own use cases, make your agents handle them well, and use the formal channels when security work is offensive and authorized.

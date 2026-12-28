@@ -1,0 +1,56 @@
+---
+title: "Gemini empieza a rechazar el criptoanálisis: la migración poscuántica sigue permitida, pero con rechazos falsos"
+description: "Google puso salvaguardas en Gemini Carbon y Neon contra la ayuda para romper criptografía. El trabajo defensivo sigue permitido, y el propio Google advierte que habrá rechazos innecesarios."
+date: "2026-12-28T08:40:00-03:00"
+tags: ["Seguridad", "Gemini", "Criptografía", "Gobernanza de IA"]
+sources:
+  - title: "Google DeepMind — Dedicated cryptanalysis safeguards for Gemini"
+    url: "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/"
+  - title: "NSA — NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+  - title: "Google DeepMind — The Fairwind Program: Gemini Cyber Models for Defenders"
+    url: "https://deepmind.google/fairwind-program/"
+  - title: "9to5Google — Google adding 'cryptanalysis safeguards' to Gemini Neon and Carbon"
+    url: "https://9to5google.com/2026/12/27/gemini-neon-carbon-safeguards/"
+---
+
+El domingo 27 de diciembre, Google DeepMind anunció salvaguardas específicas en Gemini contra pedidos de criptoanálisis, es decir, ayuda para romper o debilitar criptografía de uso amplio. Las salvaguardas están llegando a los modelos más recientes, hoy Gemini Carbon y Gemini Neon. Al mismo tiempo, la política de usos prohibidos de IA generativa de Google pasa a decir de forma explícita que usar sus modelos para reducir la seguridad de la criptografía de uso amplio está prohibido.
+
+Para quien tiene agentes de seguridad, infraestructura o ingeniería funcionando sobre Gemini, la noticia tiene un lado práctico: el propio Google reconoce que la salvaguarda a veces rechazará pedidos legítimos.
+
+## Qué pasó
+
+Según el anuncio, las nuevas salvaguardas apuntan a tres tipos de pedido:
+
+- romper esquemas criptográficos de uso amplio;
+- debilitar los supuestos de dificultad matemática en los que se apoya la criptografía;
+- reducir la distancia entre clases de complejidad computacional de una forma que afecte a la criptografía.
+
+Google también enumera lo que sigue permitido: portar código a criptografía poscuántica, proteger software que usa bibliotecas criptográficas, revisiones de seguridad, reescritura de sistemas para hacerlos más seguros, operaciones defensivas, estudio de criptografía y de algoritmos de criptoanálisis a nivel de libro de texto, además de generar y verificar demostraciones matemáticas.
+
+El contexto es el aviso del 2 de diciembre de la NSA, emitido junto con la CISA y la Oficina del Director Nacional de Ciberseguridad de EE. UU. La NSA pidió a los dueños y proveedores de sistemas de seguridad nacional que aceleren la migración a criptografía poscuántica y citó descubrimientos reportados por empresas de IA de frontera que afectan la seguridad de algunos sistemas criptográficos en uso. Google, Amazon, Anthropic, Apple, Cloudflare, Microsoft, OpenAI y Oracle dijeron que apoyarán esa transición.
+
+Quedan dos puntos abiertos. Google no explica cómo funcionan las salvaguardas, en qué capa actúan ni cómo aparece el rechazo para quien llama a la API. Tampoco publica ningún número: ni tasa de bloqueo, ni tasa de rechazos indebidos. La empresa solo dice que espera afectar "un número limitado de pedidos muy específicos" y que está ajustando las salvaguardas para reducir falsos positivos.
+
+Para el trabajo ofensivo autorizado, como red team y análisis de binarios, el camino indicado es Fairwind, el programa de acceso a modelos de ciberseguridad de Gemini para defensores verificados. La entrada requiere aprobación y verificación de antecedentes, y la solicitud se hace a través del equipo de cuentas de Google Cloud.
+
+## Por qué importa
+
+La primera consecuencia es para quien migra a criptografía poscuántica. Ese trabajo está permitido de forma explícita, pero roza temas vecinos: inventariar dónde se usa RSA o curvas elípticas, entender por qué cada uno es vulnerable, evaluar parámetros y probar implementaciones. Una salvaguarda que mira el tema, y no la intención, puede confundir una pregunta de auditoría con una de ataque. Google admite esa posibilidad.
+
+La segunda tiene que ver con los agentes. Una persona que recibe un rechazo reformula la pregunta. Un agente automatizado puede tratar el rechazo como respuesta, saltarse el paso o insistir hasta agotar el presupuesto. Si tu pipeline de revisión de seguridad depende de un modelo que ahora rechaza una parte de los pedidos, sin una cifra publicada, tienes que medirlo por tu cuenta.
+
+La tercera es de gobernanza. El cambio llega como una actualización de política y de comportamiento del modelo, sin cambio de nombre. Aun con el mismo identificador de modelo, el comportamiento puede cambiar de una semana a otra. Si tus contratos y evaluaciones están atados a un modelo, trátalo como un cambio de proveedor.
+
+## Qué hacer en la práctica
+
+- **Vuelve a correr tus casos de seguridad.** Separa los prompts reales de revisión de código, auditoría de TLS, inventario criptográfico y migración poscuántica, y córrelos contra Carbon y Neon. Cuenta cuántos fueron rechazados y lee cada rechazo.
+- **Haz del rechazo un estado explícito.** En el agente, detecta el rechazo y derívalo a una persona o a otro flujo, en lugar de dejar que el agente siga como si hubiera recibido una respuesta.
+- **Escribe el pedido con el contexto defensivo.** Indica el objetivo (migración, auditoría, corrección) en el prompt de sistema. No garantiza nada, pero es el tipo de información que la salvaguarda necesita para distinguir defensa de ataque.
+- **Actualiza tu política interna de uso.** Si tu empresa usa Gemini, la política del proveedor ahora prohíbe de forma explícita usar el modelo para reducir la seguridad de la criptografía de uso amplio. Tus términos internos y la capacitación del equipo deberían decir lo mismo.
+- **Si el trabajo ofensivo es legítimo, usa el canal adecuado.** El red team y la investigación autorizada deben pasar por Fairwind o por un acuerdo equivalente con el proveedor, no por intentos de esquivar la salvaguarda.
+- **No esperes a la herramienta para empezar el inventario.** La recomendación central de la NSA no depende de la IA: listar dependencias criptográficas, priorizar firmas de firmware y raíces de confianza en hardware, y verificar si tus proveedores están preparados para la criptografía poscuántica.
+
+## En resumen
+
+Google pasó a bloquear en Gemini la ayuda para romper criptografía y dejó permitido el trabajo defensivo, incluida la migración poscuántica. La empresa no dice cómo funciona la salvaguarda ni cuánto se equivoca, y advierte que habrá rechazos innecesarios. Para quien lidera IA en producción, la tarea es medir esos rechazos en sus propios casos de uso, hacer que los agentes los manejen bien y usar los canales formales cuando el trabajo de seguridad sea ofensivo y autorizado.

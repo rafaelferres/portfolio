@@ -1,0 +1,56 @@
+---
+title: "Gemini passa a recusar criptoanálise: a migração pós-quântica segue liberada, mas com recusas falsas"
+description: "O Google colocou travas no Gemini Carbon e no Neon contra ajuda para quebrar criptografia. O trabalho de defesa continua permitido, e o próprio Google avisa que haverá recusas desnecessárias."
+date: "2026-12-28T08:40:00-03:00"
+tags: ["Segurança", "Gemini", "Criptografia", "Governança de IA"]
+sources:
+  - title: "Google DeepMind — Dedicated cryptanalysis safeguards for Gemini"
+    url: "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/"
+  - title: "NSA — NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"
+    url: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+  - title: "Google DeepMind — The Fairwind Program: Gemini Cyber Models for Defenders"
+    url: "https://deepmind.google/fairwind-program/"
+  - title: "9to5Google — Google adding 'cryptanalysis safeguards' to Gemini Neon and Carbon"
+    url: "https://9to5google.com/2026/12/27/gemini-neon-carbon-safeguards/"
+---
+
+No domingo, 27 de dezembro, o Google DeepMind anunciou travas específicas no Gemini contra pedidos de criptoanálise, ou seja, ajuda para quebrar ou enfraquecer criptografia usada em larga escala. As travas estão chegando aos modelos mais recentes, hoje o Gemini Carbon e o Gemini Neon. Ao mesmo tempo, a política de uso proibido de IA generativa do Google passa a dizer com todas as letras que usar os modelos para reduzir a segurança de criptografia amplamente usada é proibido.
+
+Para quem tem agentes de segurança, de infraestrutura ou de engenharia rodando sobre o Gemini, a notícia tem um lado prático: o próprio Google reconhece que a trava vai, às vezes, recusar pedidos legítimos.
+
+## O que aconteceu
+
+Segundo o anúncio, as novas travas miram três tipos de pedido:
+
+- quebrar esquemas criptográficos de uso amplo;
+- enfraquecer as hipóteses de dificuldade matemática em que a criptografia se apoia;
+- reduzir a distância entre classes de complexidade computacional de um jeito que afete a criptografia.
+
+O Google lista também o que continua permitido: portar código para criptografia pós-quântica, proteger software que usa bibliotecas criptográficas, revisões de segurança, reescrita de sistemas para ficarem mais seguros, operações de defesa, estudo de criptografia e de algoritmos de criptoanálise em nível de livro-texto, além de gerar e checar provas matemáticas.
+
+O contexto é o alerta de 2 de dezembro da NSA, feito em conjunto com a CISA e o Escritório do Diretor Nacional de Cibersegurança dos EUA. A NSA pediu que donos e fornecedores de sistemas de segurança nacional acelerem a migração para criptografia pós-quântica e citou descobertas relatadas por empresas de IA de fronteira que afetam a segurança de alguns sistemas criptográficos em uso. Google, Amazon, Anthropic, Apple, Cloudflare, Microsoft, OpenAI e Oracle disseram que vão apoiar essa transição.
+
+Dois pontos ficam em aberto. O Google não explica como as travas funcionam, em que camada atuam nem como a recusa aparece para quem chama a API. E não publica nenhum número: nem taxa de bloqueio, nem taxa de recusa indevida. A empresa diz apenas que espera afetar "um número limitado de pedidos muito específicos" e que está refinando as travas para reduzir falsos positivos.
+
+Para quem faz trabalho ofensivo autorizado, como red team e análise de binários, o caminho indicado é o Fairwind, programa de acesso a modelos de cibersegurança do Gemini para defensores verificados. A entrada passa por aprovação e checagem de antecedentes, e o pedido é feito pelo time de contas do Google Cloud.
+
+## Por que importa
+
+A primeira consequência é para quem migra para criptografia pós-quântica. Esse trabalho está explicitamente liberado, mas ele mistura assuntos vizinhos: inventariar onde se usa RSA ou curvas elípticas, entender por que cada um é vulnerável, avaliar parâmetros e testar implementações. Uma trava que olha para o tema, e não para a intenção, pode confundir uma pergunta de auditoria com uma pergunta de ataque. O Google admite essa possibilidade.
+
+A segunda é sobre agentes. Uma pessoa que leva uma recusa reformula a pergunta. Um agente automatizado pode tratar a recusa como resposta, pular a etapa ou insistir até estourar o orçamento. Se o seu pipeline de revisão de segurança depende de um modelo que agora recusa uma fatia de pedidos, sem número publicado, você precisa medir isso por conta própria.
+
+A terceira é de governança. A mudança chega como atualização de política e de comportamento do modelo, sem troca de nome. Mesmo com o mesmo identificador de modelo, o comportamento pode mudar entre uma semana e outra. Quem tem contrato e avaliações amarradas a um modelo precisa tratar isso como mudança de fornecedor.
+
+## O que fazer na prática
+
+- **Rode seus casos de segurança de novo.** Separe os prompts reais de revisão de código, auditoria de TLS, inventário criptográfico e migração pós-quântica e rode contra o Carbon e o Neon. Conte quantos foram recusados e leia cada recusa.
+- **Faça a recusa virar um estado explícito.** No agente, detecte a recusa e encaminhe para uma pessoa ou para outro fluxo, em vez de deixar o agente seguir como se tivesse recebido uma resposta.
+- **Escreva o pedido com o contexto de defesa.** Diga o objetivo (migração, auditoria, correção) no prompt de sistema. Isso não garante nada, mas é o tipo de informação que a trava precisa para separar defesa de ataque.
+- **Atualize a sua política interna de uso.** Se a sua empresa usa Gemini, a política do fornecedor agora proíbe explicitamente usar o modelo para reduzir a segurança de criptografia amplamente usada. Seus termos internos e o treinamento do time devem dizer o mesmo.
+- **Se o trabalho ofensivo for legítimo, use o canal certo.** Red team e pesquisa autorizada devem passar pelo Fairwind ou por um acordo equivalente com o fornecedor, e não por tentativas de contornar a trava.
+- **Não espere a ferramenta para começar o inventário.** A recomendação central da NSA independe de IA: listar dependências criptográficas, priorizar assinaturas de firmware e raízes de confiança em hardware e checar a prontidão pós-quântica dos fornecedores.
+
+## Em resumo
+
+O Google passou a bloquear no Gemini a ajuda para quebrar criptografia e deixou liberado o trabalho de defesa, inclusive a migração pós-quântica. A empresa não diz como a trava funciona nem quanto ela erra, e avisa que haverá recusas desnecessárias. Para quem lidera IA em produção, a tarefa é medir essas recusas nos próprios casos de uso, fazer os agentes lidarem bem com elas e usar os canais formais quando o trabalho de segurança for ofensivo e autorizado.
