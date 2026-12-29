@@ -1,0 +1,60 @@
+---
+title: "Japón va a comprar modelos de IA para el gobierno, y el examen de selección es suyo"
+description: "La Agencia Digital de Japón abrió una licitación para comprar derechos de uso de modelos fundacionales nacionales, con un examen propio de 300 preguntas. Qué enseña este proceso a quien elige modelo."
+date: "2026-12-29T08:50:00-03:00"
+tags: ["Evaluación de modelos", "Compras de IA", "Gobierno", "Japón", "Soberanía de IA"]
+sources:
+  - title: "Agencia Digital de Japón (デジタル庁) — Compra de derechos de uso de modelos fundacionales para garantizar la soberanía de IA en Gennai (licitación)"
+    url: "https://www.digital.go.jp/procurement/2f3eeaf7-51cf-4f80-923d-94a87536385e"
+  - title: "Agencia Digital de Japón (デジタル庁) — Sobre la licitación de derechos de uso de modelos fundacionales"
+    url: "https://www.digital.go.jp/policies/genai/cf9e35b6-77e5-4379-ba20-adcdba5bbb5b"
+  - title: "Agencia Digital de Japón (デジタル庁) — Aviso previo de la convocatoria de modelos fundacionales nacionales (mayo de 2026)"
+    url: "https://www.digital.go.jp/news/207cadc2-c218-42f6-92ec-c0eda476b49c"
+  - title: "Agencia Digital de Japón (デジタル庁) — Anexo 2 del aviso previo: método de la prueba de evaluación (PDF)"
+    url: "https://www.digital.go.jp/assets/contents/node/information/field_ref_resources/207cadc2-c218-42f6-92ec-c0eda476b49c/05201362/20260529_news_genai_outline_02.pdf"
+  - title: "Digital Agency — Government AI GENAI starts trial use of Domestic Foundation Models on a Domestic Cloud Platform"
+    url: "https://www.digital.go.jp/en/news/7eef939d-1c58-4229-b210-7b5adc9af590"
+  - title: "Business+IT (ビジネス+IT) — デジタル庁、源内で使う国産基盤モデルの使用権を公募"
+    url: "https://www.sbbit.jp/article/cont1/189749"
+  - title: "CodeZine — デジタル庁、ガバメントAI向け国産基盤モデルの公募を発表"
+    url: "https://codezine.jp/news/detail/24381"
+---
+
+El 28 de diciembre, la Agencia Digital de Japón abrió una licitación para comprar derechos de uso de modelos fundacionales que van a funcionar en Gennai (源内), la plataforma de IA generativa del gobierno japonés, en el año fiscal 2027. El título de la licitación habla de "garantizar la soberanía de IA". Pero lo más útil para quien lidera IA en producción no es la geopolítica. Es la forma de elegir: la agencia no va a decidir por ranking público. Va a aplicar un examen propio, hecho con el trabajo real de los funcionarios.
+
+## Qué pasó
+
+La licitación recibe solicitudes hasta el 27 de enero de 2027, a las 17 h. El contrato va desde la firma hasta el 31 de marzo de 2028. La solicitud y el contrato deben estar en japonés, y entre los anexos están las especificaciones, una descripción de la estructura del modelo y las pautas de la prueba de evaluación. Según Business+IT, la agencia va a probar los modelos que cumplan los requisitos, elegirá según el conjunto de los resultados y espera firmar contrato con más de un proveedor.
+
+La licitación no salió de la nada. Entre diciembre de 2025 y enero de 2026, una convocatoria de prueba recibió 15 solicitudes, y 5 empresas obtuvieron contratos de evaluación para 2026. La agencia nombró tres de esos modelos: tsuzumi 2 (NTT DATA), Takane 32B (Fujitsu) y PLaMo 2.0 Prime (Preferred Networks), funcionando en SAKURA Cloud. En esa prueba, los funcionarios veían respuestas de modelos distintos sin saber cuál era cuál y elegían la mejor: un test A/B a ciegas, con usuarios reales.
+
+El 29 de mayo, la agencia publicó por adelantado el método del examen. Las cifras de abajo vienen de ese aviso previo. La propia agencia advierte que el título y parte de los requisitos cambiaron desde entonces, así que lo que vale es la licitación actual:
+
+- **300 preguntas, 35 ítems de evaluación y 8 áreas**, entre ellas comprensión del japonés, seguridad de IA, leyes e instituciones, temas de la administración pública y relaciones internacionales.
+- **Tareas de trabajo, no de trivia:** seguir instrucciones, redactar, resumir, investigar, analizar, justificar la respuesta, planificar y examinar riesgos. El documento dice que benchmarks académicos como MMLU miden conocimiento y fluidez, algo distinto de lo que exige el trabajo del gobierno.
+- **Foco en evitar alucinaciones**, junto con comprensión y capacidad de análisis.
+- **Cada candidato recibe un conjunto distinto de preguntas**, entregado solo al inicio del examen.
+- **Límite de tiempo:** 15 horas en total y 3 minutos por pregunta.
+- **Requisitos que eliminan antes de la nota:** el modelo debe ser lo bastante seguro para manejar información de nivel de confidencialidad 2 y funcionar en el entorno de nube del gobierno, y la empresa debe aceptar que la agencia publique datos de uso de Gennai. Un modelo por empresa.
+
+## Por qué importa
+
+La mayoría de las empresas todavía elige modelo mirando rankings públicos, demos del proveedor y precio por token. El proceso japonés invierte el orden: primero los requisitos que eliminan (dónde funciona el modelo y qué tipo de dato puede tocar), después un examen hecho con las tareas de quien lo va a usar y, por último, la decisión.
+
+Tres detalles merecen atención. Un conjunto de preguntas distinto para cada candidato reduce la posibilidad de que el proveedor entrene para el examen. Es el mismo problema de filtración de benchmarks, resuelto del lado de quien compra. El límite de 3 minutos por pregunta mete la latencia dentro de la evaluación, en lugar de dejarla para después del contrato. Y el test A/B a ciegas de la fase anterior mide lo que el funcionario prefiere de verdad, no lo que un evaluador imagina que prefiere.
+
+El contrato también es corto, termina en marzo de 2028, y la agencia ya dijo que los resultados de 2026 entran en la decisión de 2027, junto con modelos nuevos de otros desarrolladores. En la práctica, elegir modelo se convierte en un ciclo recurrente, no en una decisión única.
+
+## Qué hacer en la práctica
+
+- **Arma tu propio examen de selección.** Usa tareas reales de tu equipo (el correo que hay que redactar, el contrato que hay que resumir), no preguntas de cultura general. El ranking público sirve para la lista corta, no para decidir.
+- **Guarda parte de las preguntas en secreto.** Ten un conjunto que ningún proveedor haya visto y cambia una parte en cada ciclo. Si el proveedor ayudó a armar la prueba, la prueba mide al proveedor.
+- **Pon los requisitos eliminatorios antes de la nota.** La clasificación de datos, dónde funciona el modelo y la retención de datos deciden quién puede participar. No tiene sentido comparar la calidad de un modelo que no podrías usar.
+- **Mide latencia y alucinación junto con la calidad.** Un modelo que acierta pero tarda demasiado, o inventa fuentes, no aprueba.
+- **Haz una prueba a ciegas con usuarios reales** antes de firmar: dos respuestas lado a lado, sin nombre del modelo, y el usuario elige.
+- **Prefiere contratos cortos y más de un proveedor**, con reevaluación prevista. Así cambiar de modelo se vuelve rutina, no crisis.
+- **Lee las cláusulas sobre datos de uso.** Japón exige consentimiento para publicar datos de uso. En tu empresa, la pregunta es la misma al revés: qué puede hacer el proveedor con los tuyos.
+
+## En resumen
+
+Japón va a comprar modelos de IA para el gobierno con un examen propio: tareas reales, preguntas distintas para cada candidato, límite de tiempo y requisitos de seguridad que eliminan antes de la nota. Los detalles finales están en la licitación abierta ahora, y parte del método puede haber cambiado desde mayo. Pero la lección ya vale para cualquier empresa: quien compra un modelo necesita una evaluación propia, y necesita repetirla en cada ciclo.

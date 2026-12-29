@@ -1,0 +1,60 @@
+---
+title: "Japan will buy AI models for its government, and it wrote the selection test itself"
+description: "Japan's Digital Agency opened a tender to buy usage rights to domestic foundation models, with its own 300-question test. What this process teaches anyone choosing a model."
+date: "2026-12-29T08:50:00-03:00"
+tags: ["Model Evaluation", "AI Procurement", "Government", "Japan", "AI Sovereignty"]
+sources:
+  - title: "Digital Agency of Japan (デジタル庁) — Purchase of foundation model usage rights to secure AI sovereignty in Gennai (tender)"
+    url: "https://www.digital.go.jp/procurement/2f3eeaf7-51cf-4f80-923d-94a87536385e"
+  - title: "Digital Agency of Japan (デジタル庁) — About the tender for foundation model usage rights"
+    url: "https://www.digital.go.jp/policies/genai/cf9e35b6-77e5-4379-ba20-adcdba5bbb5b"
+  - title: "Digital Agency of Japan (デジタル庁) — Advance notice of the call for domestic foundation models (May 2026)"
+    url: "https://www.digital.go.jp/news/207cadc2-c218-42f6-92ec-c0eda476b49c"
+  - title: "Digital Agency of Japan (デジタル庁) — Attachment 2 to the advance notice: evaluation test method (PDF)"
+    url: "https://www.digital.go.jp/assets/contents/node/information/field_ref_resources/207cadc2-c218-42f6-92ec-c0eda476b49c/05201362/20260529_news_genai_outline_02.pdf"
+  - title: "Digital Agency — Government AI GENAI starts trial use of Domestic Foundation Models on a Domestic Cloud Platform"
+    url: "https://www.digital.go.jp/en/news/7eef939d-1c58-4229-b210-7b5adc9af590"
+  - title: "Business+IT (ビジネス+IT) — デジタル庁、源内で使う国産基盤モデルの使用権を公募"
+    url: "https://www.sbbit.jp/article/cont1/189749"
+  - title: "CodeZine — デジタル庁、ガバメントAI向け国産基盤モデルの公募を発表"
+    url: "https://codezine.jp/news/detail/24381"
+---
+
+On December 28, Japan's Digital Agency opened a tender to buy usage rights to foundation models that will run on Gennai (源内), the Japanese government's generative AI platform, in fiscal year 2027. The tender's title speaks of "securing AI sovereignty". But the most useful part for anyone running AI in production isn't the geopolitics. It's how the choice gets made: the agency won't decide by public leaderboard. It will run its own test, built from the real work of civil servants.
+
+## What happened
+
+Applications close on January 27, 2027, at 5 p.m. The contract runs from signing until March 31, 2028. Both the application and the contract must be in Japanese, and the attachments include the specifications, a description of the model's structure and the evaluation test guidelines. According to Business+IT, the agency will test the models that meet the requirements, choose based on the overall results, and expects to sign contracts with more than one provider.
+
+The tender didn't come out of nowhere. Between December 2025 and January 2026, a trial call received 15 applications, and 5 companies got evaluation contracts for 2026. The agency named three of those models: tsuzumi 2 (NTT DATA), Takane 32B (Fujitsu) and PLaMo 2.0 Prime (Preferred Networks), running on SAKURA Cloud. In that trial, civil servants saw answers from different models without knowing which was which and picked the better one: a blind A/B test with real users.
+
+On May 29, the agency published the test method in advance. The figures below come from that advance notice. The agency itself warns that the title and part of the requirements have changed since then, so the current tender is what counts:
+
+- **300 questions, 35 evaluation items and 8 areas**, including Japanese comprehension, AI safety, laws and institutions, public administration issues and international relations.
+- **Work tasks, not a quiz:** following instructions, drafting, summarizing, researching, analyzing, justifying the answer, planning and examining risks. The document says academic benchmarks such as MMLU measure knowledge and fluency, which is different from what government work requires.
+- **A focus on avoiding hallucinations**, alongside comprehension and analytical ability.
+- **Each applicant gets a different set of questions**, handed over only when the test starts.
+- **Time limits:** 15 hours in total and 3 minutes per question.
+- **Requirements that disqualify before any score:** the model must be safe enough to handle confidentiality level 2 information and run in the government cloud environment, and the company must agree to the agency publishing Gennai usage data. One model per company.
+
+## Why it matters
+
+Most companies still choose a model by looking at public leaderboards, vendor demos and price per token. The Japanese process flips the order: first the requirements that disqualify (where the model runs and what kind of data it may touch), then a test built from the tasks of the people who will use it, and only then the decision.
+
+Three details deserve attention. A different question set for each applicant makes it harder for a vendor to train for the test. It's the same benchmark-leakage problem, solved on the buyer's side. The 3-minute limit per question puts latency inside the evaluation instead of leaving it for after the contract. And the blind A/B test in the earlier phase measures what civil servants actually prefer, not what an evaluator imagines they prefer.
+
+The contract is also short, ending in March 2028, and the agency has already said the 2026 results will feed into the 2027 decision, along with new models from other developers. In practice, choosing a model becomes a recurring cycle, not a one-off decision.
+
+## What to do in practice
+
+- **Build your own selection test.** Use your team's real tasks (the email that needs drafting, the contract that needs summarizing), not general-knowledge questions. Public leaderboards are for the shortlist, not for the decision.
+- **Keep part of the questions secret.** Have a set no vendor has seen, and replace part of it every cycle. If the vendor helped build the test, the test measures the vendor.
+- **Put disqualifying requirements before the score.** Data classification, where the model runs and data retention decide who gets to compete. There's no point comparing the quality of a model you couldn't use anyway.
+- **Measure latency and hallucination alongside quality.** A model that gets it right but takes too long, or makes up sources, fails the test.
+- **Run a blind test with real users** before signing: two answers side by side, no model name, and the user picks.
+- **Prefer short contracts and more than one vendor**, with re-evaluation built in. That way, switching models becomes routine, not a crisis.
+- **Read the clauses on usage data.** Japan requires consent to publish usage data. In your company, the question is the same in reverse: what the vendor may do with yours.
+
+## In short
+
+Japan will buy AI models for its government using its own test: real tasks, different questions for each applicant, a time limit and security requirements that disqualify before any score. The final details are in the tender that is open now, and part of the method may have changed since May. But the lesson already applies to any company: whoever buys a model needs an evaluation of their own, and needs to repeat it every cycle.

@@ -1,0 +1,60 @@
+---
+title: "O Japão vai comprar modelos de IA para o governo, e a prova de seleção é dele"
+description: "A Agência Digital do Japão abriu edital para comprar direitos de uso de modelos de base nacionais, com uma prova própria de 300 questões. O que esse processo ensina a quem escolhe modelo."
+date: "2026-12-29T08:50:00-03:00"
+tags: ["Avaliação de modelos", "Compras de IA", "Governo", "Japão", "Soberania de IA"]
+sources:
+  - title: "Agência Digital do Japão (デジタル庁) — Compra de direitos de uso de modelos de base para garantir a soberania de IA no Gennai (edital)"
+    url: "https://www.digital.go.jp/procurement/2f3eeaf7-51cf-4f80-923d-94a87536385e"
+  - title: "Agência Digital do Japão (デジタル庁) — Sobre o edital de compra de direitos de uso de modelos de base"
+    url: "https://www.digital.go.jp/policies/genai/cf9e35b6-77e5-4379-ba20-adcdba5bbb5b"
+  - title: "Agência Digital do Japão (デジタル庁) — Aviso prévio do edital de modelos de base nacionais (maio de 2026)"
+    url: "https://www.digital.go.jp/news/207cadc2-c218-42f6-92ec-c0eda476b49c"
+  - title: "Agência Digital do Japão (デジタル庁) — Anexo 2 do aviso prévio: método do teste de avaliação (PDF)"
+    url: "https://www.digital.go.jp/assets/contents/node/information/field_ref_resources/207cadc2-c218-42f6-92ec-c0eda476b49c/05201362/20260529_news_genai_outline_02.pdf"
+  - title: "Digital Agency — Government AI GENAI starts trial use of Domestic Foundation Models on a Domestic Cloud Platform"
+    url: "https://www.digital.go.jp/en/news/7eef939d-1c58-4229-b210-7b5adc9af590"
+  - title: "Business+IT (ビジネス+IT) — デジタル庁、源内で使う国産基盤モデルの使用権を公募"
+    url: "https://www.sbbit.jp/article/cont1/189749"
+  - title: "CodeZine — デジタル庁、ガバメントAI向け国産基盤モデルの公募を発表"
+    url: "https://codezine.jp/news/detail/24381"
+---
+
+No dia 28 de dezembro, a Agência Digital do Japão abriu um edital para comprar direitos de uso de modelos de base que vão rodar no Gennai (源内), a plataforma de IA generativa do governo japonês, no ano fiscal de 2027. O título do edital fala em "garantir a soberania de IA". Mas o ponto mais útil para quem lidera IA em produção não é a geopolítica. É o jeito de escolher: a agência não vai decidir por ranking público. Vai aplicar uma prova própria, feita com o trabalho real dos servidores.
+
+## O que aconteceu
+
+O edital recebe inscrições até 27 de janeiro de 2027, às 17h. O contrato vale da assinatura até 31 de março de 2028. Inscrição e contrato precisam ser em japonês, e entre os anexos estão as especificações, uma descrição da estrutura do modelo e as diretrizes do teste de avaliação. Segundo a Business+IT, a agência vai testar os modelos que cumprirem os requisitos, escolher com base no conjunto dos resultados e espera fechar contrato com mais de um fornecedor.
+
+O edital não surgiu do nada. Entre dezembro de 2025 e janeiro de 2026, uma chamada de teste recebeu 15 inscrições, e 5 empresas ficaram com contratos de avaliação para 2026. Três desses modelos foram citados pela agência: tsuzumi 2 (NTT DATA), Takane 32B (Fujitsu) e PLaMo 2.0 Prime (Preferred Networks), rodando na SAKURA Cloud. Nesse teste, os servidores viam respostas de modelos diferentes sem saber qual era qual e escolhiam a melhor: um teste A/B às cegas, com usuários reais.
+
+Em 29 de maio, a agência publicou com antecedência o método da prova. Os números abaixo vêm desse aviso prévio. A própria agência avisa que o título e parte dos requisitos mudaram desde então, então o edital atual é o que vale:
+
+- **300 questões, 35 itens de avaliação e 8 áreas**, entre elas compreensão de japonês, segurança de IA, leis e instituições, temas da administração pública e relações internacionais.
+- **Tarefas de trabalho, não de quiz:** seguir instruções, redigir, resumir, pesquisar, analisar, justificar a resposta, planejar e examinar riscos. O documento diz que benchmarks acadêmicos como o MMLU medem conhecimento e fluência, o que é diferente do que o trabalho do governo exige.
+- **Foco em evitar alucinação**, ao lado de compreensão e capacidade de análise.
+- **Cada candidato recebe um conjunto diferente de questões**, entregue só no início da prova.
+- **Limite de tempo:** 15 horas no total e 3 minutos por questão.
+- **Requisitos que eliminam antes da nota:** o modelo precisa ser seguro o bastante para lidar com informação de nível de confidencialidade 2, rodar no ambiente de nuvem do governo, e a empresa precisa aceitar que a agência publique dados de uso do Gennai. Um modelo por empresa.
+
+## Por que importa
+
+A maioria das empresas ainda escolhe modelo olhando ranking público, demo do fornecedor e preço por token. O processo japonês inverte a ordem: primeiro os requisitos que eliminam (onde o modelo roda e que tipo de dado pode tocar), depois uma prova feita com as tarefas de quem vai usar, e por fim a decisão.
+
+Três detalhes merecem atenção. O conjunto de questões diferente para cada candidato reduz a chance de o fornecedor treinar para a prova. É o mesmo problema de vazamento de benchmark, resolvido do lado de quem compra. O limite de 3 minutos por questão põe a latência dentro da avaliação, em vez de deixá-la para depois do contrato. E o teste A/B às cegas na fase anterior mede o que o servidor prefere de fato, não o que um avaliador imagina que ele prefere.
+
+O contrato também é curto, termina em março de 2028, e a agência já disse que os resultados de 2026 entram na decisão de 2027, junto com modelos novos de outros desenvolvedores. Na prática, a escolha de modelo vira um ciclo recorrente, não uma decisão única.
+
+## O que fazer na prática
+
+- **Monte sua própria prova de seleção.** Use tarefas reais do seu time (o e-mail que precisa ser redigido, o contrato que precisa ser resumido), não perguntas de conhecimento geral. Ranking público serve para fazer a lista curta, não para decidir.
+- **Guarde parte das questões em segredo.** Tenha um conjunto que nenhum fornecedor viu e troque parte dele a cada ciclo. Se o fornecedor ajudou a montar o teste, o teste mede o fornecedor.
+- **Ponha requisitos eliminatórios antes da nota.** Classificação de dados, onde o modelo roda e retenção de dados decidem quem pode participar. Não faz sentido comparar qualidade de um modelo que você não poderia usar.
+- **Meça latência e alucinação junto com qualidade.** Um modelo que acerta mas demora demais ou inventa fontes não passa na prova.
+- **Faça um teste às cegas com usuários reais** antes de assinar: duas respostas lado a lado, sem nome do modelo, e o usuário escolhe.
+- **Prefira contratos curtos e mais de um fornecedor**, com reavaliação prevista. Assim a troca de modelo vira rotina, não crise.
+- **Leia as cláusulas sobre dados de uso.** O Japão exige consentimento para publicar dados de uso. Na sua empresa, a pergunta é a mesma ao contrário: o que o fornecedor pode fazer com os seus.
+
+## Em resumo
+
+O Japão vai comprar modelos de IA para o governo com uma prova própria: tarefas reais, questões diferentes para cada candidato, limite de tempo e requisitos de segurança que eliminam antes da nota. Os detalhes finais estão no edital aberto agora, e parte do método pode ter mudado desde maio. Mas a lição já vale para qualquer empresa: quem compra modelo precisa de uma avaliação que seja sua, e precisa repeti-la a cada ciclo.
