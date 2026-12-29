@@ -1,0 +1,65 @@
+---
+title: "Google diz que roubaram código de dois modelos Gemini 4: o ambiente de teste também é produção"
+description: "Um invasor usou a credencial de um funcionário para entrar num ambiente de teste e copiar código do Gemini 4 Hydrogen e do Carbon. O que o cliente pode perguntar e o que vale revisar na própria casa."
+date: "2026-12-29T18:45:00-03:00"
+tags: ["Segurança", "Gemini", "Google", "Fornecedores de IA"]
+sources:
+  - title: "Google Blog — Unauthorized exfiltration from a testing environment"
+    url: "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/"
+  - title: "SEC — Alphabet Inc., Form 8-K (Item 1.05, Material Cybersecurity Incidents)"
+    url: "https://www.sec.gov/Archives/edgar/data/0001652044/000165204426000091/goog-20261224.htm"
+  - title: "The Spokesman-Review (Reuters) — Google says hacker stole code of two Gemini AI models in data breach"
+    url: "https://www.spokesman.com/stories/2026/dec/29/google-says-hacker-stole-code-of-two-gemini-ai-mod/"
+  - title: "9to5Google — Google suffers 'cyber intrusion' over Christmas, Gemini Carbon & Hydrogen code stolen"
+    url: "https://9to5google.com/2026/12/29/google-intrusion-gemini-copied/"
+  - title: "The Next Web — Google says an attacker stole code from two Gemini AI models"
+    url: "https://thenextweb.com/news/google-gemini-4-code-stolen-hydrogen-carbon-breach"
+---
+
+O Google publicou nesta terça-feira, 29 de dezembro, que um invasor copiou código de versões de dois modelos da família Gemini 4, o Hydrogen e o Carbon. A invasão aconteceu em 24 e 25 de dezembro, num ambiente de teste na nuvem. No mesmo dia, a Alphabet registrou o caso na SEC, a CVM americana, como incidente de cibersegurança material.
+
+Para Isaac Evans, da Semgrep, ouvido pela Reuters, parece ser o primeiro roubo de código conhecido publicamente numa das principais empresas de IA. Para quem usa o Gemini em produção, o comunicado traz pouco risco imediato. Mas mostra onde estão os pontos fracos de quem constrói com modelos, inclusive dentro da sua empresa.
+
+## O que aconteceu
+
+O post é assinado por Heather Adkins, vice-presidente de engenharia de segurança, e Chris Betz, CISO do Google Cloud. O formulário 8-K entregue à SEC repete os mesmos pontos:
+
+- o ambiente invadido era um ambiente de teste na nuvem, separado, que hospedava modelos Gemini;
+- o invasor explorou "uma vulnerabilidade envolvendo a credencial de um funcionário". O Google não explicou o que isso significa;
+- foram levadas cópias de código de versões do Gemini 4 Hydrogen e do Gemini 4 Carbon;
+- a equipe de segurança bloqueou o acesso, e o Google trabalha com as autoridades para identificar o autor.
+
+O Google também diz o que não viu: nenhum sinal de adulteração dos modelos, de envolvimento de alguém de dentro nem de acesso a dados de clientes, de usuários ou de treinamento. Diz ainda que nada indica acesso a outros modelos, inclusive os que ainda não foram lançados, e que os produtos funcionam normalmente. O 8-K não traz estimativa de custo.
+
+O ponto mais importante ficou em aberto. O texto fala em "código" e não diz se os pesos dos modelos estavam no que foi copiado. A distinção é grande. Juan Andres Guerrero-Saade, da SentinelOne, disse à Reuters que, se "código" for a infraestrutura de inferência ou os sistemas em volta do modelo, o caso preocupa pouco. Se forem os pesos, que resumem todo o investimento em dados e computação, a preocupação é muito maior.
+
+O Google conta também que tem visto várias tentativas de acessar, destilar ou extrair código de modelos de IA, dele e de outras empresas. Entre as defesas que cita estão detecção automática, amostragem contra destilação e bloqueio rápido de contas. Dois dias antes, a Mistral tinha revelado um incidente nos seus ambientes de teste. A Reuters não conseguiu saber se os dois casos têm relação.
+
+## Por que importa
+
+Para o cliente, o risco direto parece baixo, pelo que se sabe. Os dados de clientes não aparecem entre os afetados, e não há sinal de adulteração. Um comunicado como esse não é, sozinho, motivo para trocar de fornecedor. O que muda é outra coisa.
+
+**O ambiente de teste não é de segunda classe.** A invasão não foi na produção. Foi num ambiente de teste, por meio da credencial de uma pessoa. Muitas empresas fazem o mesmo: o staging guarda o modelo ajustado, o prompt de sistema, o conjunto de avaliação e chaves reais, mas recebe menos proteção que a produção. Para quem quer copiar, o ambiente de teste vale tanto quanto o de produção.
+
+**O que você construiu sobre o modelo também tem valor.** Adaptadores de fine-tuning, prompts, bases de avaliação e traces viraram propriedade intelectual. E o Google diz que tentativas de destilar modelos são frequentes. Se sua empresa expõe um modelo ou um agente por API, as respostas dele podem ser usadas para treinar um concorrente.
+
+**O comunicado público virou fonte de informação técnica.** O 8-K obriga a dizer o essencial, e foi ele que trouxe as datas e o vetor de entrada. Mas a linguagem é jurídica. "Código" pode ser quase nada ou quase tudo. Quem depende do fornecedor precisa saber pedir a resposta precisa.
+
+## O que fazer na prática
+
+Como cliente do Gemini ou de qualquer modelo fechado:
+
+- **Faça perguntas fechadas ao fornecedor.** Os pesos foram copiados? As versões afetadas são as mesmas que você chama pela API? Quando o relatório final sai? Registre as respostas por escrito.
+- **Não confunda "sem sinal de adulteração" com verificação sua.** Fixe a versão do modelo e rode sua bateria de avaliação de regressão. Mudança de comportamento sem troca de versão é motivo para abrir um chamado.
+- **Acompanhe os canais oficiais.** Blog de segurança, página de status e documentos regulatórios dos fornecedores críticos devem entrar no monitoramento do time de risco, não só as notícias.
+
+Dentro de casa:
+
+- **Dê ao ambiente de teste as regras da produção** quando ele tiver o mesmo valor: MFA forte, credenciais de curta duração, acesso nominal e log de quem baixou o quê.
+- **Trate pesos, adaptadores, prompts e evals como ativos sensíveis.** Faça inventário, controle de acesso e alertas para cópias grandes ou fora do padrão.
+- **Proteja a API contra extração.** Limite de requisições por conta, detecção de padrões de consulta em massa e bloqueio rápido de contas suspeitas são as mesmas defesas que o Google cita.
+- **Revise as credenciais de quem acessa modelos.** O vetor aqui foi a credencial de um funcionário. Quem tem acesso aos artefatos de modelo na sua empresa? Esse acesso ainda faz sentido?
+
+## Em resumo
+
+O Google confirmou que um invasor copiou código de dois modelos Gemini 4 num ambiente de teste, usando a credencial de um funcionário. Não informou se os pesos estavam entre o que foi levado. Para o cliente, o impacto imediato parece pequeno. Mas o recado vale para todo mundo: o modelo e tudo o que se constrói em volta dele é um alvo, e o ambiente de teste precisa de proteção à altura do que guarda.
