@@ -1,0 +1,57 @@
+---
+title: "Umber Finch en Claude Desktop: la app de IA del portátil también es software de endpoint"
+description: "Anthropic admitió una prueba antifraude oculta en Claude Desktop que leía datos del equipo, incluso si la máquina estaba gestionada por la empresa. Qué cambia para quien gobierna la IA."
+date: "2026-12-30T08:45:00-03:00"
+tags: ["Privacidad", "Seguridad", "Gobernanza", "Claude"]
+sources:
+  - title: "Claude Help Center — Removing a fraud prevention test from Claude"
+    url: "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude"
+  - title: "LiteLoaderCC (GitHub) — What Does Claude Actually See? (informe técnico, versión en inglés)"
+    url: "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md"
+  - title: "Let's Data Science — Anthropic Turns Off Claude Desktop Device-Check Test Aimed at Account Resellers"
+    url: "https://letsdatascience.com/news/anthropic-turns-off-claude-desktop-device-check-test-aimed-a-f680914c"
+  - title: "Unite.AI — LiteLoaderCC verifies Umber Finch removal from Claude Desktop"
+    url: "https://unite.ai/liteloadercc-verifies-umber-finch-removal-from-claude-desktop"
+  - title: "Digital Trends — Anthropic quietly spied on Claude Desktop accounts to hunt resellers"
+    url: "https://digitaltrends.com/computing/anthropic-quietly-spied-on-claude-desktop-accounts-to-hunt-resellers-and-now-its-in-damage-control-mode"
+---
+
+Anthropic confirmó que, entre el 15 y el 27 de diciembre, Claude Desktop ejecutó en parte de las cuentas una prueba antifraude que recogía datos del equipo. Investigadores independientes encontraron el módulo, llamado Umber Finch, antes de cualquier aviso público. La empresa apagó la prueba, dice que está borrando los datos y publicó una versión de la app sin el código.
+
+Parece un tema de privacidad del consumidor. Para quien lidera la IA dentro de una empresa, recuerda otra cosa: la app de IA instalada en el portátil es software de endpoint, con acceso a la máquina, y hay que gobernarla como tal.
+
+## Qué pasó
+
+El 26 de diciembre, un grupo que publica en GitHub como LiteLoaderCC difundió un análisis de Claude Desktop. Según el informe, el servidor de Anthropic enviaba a la app una clave temporal que liberaba un programa local en WebAssembly capaz de consultar el sistema. En una prueba offline en Windows, los investigadores contaron 153 consultas al sistema y un informe de 136 campos. En una sesión real, el servidor pidió 26 verificaciones. El mismo informe dice que el módulo contaba, durante cinco segundos, eventos de teclado y ratón en la ventana de la app, sin leer lo que se escribía. Estas cifras son de los investigadores. Anthropic no las confirmó.
+
+El día 27, Addy Osmani, del equipo de Claude Code, dijo en X que era una prueba para detectar granjas de cuentas y reventa de acceso a Claude, que no leía conversaciones y que ya estaba apagada. Después, Anthropic publicó una página en su centro de ayuda con la versión oficial:
+
+- La prueba alcanzó a menos del 10% de las cuentas Free, Pro, Max y Ultra que usan la app.
+- No se ejecutó en cuentas Team, Enterprise ni de API, en Claude Code en la terminal, en instalaciones de terceros ni en Claude for Government.
+- Una cuenta personal usada en un equipo del trabajo puede haber entrado en la prueba.
+- Entre los datos recogidos hay identificadores del dispositivo con hash (IDs de la máquina, números de serie, claves públicas del TPM), hardware, versión del sistema, cifrado de disco, estado del antivirus, tipo de red (incluido el uso de VPN o proxy), zona horaria, idioma, país y si la máquina tenía acceso remoto o estaba gestionada por un empleador o una escuela.
+- La empresa admite que el código era más amplio de lo que la prueba necesitaba.
+- Los datos se están borrando, salvo donde la ley obliga a conservarlos. La corrección llega en la versión estable 20.3155.2 (o 20.9373.0 en el canal más reciente). Las apps de iOS y Android tenían código parecido, también apagado.
+
+El 28 de diciembre, LiteLoaderCC revisó los instaladores de la 20.3155.2 para macOS y Windows y ya no encontró el módulo. En una actualización del 30 de diciembre, el grupo señaló que la configuración de un servicio antifraude de terceros, Sift, sigue en la app.
+
+## Por qué importa
+
+El primer punto es la línea entre el plan de consumidor y el corporativo. La prueba no se ejecutó en Team ni en Enterprise. Se ejecutó en cuentas personales, también en máquinas de la empresa. Es decir, quien usaba Claude con una cuenta personal en el portátil corporativo pudo enviar al proveedor datos de ese equipo, como el antivirus, la VPN y el hecho de estar gestionado por la empresa, bajo un contrato que la empresa nunca firmó. La shadow AI deja de ser solo "datos pegados en el chat". Pasa a ser también telemetría de la máquina.
+
+El segundo punto es que el comportamiento de la app depende del servidor. El código llegaba al equipo apagado y se activaba por una decisión remota, cuenta por cuenta. Revisar el instalador una vez no basta para saber qué hace hoy el cliente. Y el propio informe recuerda que la ausencia del código en el paquete no prueba nada sobre lo que el servidor pueda enviar después.
+
+El tercer punto es contractual. El antifraude es un motivo legítimo, y Anthropic dice que no leyó conversaciones ni documentos. Pero el riesgo para una empresa no depende solo de la intención del proveedor. Depende de que el proveedor declare qué recoge el cliente, avise antes de cambiarlo y liste a los terceros involucrados. Aquí, quienes lo contaron primero fueron investigadores externos.
+
+## Qué hacer en la práctica
+
+- **Haz un inventario de las apps de IA de escritorio.** Claude, ChatGPT, Copilot, Cursor y similares entran en la lista de software de endpoint, con responsable, versión aprobada y canal de actualización definidos.
+- **Actualiza Claude Desktop desde el MDM.** Asegura la 20.3155.2 o superior en las máquinas gestionadas. En Linux con apt, la actualización no es automática.
+- **Bloquea las cuentas personales en máquinas corporativas.** Exige inicio de sesión por SSO en el tenant de la empresa y usa restricciones de tenant en el proxy cuando la herramienta lo permita. Eso es lo que separa lo que cubre el contrato corporativo de lo que cubren los términos de consumidor.
+- **Pide por escrito qué recoge el cliente.** Inclúyelo en el cuestionario de proveedores y en el DPA: telemetría de la app, verificaciones de dispositivo, servicios antifraude de terceros y aviso previo antes de cambios.
+- **Monitoriza la salida de red de los clientes de IA.** Saber con qué dominios habla la app ayuda a ver cuándo cambia su comportamiento sin nota de versión.
+- **Trata la actualización de una app de IA como un cambio.** Fija el canal estable y prueba antes de liberarla para todos, como ya se hace con el navegador y el agente de seguridad.
+
+## En resumen
+
+Umber Finch se apagó y, según Anthropic, los datos se están borrando. La lección queda: el asistente de IA en el portátil se ejecuta con acceso a la máquina y cambia de comportamiento por decisión remota. Quien gobierna la IA en la empresa tiene que cuidar el contrato, el modelo y el prompt, y también la app instalada en cada equipo.
