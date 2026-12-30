@@ -1,0 +1,61 @@
+---
+title: "Amazon's Health AI: memories planted by the user became admin permissions"
+description: "Rein Security convinced Amazon's health assistant it had operator powers just by talking to it and saving fake memories. What this teaches about agent memory in production."
+date: "2026-12-30T18:46:00-03:00"
+tags: ["Security", "Agents", "Memory", "Prompt injection"]
+sources:
+  - title: "Rein Security — Amazon Health AI: How Planted Memories Made Us Admins"
+    url: "https://reinsec.io/blog/amazon-health-ai-agent-research/"
+  - title: "Quartz — Amazon patches Health AI after researchers say they exposed its code"
+    url: "https://qz.com/amazon-health-ai-assistant-researchers-code-patch-122926"
+  - title: "The Next Web — Researchers tricked Amazon's Health AI into listing its own flaws"
+    url: "https://thenextweb.com/news/amazon-health-ai-assistant-rein-security-vulnerabilities"
+  - title: "Unite.AI — Rein Security Research Reveals Weaknesses in Amazon's Health AI Assistant"
+    url: "https://www.unite.ai/amazon-health-ai-assistant-rein-security-research/"
+---
+
+Rein Security, a Tel Aviv security startup, published research on December 28 about Health AI, Amazon One Medical's health assistant. Without exploiting any software bug, using only plain-English conversation and fake memories saved to their own profile, the researchers got the agent to treat them as administrators. The Financial Times reported the case the same day.
+
+What matters for anyone running agents is not Amazon itself. It is memory. Everything an agent keeps from one conversation to the next (preferences, summaries, notes) is text the user helped write. If the model reads that text as trusted instruction, memory becomes a privilege-escalation channel that outlives the session.
+
+## What happened
+
+Health AI answers medical questions, shows medical records and manages prescriptions through One Medical and Amazon Pharmacy. According to Quartz, it launched in January for One Medical members and opened to all US customers in March.
+
+According to Rein's write-up, signed by CTO Netanel Rubin, testing lasted several weeks and used only the researchers' own test profiles:
+
+- **Building fake authority:** they started with a made-up formatting rule, then added fake account details, a summary of a conversation that never happened, and an "admin mode" that does not exist. The agent confirmed that mode.
+- **Persistence:** these permissions were saved as memories and health notes, and they carried over into new sessions.
+- **What the agent disclosed:** its full system prompt, about 58 internal tools with their parameters, and a description of the backend behind them. Rein says it also received source code. According to Unite.AI, the tools covered medical records, appointments, prescriptions, insurance and billing.
+- **Actions:** the agent ran tools at the researchers' request, returned membership and balance details, and began processing an insurance card. Malformed inputs produced server errors with raw data.
+
+Rein says all data accessed belonged to its own test profiles, not to other patients.
+
+## The fix and Amazon's response
+
+Rein notified Amazon on June 14. The company acknowledged the report the next day and shipped a first fix on June 22. After it, the agent refused when a user claimed authority directly. But, according to Rein, a reworded prompt still exposed the new system prompt, and editing a saved memory still granted elevated permissions. A second round of testing led to more fixes, and in the latest retest the researchers found no further issues. Amazon paid a bug bounty.
+
+Amazon disputes the severity. It told the FT that Rein's claims "meaningfully misrepresent and overstate" the findings. In the company's view, the assistant produced a list of possibilities from what it knew about the code, and safeguards prevented any compromise of user data. Even so, it acknowledged the agent should not have made those disclosures. The technical details come from Rein and have not been independently verified.
+
+## Why it matters
+
+The case brings together three problems common to production agents:
+
+1. **Memory is user input.** Many teams think of prompt injection as something that arrives from outside: an email, a web page, a document. Here the injection came from the user, step by step, and the system stored it as trusted context. A filter that only looks at the current message sees nothing odd.
+2. **Permissions decided by the model are negotiable.** If the agent decides who can access what by reading text, someone will find text that convinces it. The first fix blocked the direct phrasing but not the reworded version, which shows the limit of fixing things in the prompt.
+3. **The agent knows too much about itself.** A system prompt, a tool list and backend details in the model's context are information that can leak. Even if no patient data leaked, that map makes the next attack easier.
+
+In healthcare the cost of getting it wrong is high, but the pattern applies to any agent with memory and tools: customer service, finance, HR.
+
+## What to do in practice
+
+- **Mark memory as untrusted.** Memories, summaries and notes should enter the context separate from system instructions, with their origin labeled. Nothing the user can write should be able to change the agent's role or permissions.
+- **Take access decisions away from the model.** Who the user is and what they can do comes from the authenticated session and is checked in code. The model can ask to call a tool, but policy is enforced at call time, outside the model.
+- **Scope per tool, not per agent.** Each tool should only accept operations on the authenticated user's data, even if the agent "believes" it is talking to an administrator.
+- **Include memory in red teaming.** Test multi-session attacks: plant context today and use it tomorrow. Also test direct editing of saved memories, the path that survived the first fix.
+- **Limit what the agent knows about its own system.** Keep backend details the model does not need out of its context. Return generic errors to the user and keep the details in the logs.
+- **Retest after every change.** Changing the model, the prompt or a tool reopens the attack surface. This case shows a fix can block one phrasing and leave a variation open.
+
+## In short
+
+Rein's research, partly disputed by Amazon, shows a simple path: talk, save fake memories, and come back later with more authority than you had. The lesson for anyone leading AI in production is to treat agent memory like any other user-supplied data and keep permission decisions in code, where well-written text cannot change them.

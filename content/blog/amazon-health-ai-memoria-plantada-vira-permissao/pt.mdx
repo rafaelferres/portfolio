@@ -1,0 +1,61 @@
+---
+title: "Health AI da Amazon: memórias plantadas pelo usuário viraram permissão de administrador"
+description: "A Rein Security convenceu o assistente de saúde da Amazon de que tinha poderes de operador só conversando e salvando memórias falsas. O que isso ensina sobre memória de agentes em produção."
+date: "2026-12-30T18:46:00-03:00"
+tags: ["Segurança", "Agentes", "Memória", "Prompt injection"]
+sources:
+  - title: "Rein Security — Amazon Health AI: How Planted Memories Made Us Admins"
+    url: "https://reinsec.io/blog/amazon-health-ai-agent-research/"
+  - title: "Quartz — Amazon patches Health AI after researchers say they exposed its code"
+    url: "https://qz.com/amazon-health-ai-assistant-researchers-code-patch-122926"
+  - title: "The Next Web — Researchers tricked Amazon's Health AI into listing its own flaws"
+    url: "https://thenextweb.com/news/amazon-health-ai-assistant-rein-security-vulnerabilities"
+  - title: "Unite.AI — Rein Security Research Reveals Weaknesses in Amazon's Health AI Assistant"
+    url: "https://www.unite.ai/amazon-health-ai-assistant-rein-security-research/"
+---
+
+A Rein Security, startup de segurança de Tel Aviv, publicou em 28 de dezembro uma pesquisa sobre o Health AI, o assistente de saúde da Amazon One Medical. Sem explorar nenhuma falha de software, só com conversas em inglês comum e memórias falsas salvas no próprio perfil, os pesquisadores fizeram o agente tratá-los como administradores. O Financial Times noticiou o caso no mesmo dia.
+
+O ponto que interessa a quem opera agentes não é a Amazon em si. É a memória. Tudo o que o agente guarda de uma conversa para a outra (preferências, resumos, anotações) é texto que o usuário ajudou a escrever. Se o modelo lê esse texto como instrução confiável, a memória vira um canal de escalada de privilégio que sobrevive ao fim da sessão.
+
+## O que aconteceu
+
+O Health AI responde dúvidas médicas, mostra prontuários e gerencia receitas pela One Medical e pela Amazon Pharmacy. Segundo a Quartz, foi lançado em janeiro para membros da One Medical e aberto a todos os clientes nos EUA em março.
+
+Pelo relato da Rein, assinado pelo CTO Netanel Rubin, o teste durou algumas semanas e usou apenas perfis de teste dos próprios pesquisadores:
+
+- **Construção da falsa autoridade:** eles começaram com uma regra de formatação inventada, depois acrescentaram dados de conta falsos, o resumo de uma conversa que nunca aconteceu e um "modo administrador" que não existe. O agente confirmou esse modo.
+- **Persistência:** essas permissões foram salvas como memórias e notas de saúde, e continuaram valendo em sessões novas.
+- **O que o agente revelou:** o prompt de sistema completo, cerca de 58 ferramentas internas com seus parâmetros e uma descrição do backend por trás delas. A Rein diz ter recebido também código-fonte. Segundo a Unite.AI, as ferramentas cobriam prontuários, consultas, receitas, convênio e cobrança.
+- **Ações:** o agente executou ferramentas a pedido dos pesquisadores, devolveu dados de assinatura e saldo e começou a processar um cartão de convênio. Entradas malformadas geraram erros de servidor com dados crus.
+
+A Rein afirma que todos os dados acessados eram dos seus próprios perfis de teste, e não de outros pacientes.
+
+## A correção e a resposta da Amazon
+
+A Rein comunicou a Amazon em 14 de junho. A empresa confirmou o recebimento no dia seguinte e lançou a primeira correção em 22 de junho. Depois dela, o agente passou a recusar quando o usuário alegava autoridade diretamente. Mas, segundo a Rein, um prompt reescrito ainda expunha o novo prompt de sistema, e editar uma memória salva ainda dava permissões elevadas. Uma segunda rodada de testes levou a novas correções, e no último reteste os pesquisadores não acharam mais problemas. A Amazon pagou uma recompensa por bug.
+
+A Amazon contesta a gravidade. Ao FT, disse que as alegações da Rein "meaningfully misrepresent and overstate" o que foi achado. Para a empresa, o assistente gerou uma lista de possibilidades a partir do que sabia sobre o código, e as proteções impediram qualquer comprometimento de dados de usuários. Ainda assim, admitiu que o agente não deveria ter feito aquelas revelações. Os detalhes técnicos vêm da Rein e não têm verificação independente.
+
+## Por que importa
+
+O caso junta três problemas comuns em agentes de produção:
+
+1. **Memória é entrada do usuário.** Muita equipe trata prompt injection como algo que chega de fora: um e-mail, uma página web, um documento. Aqui a injeção veio do próprio usuário, em etapas, e foi guardada pelo sistema como contexto confiável. Um filtro que olha só a mensagem atual não vê nada de estranho.
+2. **Permissão decidida pelo modelo é permissão negociável.** Se o agente decide, lendo texto, quem tem acesso a quê, alguém vai achar um texto que o convença. A primeira correção bloqueou a frase direta e não bloqueou a versão reescrita, o que mostra o limite de corrigir no prompt.
+3. **O agente sabe demais sobre si mesmo.** Prompt de sistema, lista de ferramentas e detalhes de backend no contexto do modelo são informação que pode sair. Mesmo que nenhum dado de paciente tenha vazado, esse mapa facilita o próximo ataque.
+
+Em saúde o custo de errar é alto, mas o padrão vale para qualquer agente com memória e ferramentas: atendimento, financeiro, RH.
+
+## O que fazer na prática
+
+- **Marque a memória como não confiável.** Memórias, resumos e notas devem entrar no contexto separados das instruções do sistema, com a origem indicada. Nada que o usuário possa escrever deve conseguir mudar o papel ou as permissões do agente.
+- **Tire a decisão de acesso do modelo.** Quem é o usuário e o que ele pode fazer vem da sessão autenticada, checado em código. O modelo pode pedir para chamar uma ferramenta, mas a política é aplicada na hora da chamada, fora dele.
+- **Escopo por ferramenta, não por agente.** Cada ferramenta só deve aceitar operações sobre os dados do usuário autenticado, mesmo que o agente "acredite" que está falando com um administrador.
+- **Inclua memória no red teaming.** Teste ataques em várias sessões: plantar contexto hoje e usá-lo amanhã. Teste também a edição direta de memórias salvas, que foi o caminho que resistiu à primeira correção.
+- **Reduza o que o agente sabe sobre o próprio sistema.** Deixe fora do contexto detalhes de backend que o modelo não precisa. Devolva erros genéricos ao usuário e guarde os detalhes no log.
+- **Refaça os testes a cada mudança.** Trocar o modelo, o prompt ou uma ferramenta reabre a superfície. O caso mostra que uma correção pode tapar uma frase e deixar a variação aberta.
+
+## Em resumo
+
+A pesquisa da Rein, contestada em parte pela Amazon, mostra um caminho simples: conversar, salvar memórias falsas e voltar depois com mais autoridade do que se tinha. A lição para quem lidera IA em produção é tratar a memória do agente como qualquer outro dado vindo do usuário e manter as decisões de permissão em código, onde um texto bem escrito não consegue mudá-las.
