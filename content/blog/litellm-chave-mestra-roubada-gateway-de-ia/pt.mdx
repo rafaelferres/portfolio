@@ -1,0 +1,62 @@
+---
+title: "LiteLLM: roubaram a chave mestra do gateway de IA, e trocá-la não apaga a chave do atacante"
+description: "Um atacante tirou a chave mestra do LiteLLM de um cluster Kubernetes e criou uma chave virtual com orçamento de US$ 1 milhão. O que isso ensina sobre gateways de modelos em produção."
+date: "2026-12-30T11:45:00-03:00"
+tags: ["Segurança", "Gateway de IA", "LLMOps", "Credenciais"]
+sources:
+  - title: "LiteLLM Docs — Rotating the Master Key"
+    url: "https://docs.litellm.ai/docs/proxy/master_key_rotations"
+  - title: "LiteLLM Docs — Security Best Practices"
+    url: "https://docs.litellm.ai/docs/proxy/security_best_practices"
+  - title: "GitHub Security Advisory GHSA-r75f-5x8p-qvmc — LiteLLM (CVE-2026-42208)"
+    url: "https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc"
+  - title: "LiteLLM Blog — CVE-2026-42208: LiteLLM Proxy SQL Injection"
+    url: "https://docs.litellm.ai/blog/cve-2026-42208-litellm-proxy-sql-injection"
+  - title: "The Hacker News — React2Shell Attacker Steals LiteLLM Master Key, Creates Virtual Key With $1 Million Budget"
+    url: "https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html"
+  - title: "Phoenix Security — LiteLLM React2Shell Attack: What Master Key Rotation Misses"
+    url: "https://phoenix.security/litellm-react2shell-master-key-theft-cve-2025-55182/"
+---
+
+A empresa de inteligência de ameaças Lupovis descreveu, em relatório divulgado em 28 de dezembro, uma invasão em que o alvo final era o gateway de modelos. O atacante entrou por uma falha no front-end web de uma empresa turca, chegou ao cluster Kubernetes, leu a chave mestra do LiteLLM nas variáveis de ambiente e criou uma chave virtual com orçamento de US$ 1 milhão.
+
+O LiteLLM é um dos proxies abertos mais usados para pôr vários provedores de modelos atrás de uma API única, com chaves por time, orçamento e roteamento. Por isso o caso interessa a quem tem um gateway desses em produção, seja qual for o produto. E a documentação do próprio LiteLLM explica por que trocar a chave mestra depois do incidente não resolve tudo.
+
+## O que aconteceu
+
+Os detalhes da invasão vêm do relatório da Lupovis, citado pelo The Hacker News e pela Phoenix Security. Nenhuma das duas verificou os dados de forma independente.
+
+- **Entrada:** o atacante explorou a React2Shell (CVE-2025-55182), falha no React usado pelo front-end Next.js da empresa, e passou dali para o cluster Kubernetes.
+- **Chave mestra:** a chave do LiteLLM estava nas variáveis de ambiente da aplicação.
+- **Chave nova:** com ela, o atacante criou uma chave virtual com orçamento de US$ 1 milhão, validade de 30 dias, acesso a qualquer modelo e um nome terminado em "-audit", para parecer rotina.
+- **Provedores:** segundo a Lupovis, ele validou nove chaves de provedores que ainda funcionavam (Anthropic, OpenAI, Gemini, Replicate e ElevenLabs) e depois chegou a Gmail, Google Drive, App Store Connect e um banco de dados financeiro.
+
+A Phoenix Security observa que o orçamento é um teto e que nenhum relato público mostra que o dinheiro foi gasto.
+
+A Lupovis descreve ainda uma segunda frente, contra gateways expostos na internet. Nela, o atacante usou uma injeção de SQL já corrigida, a CVE-2026-42208, para extrair credenciais cifradas de provedores do banco do LiteLLM. O alerta do GitHub classifica essa falha como crítica (CVSS 9,3) e diz que a correção saiu na versão 1.83.7, em abril. Segundo a mesma reportagem, uma busca no Shodan em 21 de dezembro achou 7.795 servidores acessíveis pela internet com "LiteLLM" no título da página.
+
+## Por que importa
+
+O gateway concentra tudo. É a peça que guarda as chaves de todos os provedores, decide quem usa qual modelo e quanto pode gastar. Por isso ele é muito útil para a empresa, e pelo mesmo motivo é o melhor alvo para quem invade. No caso descrito, o atacante não precisou roubar nove chaves em nove lugares. Precisou de uma só.
+
+A documentação do LiteLLM mostra três pontos que muita gente não conhece:
+
+1. **Trocar a chave mestra não revoga as chaves virtuais.** Segundo a página de rotação, as chaves virtuais são guardadas com hash, sem cifra, e continuam valendo depois da troca. A chave de US$ 1 milhão criada pelo atacante sobrevive a uma rotação feita às pressas.
+2. **Sem uma salt key própria, a chave mestra também cifra as credenciais guardadas.** Se `LITELLM_SALT_KEY` não estiver definida, quem tem a chave mestra e uma cópia do banco consegue abrir as credenciais dos provedores. A documentação manda guardar as duas chaves num cofre de segredos e não mudar a salt key depois que houver credenciais salvas.
+3. **As sessões do painel também são chaves.** Os logins no Admin UI são chaves virtuais com validade de 24 horas, que podem sobreviver à rotação e precisam ser apagadas à parte.
+
+Nada disso é exclusivo do LiteLLM. Todo gateway de IA tem uma credencial administrativa que cria outras credenciais. A pergunta para quem opera um é a mesma: se essa credencial vazar, quanto tempo levo para perceber e o que preciso apagar além dela?
+
+## O que fazer na prática
+
+- **Tire a chave mestra das variáveis de ambiente da aplicação.** Guarde-a num cofre de segredos e não a entregue a nenhum serviço que só precisa chamar modelos. Aplicações usam chaves virtuais com escopo, uma por carga de trabalho, como a própria documentação recomenda.
+- **Defina uma salt key separada.** Gere um valor aleatório diferente da chave mestra e guarde os dois em lugares diferentes. Assim, vazar uma não abre as credenciais guardadas.
+- **Monitore a criação de chaves, não só o gasto.** Uma chave nova com orçamento alto, sem restrição de modelo ou validade longa é um alerta, mesmo antes de qualquer consumo. Revise a lista de chaves com frequência.
+- **Ponha um limite de gasto em cada provedor.** O orçamento do gateway não protege se o atacante controla o gateway. O limite na conta do provedor é a última barreira.
+- **Escreva o roteiro de resposta antes do incidente.** Ele deve dizer: revogar as chaves em cada provedor, não só no gateway; apagar chaves virtuais e sessões do painel que ninguém explica; trocar a senha do banco; depois trocar a chave mestra.
+- **Não exponha o gateway na internet e atualize rápido.** A documentação pede banco e cache em sub-redes privadas, versão fixa e log de auditoria ligado. Se você rodou uma versão afetada pela CVE-2026-42208 com acesso externo, revise o histórico de consultas do Postgres, como orienta o alerta do LiteLLM.
+- **Lembre que a entrada foi o front-end.** A falha estava na aplicação web, não no gateway. O cluster onde a IA roda herda os riscos de tudo o que roda ao lado dela.
+
+## Em resumo
+
+Um gateway de modelos reduz o número de chaves espalhadas pela empresa, e isso é bom. O lado ruim é que uma única credencial passa a valer por todas. O caso relatado pela Lupovis mostra o caminho completo: uma falha web comum, uma chave mestra na variável de ambiente e uma chave nova com nome de auditoria. Tratar o gateway como sistema crítico significa guardar a chave mestra como se fosse a de todos os provedores, vigiar quem cria chaves e ter o roteiro de revogação pronto antes de precisar dele.

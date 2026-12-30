@@ -1,0 +1,62 @@
+---
+title: "LiteLLM: the AI gateway's master key was stolen, and rotating it doesn't kill the attacker's key"
+description: "An attacker pulled the LiteLLM master key from a Kubernetes cluster and created a virtual key with a $1 million budget. What it teaches about running model gateways in production."
+date: "2026-12-30T11:45:00-03:00"
+tags: ["Security", "AI Gateway", "LLMOps", "Credentials"]
+sources:
+  - title: "LiteLLM Docs — Rotating the Master Key"
+    url: "https://docs.litellm.ai/docs/proxy/master_key_rotations"
+  - title: "LiteLLM Docs — Security Best Practices"
+    url: "https://docs.litellm.ai/docs/proxy/security_best_practices"
+  - title: "GitHub Security Advisory GHSA-r75f-5x8p-qvmc — LiteLLM (CVE-2026-42208)"
+    url: "https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc"
+  - title: "LiteLLM Blog — CVE-2026-42208: LiteLLM Proxy SQL Injection"
+    url: "https://docs.litellm.ai/blog/cve-2026-42208-litellm-proxy-sql-injection"
+  - title: "The Hacker News — React2Shell Attacker Steals LiteLLM Master Key, Creates Virtual Key With $1 Million Budget"
+    url: "https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html"
+  - title: "Phoenix Security — LiteLLM React2Shell Attack: What Master Key Rotation Misses"
+    url: "https://phoenix.security/litellm-react2shell-master-key-theft-cve-2025-55182/"
+---
+
+Threat intelligence firm Lupovis described, in a report released on December 28, an intrusion whose final target was the model gateway. The attacker got in through a flaw in a Turkish company's web front end, reached its Kubernetes cluster, read the LiteLLM master key from environment variables, and created a virtual key with a $1 million budget.
+
+LiteLLM is one of the most widely used open-source proxies for putting several model providers behind a single API, with per-team keys, budgets, and routing. That makes the case relevant to anyone running a gateway like this in production, whatever the product. And LiteLLM's own documentation explains why rotating the master key after the incident doesn't fix everything.
+
+## What happened
+
+The intrusion details come from the Lupovis report, as cited by The Hacker News and Phoenix Security. Neither has verified the data independently.
+
+- **Entry:** the attacker exploited React2Shell (CVE-2025-55182), a flaw in the React code behind the company's Next.js front end, and moved from there into the Kubernetes cluster.
+- **Master key:** the LiteLLM key sat in the application's environment variables.
+- **New key:** with it, the attacker created a virtual key with a $1 million budget, a 30-day lifetime, access to any model, and a name ending in "-audit" so it would look routine.
+- **Providers:** according to Lupovis, the attacker validated nine provider keys that still worked (Anthropic, OpenAI, Gemini, Replicate, and ElevenLabs) and then reached Gmail, Google Drive, App Store Connect, and a finance database.
+
+Phoenix Security notes that the budget is a ceiling and that no public report shows the money was spent.
+
+Lupovis also describes a second front, against gateways exposed to the internet. There, the attacker used an already-patched SQL injection, CVE-2026-42208, to extract encrypted provider credentials from the LiteLLM database. The GitHub advisory rates the flaw critical (CVSS 9.3) and says the fix shipped in version 1.83.7, in April. According to the same report, a Shodan search on December 21 found 7,795 internet-facing servers with "LiteLLM" in the page title.
+
+## Why it matters
+
+The gateway concentrates everything. It holds the keys for every provider and decides who uses which model and how much they can spend. That is what makes it so useful to the company, and for the same reason it is the best target for an intruder. In the case described, the attacker didn't need to steal nine keys from nine places. One was enough.
+
+LiteLLM's documentation points to three things many teams don't know:
+
+1. **Rotating the master key doesn't revoke virtual keys.** According to the rotation page, virtual keys are stored hashed, not encrypted, and keep working after the change. The $1 million key the attacker created survives a rushed rotation.
+2. **Without its own salt key, the master key also encrypts stored credentials.** If `LITELLM_SALT_KEY` is not set, anyone with the master key and a copy of the database can open the provider credentials. The documentation says to keep both keys in a secret store and not to change the salt key once credentials are saved.
+3. **Dashboard sessions are keys too.** Admin UI logins are virtual keys valid for 24 hours, which can survive rotation and have to be deleted separately.
+
+None of this is unique to LiteLLM. Every AI gateway has an admin credential that creates other credentials. The question for whoever runs one is the same: if that credential leaks, how long until I notice, and what else do I need to delete besides it?
+
+## What to do in practice
+
+- **Get the master key out of the application's environment variables.** Keep it in a secret store and don't hand it to any service that only needs to call models. Applications should use scoped virtual keys, one per workload, as the documentation itself recommends.
+- **Set a separate salt key.** Generate a random value different from the master key and store the two in different places. That way, leaking one doesn't open the stored credentials.
+- **Monitor key creation, not just spend.** A new key with a high budget, no model restriction, or a long lifetime is a red flag even before any usage. Review the key list often.
+- **Put a spend limit on each provider.** The gateway's budget doesn't protect you if the attacker controls the gateway. The limit on the provider account is the last barrier.
+- **Write the response runbook before the incident.** It should say: revoke the keys at each provider, not only in the gateway; delete virtual keys and dashboard sessions nobody can explain; change the database password; then rotate the master key.
+- **Don't expose the gateway to the internet, and patch quickly.** The documentation calls for the database and cache on private subnets, a pinned version, and audit logging turned on. If you ran a version affected by CVE-2026-42208 with external access, review your Postgres query history, as the LiteLLM advisory advises.
+- **Remember that the way in was the front end.** The flaw was in the web application, not the gateway. The cluster where AI runs inherits the risks of everything running next to it.
+
+## In short
+
+A model gateway cuts down the number of keys scattered across a company, and that is good. The downside is that a single credential now counts for all of them. The case reported by Lupovis shows the full path: a common web flaw, a master key in an environment variable, and a new key with an audit-sounding name. Treating the gateway as a critical system means guarding the master key as if it were every provider's key, watching who creates keys, and having the revocation runbook ready before you need it.
