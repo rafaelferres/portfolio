@@ -1,0 +1,66 @@
+---
+title: "Qwen-Image-3.5: 100 edições seguidas, mas o histórico da cadeia fica com você"
+description: "O novo modelo de imagem da Alibaba promete manter a imagem estável por mais de 100 edições. A API não guarda histórico, os links expiram em 24 horas e o modo estável vem desligado."
+date: "2026-12-31T18:40:00-03:00"
+tags: ["Modelos de imagem", "APIs", "Produção", "Custos"]
+sources:
+  - title: "Alibaba Cloud Model Studio — Qwen image generation and editing API reference"
+    url: "https://www.alibabacloud.com/help/en/model-studio/qwen-image-generation-and-editing-api-reference"
+  - title: "Qwen — Qwen-Image-3.5: From Generation to the 100th Edit"
+    url: "https://qwen.ai/blog?id=qwen-image-3.5"
+  - title: "Alibaba Cloud Model Studio — Model inference pricing"
+    url: "https://www.alibabacloud.com/help/en/model-studio/model-pricing"
+  - title: "MarkTechPost — Alibaba Qwen Releases Qwen-Image-3.5 for 100+ Round Image Editing"
+    url: "https://www.marktechpost.com/2026/12/30/alibaba-qwen-image-3-5-image-editing-model/"
+  - title: "Tech Times — Alibaba Launches Qwen-Image-3.5 AI Image Editor: 100-Edit Stability Is Opt-In, Excludes Transparency"
+    url: "https://www.techtimes.com/articles/333210/20261231/alibaba-launches-qwen-image-35-ai-image-editor-100-edit-stability-opt-excludes-transparency.htm"
+  - title: "AI Game Dev — Qwen-Image-3.5 for Game Art: 16 Edits in a Row, Tested"
+    url: "https://ai-game.dev/blog/qwen-image-3-5-consistent-edits-game-art"
+---
+
+A Alibaba lançou em 30 de dezembro o Qwen-Image-3.5, um modelo que gera e edita imagens no mesmo lugar. A promessa principal é a edição em cadeia: trocar o fundo, depois a cor da embalagem, depois o texto do anúncio, e assim por diante, sem que o resto da imagem se degrade a cada rodada. A empresa fala em mais de 100 edições seguidas.
+
+O detalhe que importa para quem coloca isso em produção está na documentação da API, não no anúncio. A cadeia de edições não mora no servidor. Ela mora no seu sistema.
+
+## O que aconteceu
+
+O modelo faz geração a partir de texto, edição a partir de imagem e edição em várias rodadas, segundo o blog do Qwen. A empresa cita usos como e-commerce, publicidade e storyboard. Está disponível só como serviço hospedado, pela QwenCloud e pelo Model Studio da Alibaba Cloud. Não há pesos abertos, contagem de parâmetros nem relatório técnico.
+
+A referência da API traz os pontos práticos:
+
+- **Até 10 imagens de referência** por pedido (a versão 3.0 aceitava até 3).
+- **`consistent_edit`**, a opção que tenta preservar o que está fora da área pedida, existe só na 3.5, exige uma imagem de referência e vem **desligada por padrão**.
+- **`force_rgba`**, que força fundo transparente, **não pode ser usada junto** com `consistent_edit`.
+- **A reescrita do prompt vem ligada por padrão**, no modo "agent", para geração e edição.
+- **Os links das imagens geradas valem 24 horas.**
+- Para editar em sequência, você reenvia o resultado anterior como referência, e essa imagem reenviada **conta como entrada** na cobrança.
+
+Na tabela de preços da Alibaba Cloud, a saída em 1K custa cerca de US$ 0,011 por imagem e a de 2K cerca de US$ 0,023, com variação por região. A MarkTechPost e a Tech Times reportam US$ 0,012 e US$ 0,024 por imagem de saída e US$ 0,008 por imagem de entrada.
+
+No placar de edição de imagem da Arena, montado com votos às cegas de usuários, o modelo aparece com 1.481 pontos, 36 atrás do líder. É uma medida externa, mas mede preferência em uma edição, não estabilidade em cem.
+
+## Por que importa
+
+**O número de 100 rodadas é do fabricante.** As demonstrações da Alibaba são sequências escolhidas. Nenhuma das reportagens encontrou uma medição de quanto a imagem muda a cada rodada. Um dos poucos testes externos publicados até agora, do blog AI Game Dev, fez 16 edições em duas imagens, uma vez por configuração. Com `consistent_edit` ligado, as áreas medidas ficaram praticamente intactas. Com a opção desligada, que é o padrão, as cores derivaram de forma visível e apareceram artefatos por volta da oitava edição. O próprio autor avisa que o teste mostra o que pode acontecer, não com que frequência.
+
+**O padrão é o modo que degrada.** Quem testar a API sem ler a documentação vai usar a configuração menos estável e pode concluir que o modelo não serve, ou, pior, colocar em produção sem perceber a deriva.
+
+**O estado da cadeia é problema seu.** Como a API não guarda histórico e os links expiram em 24 horas, uma cadeia de 30 edições feita ao longo de dois dias só existe se você salvou cada versão. Desfazer a edição 17, auditar quem pediu o quê ou refazer a peça a partir de um ponto intermediário depende do armazenamento que você construiu.
+
+**O custo cresce com a cadeia.** Cada rodada paga a saída e a imagem que entra de novo. Somando outras referências, como logotipo e foto do produto, a conta por peça sobe a cada passo. O preço por imagem não é o preço por peça final.
+
+**Transparência e estabilidade não andam juntas.** Para quem produz recortes de produto ou sprites, é preciso editar com fundo sólido e gerar a transparência em um pedido separado, já sem o modo estável.
+
+## O que fazer na prática
+
+- **Ligue `consistent_edit` de forma explícita** e trate isso como configuração revisada, não como opção esquecida no padrão.
+- **Salve cada versão no seu storage** assim que ela chegar, com o prompt, os parâmetros e as referências usadas. Não guarde o link do provedor como se fosse o arquivo.
+- **Modele a cadeia como dado versionado**: cada edição aponta para a anterior. Isso dá desfazer, ramificar e auditar.
+- **Meça a deriva você mesmo.** Marque regiões que não devem mudar (logotipo, QR code, rosto) e compare pixels a cada rodada. Defina um limite e um ponto de recomeço a partir da imagem original.
+- **Decida sobre a reescrita do prompt.** Com o modo "agent" ligado, o pedido que chega ao modelo não é o que você escreveu. Registre o prompt final ou desligue a reescrita onde a fidelidade importa.
+- **Calcule o custo por peça final**, somando todas as rodadas e referências, e compare com o custo de refazer do zero.
+- **Separe o passo de transparência** no fim do fluxo.
+
+## Em resumo
+
+O Qwen-Image-3.5 move a disputa dos modelos de imagem da primeira imagem bonita para a centésima edição. A promessa ainda não tem verificação independente em escala, e o modo que a sustenta vem desligado. Mesmo que ela se confirme, a API deixa claro quem é dono da cadeia: o histórico, as versões, a medição de deriva e o custo acumulado ficam do lado de quem integra. Quem tratar edição em cadeia como uma chamada de API vai descobrir isso no primeiro "volta como estava ontem".

@@ -1,0 +1,66 @@
+---
+title: "Qwen-Image-3.5: 100 edits in a row, but the chain's history is yours to keep"
+description: "Alibaba's new image model promises to keep an image stable across more than 100 edits. The API keeps no history, links expire in 24 hours, and the stable mode is off by default."
+date: "2026-12-31T18:40:00-03:00"
+tags: ["Image models", "APIs", "Production", "Costs"]
+sources:
+  - title: "Alibaba Cloud Model Studio — Qwen image generation and editing API reference"
+    url: "https://www.alibabacloud.com/help/en/model-studio/qwen-image-generation-and-editing-api-reference"
+  - title: "Qwen — Qwen-Image-3.5: From Generation to the 100th Edit"
+    url: "https://qwen.ai/blog?id=qwen-image-3.5"
+  - title: "Alibaba Cloud Model Studio — Model inference pricing"
+    url: "https://www.alibabacloud.com/help/en/model-studio/model-pricing"
+  - title: "MarkTechPost — Alibaba Qwen Releases Qwen-Image-3.5 for 100+ Round Image Editing"
+    url: "https://www.marktechpost.com/2026/12/30/alibaba-qwen-image-3-5-image-editing-model/"
+  - title: "Tech Times — Alibaba Launches Qwen-Image-3.5 AI Image Editor: 100-Edit Stability Is Opt-In, Excludes Transparency"
+    url: "https://www.techtimes.com/articles/333210/20261231/alibaba-launches-qwen-image-35-ai-image-editor-100-edit-stability-opt-excludes-transparency.htm"
+  - title: "AI Game Dev — Qwen-Image-3.5 for Game Art: 16 Edits in a Row, Tested"
+    url: "https://ai-game.dev/blog/qwen-image-3-5-consistent-edits-game-art"
+---
+
+On December 30, Alibaba released Qwen-Image-3.5, a model that generates and edits images in one place. Its headline promise is chained editing: swap the background, then the packaging color, then the ad copy, and so on, without the rest of the image degrading each round. The company talks about more than 100 consecutive edits.
+
+The detail that matters for anyone putting this into production is in the API documentation, not the announcement. The edit chain does not live on the server. It lives in your system.
+
+## What happened
+
+According to the Qwen blog, the model handles text-to-image generation, image-to-image editing and multi-round editing. The company cites uses such as e-commerce, advertising and storyboards. It is available only as a hosted service, through QwenCloud and Alibaba Cloud Model Studio. There are no open weights, no parameter count and no technical report.
+
+The API reference has the practical points:
+
+- **Up to 10 reference images** per request (version 3.0 accepted up to 3).
+- **`consistent_edit`**, the option that tries to preserve everything outside the requested area, exists only in 3.5, requires a reference image and is **off by default**.
+- **`force_rgba`**, which forces a transparent background, **cannot be used together** with `consistent_edit`.
+- **Prompt rewriting is on by default**, in "agent" mode, for both generation and editing.
+- **Links to generated images are valid for 24 hours.**
+- To edit in sequence, you send the previous result back as a reference, and that resubmitted image **counts as input** for billing.
+
+In Alibaba Cloud's price table, 1K output costs about US$0.011 per image and 2K about US$0.023, varying by region. MarkTechPost and Tech Times report US$0.012 and US$0.024 per output image and US$0.008 per input image.
+
+On Arena's image-editing leaderboard, built from blind user votes, the model scores 1,481 points, 36 behind the leader. That is an external measure, but it captures preference on a single edit, not stability over a hundred.
+
+## Why it matters
+
+**The 100-round number comes from the vendor.** Alibaba's demos are curated sequences. None of the coverage found a measurement of how much the image changes per round. One of the few external tests published so far, from the AI Game Dev blog, ran 16 edits on two images, once per setting. With `consistent_edit` on, the measured areas stayed practically intact. With it off, which is the default, colors drifted visibly and artifacts appeared around the eighth edit. The author warns that the test shows what can happen, not how often.
+
+**The default is the mode that degrades.** Anyone who tries the API without reading the docs will use the least stable setting and may conclude the model is not good enough, or worse, ship it without noticing the drift.
+
+**The chain's state is your problem.** Because the API keeps no history and links expire in 24 hours, a 30-edit chain built over two days only exists if you saved every version. Undoing edit 17, auditing who asked for what, or rebuilding an asset from an intermediate point all depend on storage you built.
+
+**Cost grows with the chain.** Every round pays for the output and for the image going back in. Add other references, such as a logo and a product photo, and the cost per asset rises with each step. The price per image is not the price per finished asset.
+
+**Transparency and stability don't go together.** If you produce product cutouts or sprites, you have to edit on a solid background and generate transparency in a separate request, without the stable mode.
+
+## What to do in practice
+
+- **Turn on `consistent_edit` explicitly** and treat it as reviewed configuration, not an option left at its default.
+- **Save every version to your own storage** as soon as it arrives, with the prompt, parameters and references used. Don't keep the provider's link as if it were the file.
+- **Model the chain as versioned data**: each edit points to the previous one. That gives you undo, branching and auditing.
+- **Measure drift yourself.** Mark regions that must not change (logo, QR code, face) and compare pixels each round. Set a threshold and a restart point from the original image.
+- **Decide on prompt rewriting.** With "agent" mode on, the request that reaches the model is not the one you wrote. Log the final prompt or turn rewriting off where fidelity matters.
+- **Compute cost per finished asset**, adding up every round and reference, and compare it with the cost of starting over.
+- **Move the transparency step** to the end of the flow.
+
+## In short
+
+Qwen-Image-3.5 moves the image-model race from the first pretty image to the hundredth edit. The promise has no independent verification at scale yet, and the mode that supports it ships turned off. Even if it holds up, the API makes clear who owns the chain: history, versions, drift measurement and accumulated cost all sit with whoever integrates it. Teams that treat chained editing as a single API call will find that out the first time someone asks to "put it back the way it was yesterday."
