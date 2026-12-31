@@ -1,0 +1,66 @@
+---
+title: "TinyASR de Telegram: voz en el dispositivo en 35 MB, y la licencia cambió el mismo mes"
+description: "Telegram publicó modelos de voz de unos 35 MB para 75 idiomas y, semanas después, cambió la licencia de GPL a Apache 2.0. Lo que enseña sobre modelos abiertos en producción."
+date: "2026-12-31T08:55:00-03:00"
+tags: ["Voz", "Modelos abiertos", "Licencias", "Evaluación", "IA en producción"]
+sources:
+  - title: "GitHub — dkaraush/tinyasr (README del proyecto)"
+    url: "https://github.com/dkaraush/tinyasr"
+  - title: "The New Stack — A developer offered Telegram a cut of his revenue to use its AI. Three weeks later, Telegram changed the license."
+    url: "https://thenewstack.io/telegram-tinyasr-apache-license/"
+  - title: "ComputingForGeeks — Telegram TinyASR on Linux: CPU Speed and WER vs faster-whisper"
+    url: "https://computingforgeeks.com/telegram-tinyasr-linux/"
+  - title: "MarkTechPost — Telegram Releases TinyASR, a 34 MB Speech Recognition Model"
+    url: "https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/"
+  - title: "How2Shout — Telegram's TinyASR Is Now Apache 2.0: Offline Speech-to-Text in 75 Languages"
+    url: "https://news.how2shout.com/telegrams-tinyasr-is-now-apache-2-0-offline-speech-to-text-in-75-languages/"
+---
+
+Telegram publicó TinyASR, una biblioteca de reconocimiento de voz (ASR) con modelos de unos 30 a 38 MiB por idioma, que cubre 75 idiomas y variantes de escritura y funciona en el móvil, en el portátil y en el navegador, sin GPU. Los modelos salieron este mes bajo GPL-3.0. Esta semana, la biblioteca y los pesos pasaron a Apache 2.0.
+
+Para quien lidera IA en producción, lo más interesante no es el tamaño. En pocas semanas cambió la licencia, y las cifras de rendimiento que publicó el proyecto ya tienen un contrapunto medido por un tercero.
+
+## Qué pasó
+
+Según el README del proyecto en GitHub:
+
+- **Tamaño.** Modelos Zipformer cuantizados en INT4, con una descarga de unos 30 a 38 MiB y un uso de memoria de alrededor de 120 MiB.
+- **Velocidad declarada.** Unas 48 veces el tiempo real en un Samsung Galaxy Z Fold7 y unas 155 veces en un Apple M5 Pro con 4 hilos, en el modo de segunda pasada con contexto completo.
+- **Portabilidad.** Biblioteca en Rust, con API en C y versión para WebAssembly.
+- **Datos de entrenamiento.** Principalmente YODAS v3, un conjunto de audio de YouTube con licencias Creative Commons.
+
+La tabla del propio proyecto, en el conjunto FLEURS, muestra a TinyASR con una tasa de error por palabra (WER) del 7,8% en inglés. En la misma fila, el reconocimiento de voz de Apple aparece por delante, con 7,4%, y el ML Kit de Google por detrás, con 11,6%. La misma tabla muestra a Apple por delante en otros idiomas grandes, como español y alemán. Son cifras del proyecto, sin verificación independiente amplia.
+
+La nueva licencia cubre la biblioteca y los archivos de los modelos, según el README, y abre el uso en apps comerciales de código cerrado. Un detalle práctico: MarkTechPost y The New Stack señalan que el paquete en crates.io, el registro de paquetes de Rust, todavía tenía la versión bajo GPL.
+
+## Qué muestra una prueba de un tercero
+
+ComputingForGeeks ejecutó TinyASR en una máquina virtual con 4 vCPU Intel, sin GPU, y lo comparó con faster-whisper. Es la prueba de un solo autor, en una sola máquina, pero con el método descrito:
+
+- **FLEURS inglés (200 fragmentos):** TinyASR con 9,01% de WER, frente al 10,93% de Whisper Base. El proyecto declara 7,8%.
+- **LibriSpeech:** ganó Whisper Base, con 5,10% frente a 5,55%.
+- **FLEURS alemán:** TinyASR con 9,11%, frente al 18,95% de Whisper Base.
+- **Memoria:** pico de 166 MiB en un archivo largo, por encima de los unos 120 MiB del README.
+- **Velocidad:** unas 26 veces el tiempo real en un archivo de 11 minutos. El hardware es otro, así que no se puede comparar directamente con las 155 veces declaradas en un Apple M5 Pro.
+
+## Por qué importa
+
+**La licencia es parte de la arquitectura.** Con GPL-3.0, distribuir una app que incluye la biblioteca trae la obligación de abrir el código. Con Apache 2.0, basta con mantener los avisos de licencia y de derechos de autor. La misma decisión técnica, integrar el modelo en la app, era inviable para un producto cerrado un día y viable al siguiente. Si la licencia puede cambiar a favor en semanas, también puede cambiar en contra en una versión futura.
+
+**La cifra del fabricante es un punto de partida.** La diferencia entre 7,8% y 9,01% en el mismo conjunto no es un escándalo: la muestra, la normalización del texto y la configuración cambian el resultado. Pero muestra por qué la decisión no puede tomarse con la tabla del README. Y FLEURS es habla leída y limpia. Atención al cliente, reuniones y dictado largo son otra cosa.
+
+**En el dispositivo cambia el diseño del sistema.** Transcribir en el aparato puede sacar el audio de tu infraestructura y reducir el costo por minuto. A cambio, pasas a tener una flota de versiones del modelo repartida en miles de dispositivos, sin un registro central de lo que se transcribió, y con un rendimiento que depende del hardware de cada usuario.
+
+## Qué hacer en la práctica
+
+1. **Fija la versión y guarda la licencia.** Registra el commit, el hash de los pesos y el texto de la licencia que aplica a la versión que usas. No dependas del paquete de un registro sin comprobar que coincide con el repositorio.
+2. **Pasa la licencia por el área legal antes de que el prototipo se convierta en producto.** Vale para la biblioteca, los pesos y los datos de entrenamiento declarados.
+3. **Arma un conjunto de prueba con tu propio audio.** Algunas horas de grabaciones reales, con acentos, ruido y términos de tu dominio, transcritas por personas. Mide el WER con la misma normalización para todos los candidatos.
+4. **Prueba el peor caso, no solo el promedio.** Audio largo, silencio, cambio de idioma en mitad de la frase y dispositivos de gama de entrada.
+5. **Mide en el hardware de tus usuarios.** La velocidad y la memoria en un chip de gama alta dicen poco sobre un móvil de gama media.
+6. **Define un plan B en la nube.** Para fragmentos con baja confianza o transcripción vacía, envía el audio a un modelo más grande en el servidor, con consentimiento y una regla clara.
+7. **Revisa el diseño de privacidad.** Si la transcripción sale del dispositivo, vuelve a ser un dato bajo tu custodia. Decide qué se sube, cuánto tiempo se guarda y quién lo ve.
+
+## En resumen
+
+Un reconocimiento de voz razonable ya cabe en 35 MB y funciona sin GPU. Pero, en los modelos abiertos, la licencia y los benchmarks cambian rápido. Fija la versión, lee la licencia que aplica a ella y mide con tu propio audio antes de llevarlo al producto.

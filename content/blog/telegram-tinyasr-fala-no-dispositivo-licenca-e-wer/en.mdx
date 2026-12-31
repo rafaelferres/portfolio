@@ -1,0 +1,66 @@
+---
+title: "Telegram's TinyASR: on-device speech in 35 MB, and the license changed the same month"
+description: "Telegram released speech models of about 35 MB for 75 languages and, weeks later, switched the license from GPL to Apache 2.0. What it teaches about open models in production."
+date: "2026-12-31T08:55:00-03:00"
+tags: ["Speech", "Open models", "Licensing", "Evaluation", "AI in production"]
+sources:
+  - title: "GitHub — dkaraush/tinyasr (project README)"
+    url: "https://github.com/dkaraush/tinyasr"
+  - title: "The New Stack — A developer offered Telegram a cut of his revenue to use its AI. Three weeks later, Telegram changed the license."
+    url: "https://thenewstack.io/telegram-tinyasr-apache-license/"
+  - title: "ComputingForGeeks — Telegram TinyASR on Linux: CPU Speed and WER vs faster-whisper"
+    url: "https://computingforgeeks.com/telegram-tinyasr-linux/"
+  - title: "MarkTechPost — Telegram Releases TinyASR, a 34 MB Speech Recognition Model"
+    url: "https://www.marktechpost.com/2026/12/29/telegram-tinyasr-apache-2-on-device-speech-recognition/"
+  - title: "How2Shout — Telegram's TinyASR Is Now Apache 2.0: Offline Speech-to-Text in 75 Languages"
+    url: "https://news.how2shout.com/telegrams-tinyasr-is-now-apache-2-0-offline-speech-to-text-in-75-languages/"
+---
+
+Telegram released TinyASR, a speech recognition (ASR) library with models of about 30 to 38 MiB per language, covering 75 languages and script variants, that runs on phones, laptops and in the browser, with no GPU. The models came out this month under GPL-3.0. This week, the library and the weights moved to Apache 2.0.
+
+For anyone running AI in production, the size is not the most interesting part. Within a few weeks, the license changed, and the project's published performance numbers already have a counterpoint measured by a third party.
+
+## What happened
+
+According to the project's README on GitHub:
+
+- **Size.** INT4-quantized Zipformer models, with a download of about 30 to 38 MiB and around 120 MiB of memory in use.
+- **Claimed speed.** About 48 times real time on a Samsung Galaxy Z Fold7 and about 155 times on an Apple M5 Pro with 4 threads, in the full-context second-pass mode.
+- **Portability.** A Rust library with a C API and a WebAssembly build.
+- **Training data.** Mostly YODAS v3, a collection of Creative Commons-licensed YouTube audio.
+
+The project's own table on the FLEURS benchmark shows TinyASR at a 7.8% word error rate (WER) in English. On the same row, Apple's speech recognition comes out ahead at 7.4%, and Google's ML Kit behind at 11.6%. The same table shows Apple ahead in other major languages, such as Spanish and German. These are the project's numbers, without broad independent verification.
+
+The new license covers the library and the model files, according to the README, and opens the door to closed-source commercial apps. One practical detail: MarkTechPost and The New Stack both note that the crates.io package, Rust's package registry, still carried the GPL version.
+
+## What a third-party test shows
+
+ComputingForGeeks ran TinyASR on a virtual machine with 4 Intel vCPUs and no GPU, and compared it with faster-whisper. It is one author's test on one machine, but the method is described:
+
+- **FLEURS English (200 clips):** TinyASR at 9.01% WER, against 10.93% for Whisper Base. The project claims 7.8%.
+- **LibriSpeech:** Whisper Base won, 5.10% against 5.55%.
+- **FLEURS German:** TinyASR at 9.11%, against 18.95% for Whisper Base.
+- **Memory:** a 166 MiB peak on a long file, above the README's roughly 120 MiB.
+- **Speed:** about 26 times real time on an 11-minute file. The hardware is different, so it cannot be compared directly with the 155 times claimed on an Apple M5 Pro.
+
+## Why it matters
+
+**Licensing is part of the architecture.** Under GPL-3.0, shipping an app that embeds the library comes with an obligation to release the source. Under Apache 2.0, you only need to keep the license and copyright notices. The same technical decision, embedding the model in the app, was off the table for a closed product one day and possible the next. If a license can change in your favor within weeks, it can also change against you in a future version.
+
+**A vendor number is a starting point.** The gap between 7.8% and 9.01% on the same benchmark is no scandal: sample, text normalization and configuration all move the result. But it shows why the decision cannot be made from the README table. And FLEURS is clean, read speech. Customer service calls, meetings and long dictation are something else.
+
+**On-device changes the system design.** Transcribing on the device can keep audio out of your infrastructure and lower cost per minute. In exchange, you now have a fleet of model versions spread across thousands of devices, with no central log of what was transcribed, and with performance that depends on each user's hardware.
+
+## What to do in practice
+
+1. **Pin the version and keep the license.** Record the commit, the weights hash and the license text that applies to the version you use. Do not rely on a registry package without checking that it matches the repository.
+2. **Run the license past legal before the prototype becomes a product.** That covers the library, the weights and the declared training data.
+3. **Build a test set from your own audio.** A few hours of real recordings, with accents, noise and your domain's vocabulary, transcribed by people. Measure WER with the same normalization for every candidate.
+4. **Test the worst case, not just the average.** Long audio, silence, language switches mid-sentence and entry-level devices.
+5. **Measure on your users' hardware.** Speed and memory on a high-end chip say little about a mid-range phone.
+6. **Set up a cloud fallback.** For low-confidence segments or empty transcripts, send the audio to a larger server-side model, with consent and a clear rule.
+7. **Review the privacy design.** If the transcript leaves the device, it becomes data in your custody again. Decide what gets uploaded, how long it stays and who sees it.
+
+## In short
+
+Reasonable speech recognition now fits in 35 MB and runs without a GPU. But with open models, licenses and benchmarks change fast. Pin the version, read the license that applies to it, and measure with your own audio before it goes into the product.
