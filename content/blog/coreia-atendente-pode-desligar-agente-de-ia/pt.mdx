@@ -1,0 +1,67 @@
+---
+title: "Coreia do Sul autoriza o atendente a desligar na cara do agente de IA"
+description: "Diretriz de emergência para o setor público coreano define quando agentes de IA que telefonam em nome de usuários podem ser cortados. O que muda para quem constrói agentes de voz."
+date: "2026-12-31T11:40:00-03:00"
+tags: ["Agentes", "Voz", "Regulação", "Governança"]
+sources:
+  - title: "Korea.kr (Ministério do Interior e Segurança) — AI비서 반복·장시간 전화 땐 상담 종료…공공분야 응대 기준 마련"
+    url: "https://www.korea.kr/news/policyNewsView.do?newsId=148979038&pWise=main&pWiseMain=R4"
+  - title: "Seoul Economic Daily — Korea Gives Public Call Center Staff Right to Hang Up on AI Agents"
+    url: "https://en.sedaily.com/society/2026/12/30/korea-gives-public-call-center-staff-right-to-hang-up-on-ai"
+  - title: "TechSuda — 정부, 공공기관에 AI 에이전트 전화 오면 본인확인 민원은 답하지 말라고 했다"
+    url: "https://www.techsuda.com/gov-ai-agent-phone-consultation-guideline-2026/"
+---
+
+O governo da Coreia do Sul publicou em 30 de dezembro uma diretriz de emergência para o atendimento telefônico no setor público. O alvo não são cidadãos irritados, mas agentes de IA que ligam para órgãos públicos em nome dos usuários. A regra central é simples: o atendente humano pode limitar ou encerrar a ligação quando julgar necessário.
+
+Para quem constrói agentes que telefonam, agendam ou abrem chamados, é um aviso prático. Do outro lado da linha existe uma pessoa, uma fila e agora um conjunto de regras sobre como um agente deve se comportar.
+
+## O que aconteceu
+
+A diretriz foi assinada em conjunto por cinco órgãos: o Ministério do Interior e Segurança, a Comissão de Proteção de Informações Pessoais, o Ministério do Emprego e Trabalho, o Ministério da Ciência e TIC e o Ministério das PMEs e Startups. Os pontos principais, segundo o comunicado oficial:
+
+- **Quando encerrar.** O atendente pode cortar a ligação se o agente não disser que é uma IA, se as chamadas forem repetidas ou longas demais, ou se houver ofensas. A imprensa coreana detalha que três ou mais ligações sobre o mesmo assunto já justificam o encerramento, depois de um aviso.
+- **Identidade fica de fora.** Pedidos que exigem verificação de identidade não são respondidos ao agente. O usuário é orientado a contatar o órgão diretamente ou usar outro canal de consulta.
+- **Emergência vem primeiro.** Relatos de desastres, acidentes ou doenças infecciosas, com risco à vida, são aceitos e repassados na hora, mesmo quando normalmente exigiriam verificação.
+- **Proteção ao atendente.** Cada órgão escreve o próprio manual com participação dos trabalhadores. A culpa por um encerramento justificado não pode recair sobre a pessoa, e os registros das ligações devem ser guardados para proteger o atendente de erros do agente.
+- **Métrica separada.** Taxa de conclusão, taxa de encerramento no meio da ligação e reclamações por erro de IA saem da avaliação de cortesia e satisfação dos atendentes.
+
+A diretriz também se dirige a quem opera os agentes. Pede que o agente se identifique como IA, que encerre a ligação quando o atendente recusar, que tarefas sensíveis sejam restritas e que cenários de abuso, assédio e roubo de dados pessoais sejam previstos com salvaguardas. Aos usuários, recomenda deixar claros o destino, o objetivo e o escopo de cada ligação, e conferir os pedidos de aprovação e os resultados do agente.
+
+O motivo da pressa aparece na cobertura da imprensa. Segundo o Seoul Economic Daily e o TechSuda, que citam números do governo, os usuários semanais dos principais serviços de agentes pessoais passaram de cerca de 23 mil em outubro para cerca de 1,17 milhão em dezembro. Os órgãos relataram agentes pedindo dados pessoais e ligações repetidas, e cada um reagia de um jeito.
+
+Para 2027, o governo promete uma campanha de uso responsável, apoio a atendentes de IA e uma revisão do status legal e da responsabilidade dos agentes.
+
+## Por que importa
+
+A conversa sobre agentes costuma olhar para dentro: permissões, ferramentas, custo por tarefa. Esta diretriz olha para fora. Um agente que liga para um serviço gasta o tempo de alguém que não escolheu falar com ele. Escalar isso de milhares para mais de um milhão de usuários em dois meses transfere custo para quem atende.
+
+Três pontos se aplicam a qualquer empresa, mesmo fora da Coreia.
+
+**Identificar-se deixa de ser cortesia.** Na Coreia, um agente que não diz que é IA pode ter o atendimento cortado. É a condição mínima para que o outro lado decida como tratar a ligação.
+
+**Repetição é um bug com custo externo.** Um agente que tenta de novo até conseguir parece robusto no seu painel. Na fila do outro lado, parece assédio. A diretriz transforma isso em critério para encerrar.
+
+**Identidade não passa pelo agente.** O desenho coreano corta o agente justamente onde ele é mais útil e mais arriscado: quando precisaria provar quem é o usuário. O agente prepara, mas a etapa que exige identidade volta para a pessoa.
+
+O inverso também vale. Se a sua empresa tem central de atendimento, ela vai receber ligações de agentes. A ideia de separar as métricas é boa. Sem isso, o atendente que encerra uma ligação abusiva de um robô é punido na nota de satisfação.
+
+## O que fazer na prática
+
+Se você constrói agentes que ligam ou conversam com pessoas de fora da empresa:
+
+- **Abra toda ligação dizendo que é uma IA** e em nome de quem fala. Deixe isso no código do fluxo, não só no prompt.
+- **Trate "não quero falar com robô" como comando de parada.** O agente encerra, registra e devolve a tarefa ao usuário. Teste esse caminho como teste de regressão.
+- **Limite tentativas por destino e por assunto.** Sem limite, a repetição vira problema do outro lado. Agrupe pedidos iguais antes de ligar.
+- **Não entregue ao agente dados de verificação de identidade** para ditar ao telefone. Quando o serviço pedir prova de identidade, o fluxo para e chama o usuário.
+- **Guarde gravação ou transcrição de cada ligação**, com consentimento quando a lei exigir. É assim que se resolve uma reclamação.
+- **Mostre ao usuário o que o agente vai pedir antes de ligar**, e o resultado depois.
+
+Se você opera uma central que recebe ligações:
+
+- Defina uma política para chamadas de agentes: o que pode ser atendido, quando encerrar e para onde redirecionar.
+- Separe nas métricas o atendimento a agentes do atendimento a pessoas, para não penalizar quem aplica a política.
+
+## Em resumo
+
+A Coreia do Sul colocou no papel o que muitos atendentes já sentiam: agentes de IA estão ligando em volume, e alguém precisa definir as regras de convivência. A resposta foi dar ao humano o direito de desligar e pedir ao agente que se identifique, pare quando ouvir não e fique longe da verificação de identidade. São bons requisitos de produto para qualquer agente de voz, com ou sem lei.

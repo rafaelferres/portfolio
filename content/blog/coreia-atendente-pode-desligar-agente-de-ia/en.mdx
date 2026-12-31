@@ -1,0 +1,67 @@
+---
+title: "South Korea lets call-center staff hang up on AI agents"
+description: "An emergency guideline for Korea's public sector sets out when AI agents that phone on behalf of users can be cut off. What it changes for teams building voice agents."
+date: "2026-12-31T11:40:00-03:00"
+tags: ["Agents", "Voice", "Regulation", "Governance"]
+sources:
+  - title: "Korea.kr (Ministry of the Interior and Safety) — AI비서 반복·장시간 전화 땐 상담 종료…공공분야 응대 기준 마련"
+    url: "https://www.korea.kr/news/policyNewsView.do?newsId=148979038&pWise=main&pWiseMain=R4"
+  - title: "Seoul Economic Daily — Korea Gives Public Call Center Staff Right to Hang Up on AI Agents"
+    url: "https://en.sedaily.com/society/2026/12/30/korea-gives-public-call-center-staff-right-to-hang-up-on-ai"
+  - title: "TechSuda — 정부, 공공기관에 AI 에이전트 전화 오면 본인확인 민원은 답하지 말라고 했다"
+    url: "https://www.techsuda.com/gov-ai-agent-phone-consultation-guideline-2026/"
+---
+
+On December 30, South Korea's government published an emergency guideline for phone service in the public sector. Its target is not angry citizens but AI agents that call public agencies on behalf of users. The core rule is simple: the human counselor may limit or end the call whenever they judge it necessary.
+
+For anyone building agents that make calls, book appointments or open service requests, this is a practical warning. On the other end of the line there is a person, a queue, and now a set of rules for how an agent should behave.
+
+## What happened
+
+The guideline was issued jointly by five bodies: the Ministry of the Interior and Safety, the Personal Information Protection Commission, the Ministry of Employment and Labor, the Ministry of Science and ICT, and the Ministry of SMEs and Startups. The main points, according to the official release:
+
+- **When to end a call.** The counselor may cut the call if the agent does not say it is an AI, if calls are repeated or run too long, or if there is verbal abuse. Korean press reports add that three or more calls on the same matter are enough to end the conversation, after a warning.
+- **Identity stays out.** Requests that require identity verification are not answered for the agent. The user is told to contact the agency directly or use another lookup channel.
+- **Emergencies come first.** Reports of disasters, accidents or infectious disease that put lives at risk are accepted and passed on at once, even when they would normally require verification.
+- **Protection for counselors.** Each agency writes its own manual with workers' participation. Blame for a justified hang-up cannot fall on the individual, and call records must be kept to protect counselors from the agent's errors.
+- **Separate metrics.** Completion rate, mid-call termination rate and complaints caused by AI errors are removed from counselors' courtesy and satisfaction scores.
+
+The guideline also speaks to those who run the agents. It asks that the agent identify itself as an AI, end the call when the counselor declines, restrict sensitive tasks, and plan ahead for abuse, harassment and personal-data theft with safeguards. It advises users to make clear the target, purpose and scope of each call, and to review the agent's approval requests and results.
+
+The reason for the rush shows up in press coverage. According to the Seoul Economic Daily and TechSuda, citing government figures, weekly users of the main personal agent services went from about 23,000 in October to about 1.17 million in December. Agencies reported agents asking for personal data and calling repeatedly, and each one responded differently.
+
+For 2027, the government promises a responsible-use campaign, support for AI counselors and a review of agents' legal status and liability.
+
+## Why it matters
+
+The conversation about agents usually looks inward: permissions, tools, cost per task. This guideline looks outward. An agent that calls a service spends the time of someone who did not choose to talk to it. Scaling that from thousands to more than a million users in two months shifts cost onto whoever picks up the phone.
+
+Three points apply to any company, even outside Korea.
+
+**Identifying itself stops being a courtesy.** In Korea, an agent that does not say it is an AI can have its call cut. It is the minimum condition for the other side to decide how to handle the call.
+
+**Retries are a bug with an external cost.** An agent that keeps trying until it succeeds looks robust on your dashboard. In the queue on the other side, it looks like harassment. The guideline turns that into grounds for ending the call.
+
+**Identity does not go through the agent.** The Korean design cuts the agent off exactly where it is most useful and most risky: when it would need to prove who the user is. The agent prepares the work, but the step that requires identity goes back to the person.
+
+The reverse holds too. If your company runs a contact center, it will receive calls from agents. Separating the metrics is a good idea. Without it, the counselor who ends an abusive call from a bot gets penalized in their satisfaction score.
+
+## What to do in practice
+
+If you build agents that call or talk to people outside your company:
+
+- **Open every call by saying it is an AI** and on whose behalf it speaks. Put this in the flow's code, not only in the prompt.
+- **Treat "I don't want to talk to a bot" as a stop command.** The agent ends the call, logs it and hands the task back to the user. Test this path as a regression test.
+- **Cap attempts per destination and per topic.** Without a cap, retries become the other side's problem. Group identical requests before calling.
+- **Do not give the agent identity-verification data** to read out over the phone. When the service asks for proof of identity, the flow stops and calls in the user.
+- **Keep a recording or transcript of every call**, with consent where the law requires it. That is how a complaint gets resolved.
+- **Show the user what the agent will ask before it calls**, and the result afterwards.
+
+If you run a contact center that receives calls:
+
+- Define a policy for agent calls: what can be handled, when to end the call and where to redirect.
+- Separate agent calls from human calls in your metrics, so the people applying the policy are not penalized.
+
+## In short
+
+South Korea put on paper what many counselors already felt: AI agents are calling in volume, and someone has to set the rules of coexistence. The answer was to give the human the right to hang up and to ask the agent to identify itself, stop when it hears no, and stay away from identity verification. Those are good product requirements for any voice agent, with or without a law.
