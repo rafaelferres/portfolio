@@ -1,0 +1,65 @@
+---
+title: "Octave KV, de AMD: la caché de 3 bits solo rinde cuando se agota la memoria de la GPU"
+description: "AMD comprimió la caché KV de tres modelos abiertos a 3 bits y cupo hasta 2,2 veces más contexto en la misma GPU. La ganancia de rendimiento aparece con carga alta y desaparece, o se vuelve pérdida, con carga ligera."
+date: "2027-01-01T08:40:00-03:00"
+tags: ["Inferencia", "LLMs", "Costos", "Producción"]
+sources:
+  - title: "AMD ROCm Blogs — DI Series: Serve More Long-Context Users on AMD Instinct MI355X GPUs with Octave KV, a 3-bit KV Cache with Near-Stock Accuracy"
+    url: "https://rocm.blogs.amd.com/software-tools-optimization/di-octavekv-mi355x/README.html"
+  - title: "vLLM (GitHub) — PR #74174: octave3_mla, 3-bit Octave KV cache for sparse MLA (GLM-5.3, Kimi-K3.1)"
+    url: "https://github.com/vllm-project/vllm/pull/74174"
+  - title: "vLLM docs — Octave KV: a 3-bit KV cache for ROCm"
+    url: "https://docs.vllm.ai/en/latest/design/rocm_octave/"
+  - title: "AI.info — AMD says 3-bit cache keeps accuracy near stock in long-context tests"
+    url: "https://ai.info/news/amd-octave-kv-three-bit-cache-long-context-tests"
+  - title: "FOSSWire — AMD extends Octave KV 3-bit cache to MI355X for long-context MoE serving in vLLM"
+    url: "https://fosswire.org/news/amd-extends-octave-kv-3-bit-cache-to-mi355x-for-long-context"
+---
+
+El 30 de diciembre, AMD publicó los resultados de Octave KV, un formato que guarda la caché de atención (KV cache) de los modelos en unos 3 bits por valor. En las GPU Instinct MI355X, la misma memoria pasó a admitir de 1,57 a 2,2 veces más tokens de contexto, según el modelo.
+
+La tabla completa del blog cuenta una historia más útil que el titular. La ganancia de rendimiento es grande cuando la memoria está al límite y prácticamente nula, a veces negativa, cuando no lo está. Para quien opera inferencia propia, eso cambia la pregunta de "¿vale la pena comprimir?" a "¿mi cuello de botella es la memoria?".
+
+## Qué pasó
+
+La caché KV guarda lo que el modelo ya calculó sobre el contexto de cada conversación. En agentes con contextos largos y muchos usuarios simultáneos, compite con los pesos por la memoria de la GPU y puede agotarla. Cuando eso ocurre, las solicitudes nuevas esperan en la cola y el tiempo hasta el primer token sube.
+
+Octave KV rota cada vector de la caché con una transformada de Hadamard, que dispersa los valores extremos, y luego redondea todo a ocho niveles. En los modelos GLM-5.3 y Kimi-K3.1, cada token pasó de 656 a 276 bytes. La prueba usó 16 GPU MI355X en dos nodos, uno dedicado a procesar el prompt (prefill) y otro a generar la respuesta (decode), con vLLM.
+
+Las cifras principales, todas medidas por la propia AMD:
+
+| Modelo | Capacidad de la caché en decode | Mayor ganancia de rendimiento | Escenario de esa ganancia |
+|---|---|---|---|
+| GLM-5.3 | 21,5M → 47,7M tokens (2,2x) | +76% | 256 mil tokens, 64 usuarios |
+| Kimi-K3.1 | 20,9M → 36,9M tokens (1,77x) | +29% | 512 mil tokens, 32 usuarios |
+| MiniMax-M3 | 8,77M → 13,75M tokens (1,57x) | +59% | 256 mil tokens, 128 usuarios |
+
+En precisión, GSM8K quedó a menos de un punto del formato estándar en los tres modelos. En la prueba de "aguja en un pajar", los dos formatos acertaron el 100% hasta 967 mil tokens en GLM-5.3 y Kimi-K3.1, y hasta 508 mil en MiniMax-M3.
+
+El código está en tres pull requests en vLLM. El blog de AMD los describe como abiertos, es decir, todavía no forman parte de una versión oficial. Una variante anterior del formato, para Radeon y MI300, aparece en la documentación de vLLM como vista previa para desarrolladores.
+
+## Por qué importa
+
+El detalle está en las filas de la tabla que no llegaron al titular. Con GLM-5.3 a 512 mil tokens y 16 usuarios, el rendimiento fue el mismo en los dos formatos, y el tiempo hasta el primer token empeoró de 29 a 33 segundos. En MiniMax-M3 con 32 usuarios, Octave quedó un 10% por debajo del estándar. En Kimi-K3.1 con 64 usuarios, el cuello de botella era el prefill, y los dos empataron.
+
+La regla que se desprende es simple: comprimir la caché solo ayuda cuando la caché es lo que falta. Si tu cola crece porque la memoria se llenó, el doble de espacio puede significar mucha menos espera. Si el cuello de botella es cómputo o prefill, pagas la compresión y no recibes nada.
+
+Tres salvedades merecen atención:
+
+- **La evaluación de calidad es estrecha.** AMD midió GSM8K y la recuperación de un número escondido en el texto. No probó uso de herramientas, código, razonamiento largo ni tareas en otros idiomas. El propio blog dice que variaciones de alrededor de un punto en GSM8K están dentro del ruido, y Kimi-K3.1 tuvo una sola corrida por formato.
+- **No todo se comprime.** Las cachés del indexador de atención dispersa, las capas densas de MiniMax-M3 y el estado de atención lineal de Kimi-K3.1 quedan en su formato original. Por eso la ganancia real de capacidad es menor que la reducción de bytes por token.
+- **Las cifras valen para una build específica.** AMD advierte que versiones más nuevas de vLLM cambiarán los resultados de ambos formatos. Todavía no hay verificación independiente.
+
+Vale la pena señalar un punto de método que el propio blog admite. Una primera versión de la prueba de aguja ponía la pregunta solo al principio del texto y subestimaba la recuperación de los modelos dispersos. Cambiar la pregunta de lugar cambió el resultado. En cuantización de caché, cómo se arma la prueba pesa tanto como el formato.
+
+## Qué hacer en la práctica
+
+- **Averigua si tu cuello de botella es la memoria.** Antes de cualquier compresión, sigue la ocupación de la caché KV, el tamaño de la cola y el tiempo hasta el primer token en las horas pico. Si la caché rara vez se llena, Octave KV no es prioridad.
+- **Prueba con tu carga, no con la de AMD.** Las pruebas de AMD usaron el benchmark AgentX, con contextos de 256 mil y 512 mil tokens y decenas de usuarios simultáneos. Si tu tráfico tiene contextos cortos y pocos usuarios simultáneos, tus resultados pueden parecerse a las filas de carga ligera: empate o pérdida.
+- **Amplía la evaluación de calidad.** Corre tu propio conjunto de tareas reales, con llamadas a herramientas, salida estructurada y documentos largos, comparando el formato estándar con el comprimido. GSM8K y la aguja en un pajar no cubren lo que hace un agente.
+- **Trátalo como una función experimental.** Mientras el código esté en pull requests abiertos, fija la versión, usa la receta de reproducción publicada y ten el formato estándar listo para volver atrás.
+- **Haz la cuenta de costo por sesión.** Si la caché comprimida permite atender al doble de usuarios en el mismo nodo, el costo por sesión baja. Pero solo si la calidad se mantiene en tus tareas y si la demanda realmente llena esa capacidad.
+
+## En resumen
+
+Octave KV muestra que se puede guardar el contexto en 3 bits sin pérdida visible en las pruebas que eligió AMD, y que eso puede duplicar la capacidad de una GPU. La ganancia, sin embargo, depende de la carga. Aparece cuando se agota la memoria y desaparece, o se vuelve una pérdida pequeña, cuando sobra memoria. Antes de adoptarlo, mide dónde está tu cuello de botella y evalúa la calidad en tus propias tareas.

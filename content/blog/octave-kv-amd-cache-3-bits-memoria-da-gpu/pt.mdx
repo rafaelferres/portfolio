@@ -1,0 +1,65 @@
+---
+title: "Octave KV, da AMD: o cache de 3 bits só rende quando a memória da GPU acaba"
+description: "A AMD comprimiu o KV cache de três modelos abertos para 3 bits e coube até 2,2 vezes mais contexto na mesma GPU. O ganho de vazão aparece sob carga alta e some, ou vira perda, com carga leve."
+date: "2027-01-01T08:40:00-03:00"
+tags: ["Inferência", "LLMs", "Custos", "Produção"]
+sources:
+  - title: "AMD ROCm Blogs — DI Series: Serve More Long-Context Users on AMD Instinct MI355X GPUs with Octave KV, a 3-bit KV Cache with Near-Stock Accuracy"
+    url: "https://rocm.blogs.amd.com/software-tools-optimization/di-octavekv-mi355x/README.html"
+  - title: "vLLM (GitHub) — PR #74174: octave3_mla, 3-bit Octave KV cache for sparse MLA (GLM-5.3, Kimi-K3.1)"
+    url: "https://github.com/vllm-project/vllm/pull/74174"
+  - title: "vLLM docs — Octave KV: a 3-bit KV cache for ROCm"
+    url: "https://docs.vllm.ai/en/latest/design/rocm_octave/"
+  - title: "AI.info — AMD says 3-bit cache keeps accuracy near stock in long-context tests"
+    url: "https://ai.info/news/amd-octave-kv-three-bit-cache-long-context-tests"
+  - title: "FOSSWire — AMD extends Octave KV 3-bit cache to MI355X for long-context MoE serving in vLLM"
+    url: "https://fosswire.org/news/amd-extends-octave-kv-3-bit-cache-to-mi355x-for-long-context"
+---
+
+Em 30 de dezembro, a AMD publicou os resultados do Octave KV, um formato que guarda o cache de atenção (KV cache) dos modelos em cerca de 3 bits por valor. Nas GPUs Instinct MI355X, a mesma memória passou a comportar de 1,57 a 2,2 vezes mais tokens de contexto, conforme o modelo.
+
+A tabela completa do blog conta uma história mais útil do que a manchete. O ganho de vazão é grande quando a memória está no limite e praticamente nulo, às vezes negativo, quando não está. Para quem opera inferência própria, isso muda a pergunta de "vale a pena comprimir?" para "meu gargalo é memória?".
+
+## O que aconteceu
+
+O KV cache guarda o que o modelo já calculou sobre o contexto de cada conversa. Em agentes com contextos longos e muitos usuários simultâneos, ele disputa a memória da GPU com os pesos e pode esgotá-la. Quando isso acontece, as requisições novas esperam na fila, e o tempo até o primeiro token sobe.
+
+O Octave KV gira cada vetor do cache com uma transformada de Hadamard, que espalha os valores extremos, e depois arredonda tudo para oito níveis. Nos modelos GLM-5.3 e Kimi-K3.1, cada token passou de 656 para 276 bytes. O teste usou 16 GPUs MI355X em dois nós, um só para processar o prompt (prefill) e outro só para gerar a resposta (decode), rodando vLLM.
+
+Os números principais, todos medidos pela própria AMD:
+
+| Modelo | Capacidade do cache no decode | Maior ganho de vazão | Cenário desse ganho |
+|---|---|---|---|
+| GLM-5.3 | 21,5M → 47,7M tokens (2,2x) | +76% | 256 mil tokens, 64 usuários |
+| Kimi-K3.1 | 20,9M → 36,9M tokens (1,77x) | +29% | 512 mil tokens, 32 usuários |
+| MiniMax-M3 | 8,77M → 13,75M tokens (1,57x) | +59% | 256 mil tokens, 128 usuários |
+
+Na precisão, o GSM8K ficou a menos de um ponto do formato padrão nos três modelos. No teste de "agulha no palheiro", os dois formatos acertaram 100% até 967 mil tokens no GLM-5.3 e no Kimi-K3.1, e até 508 mil no MiniMax-M3.
+
+O código está em três pull requests no vLLM. O blog da AMD os descreve como abertos, ou seja, ainda não fazem parte de uma versão oficial. Uma variante anterior do formato, para Radeon e MI300, aparece na documentação do vLLM como prévia para desenvolvedores.
+
+## Por que importa
+
+O detalhe está nas linhas da tabela que não viraram manchete. Com o GLM-5.3 a 512 mil tokens e 16 usuários, a vazão foi a mesma nos dois formatos, e o tempo até o primeiro token piorou de 29 para 33 segundos. No MiniMax-M3 com 32 usuários, o Octave ficou 10% abaixo do padrão. No Kimi-K3.1 com 64 usuários, o gargalo era o prefill, e os dois empataram.
+
+A regra que sai daí é simples: comprimir o cache só ajuda quando o cache é o que está faltando. Se a sua fila cresce porque a memória encheu, 2 vezes mais espaço pode significar bem menos espera. Se o gargalo é computação ou prefill, você paga a compressão e não recebe nada.
+
+Três ressalvas merecem atenção:
+
+- **A avaliação de qualidade é estreita.** A AMD mediu GSM8K e recuperação de um número escondido no texto. Não testou uso de ferramentas, código, raciocínio longo nem tarefas em outros idiomas. O próprio blog diz que variações de cerca de um ponto no GSM8K estão dentro do ruído, e o Kimi-K3.1 teve uma única rodada por formato.
+- **Nem tudo é comprimido.** Os caches do indexador de atenção esparsa, as camadas densas do MiniMax-M3 e o estado de atenção linear do Kimi-K3.1 ficam no formato original. Por isso o ganho real de capacidade é menor do que a redução de bytes por token.
+- **Os números valem para uma build específica.** A AMD avisa que versões mais novas do vLLM vão mudar os resultados dos dois formatos. Não há ainda verificação independente.
+
+Vale notar um ponto de método que o próprio blog admite. Uma primeira versão do teste de agulha colocava a pergunta só no começo do texto e subestimava a recuperação dos modelos esparsos. Trocar a pergunta de lugar mudou o resultado. Em quantização de cache, como o teste é montado pesa tanto quanto o formato.
+
+## O que fazer na prática
+
+- **Descubra se o seu gargalo é memória.** Antes de qualquer compressão, acompanhe a ocupação do KV cache, o tamanho da fila e o tempo até o primeiro token nos horários de pico. Se o cache raramente enche, o Octave KV não é prioridade.
+- **Teste com a sua carga, não com a da AMD.** Os testes da AMD usaram o benchmark AgentX, com contextos de 256 mil e 512 mil tokens e dezenas de usuários simultâneos. Se o seu tráfego tem contextos curtos e poucos usuários simultâneos, os resultados podem ser os da linha de carga leve, com empate ou perda.
+- **Amplie a avaliação de qualidade.** Rode o seu conjunto de tarefas reais, com chamadas de ferramenta, saída estruturada e documentos longos, comparando o formato padrão com o comprimido. GSM8K e agulha no palheiro não cobrem o que um agente faz.
+- **Trate como recurso experimental.** Enquanto o código estiver em pull requests abertos, fixe a versão, use a receita de reprodução publicada e tenha o formato padrão pronto para voltar.
+- **Faça a conta de custo por sessão.** Se o cache comprimido permite atender o dobro de usuários no mesmo nó, o custo por sessão cai. Mas só se a qualidade se mantiver nas suas tarefas e se a demanda de fato preencher essa capacidade.
+
+## Em resumo
+
+O Octave KV mostra que dá para guardar o contexto em 3 bits sem perda visível nos testes que a AMD escolheu, e que isso pode dobrar a capacidade de uma GPU. O ganho, porém, depende de carga. Ele aparece quando a memória acaba e desaparece, ou vira perda pequena, quando sobra memória. Antes de adotar, meça onde está o seu gargalo e avalie a qualidade nas suas próprias tarefas.
