@@ -1,0 +1,61 @@
+---
+title: "Servidor MCP da Pulumi: o que rodava no notebook atendia qualquer um na rede"
+description: "Uma falha crítica no servidor MCP local da Pulumi permitia rodar código sem login, com as credenciais de nuvem de quem o usava. O que isso ensina sobre servidores MCP em produção."
+date: "2027-01-01T11:38:00-03:00"
+tags: ["Segurança", "MCP", "Agentes", "Infraestrutura como código"]
+sources:
+  - title: "VulnCheck — CVE-2026-82515: Pulumi MCP Server < 0.3.0 Unauthenticated Remote Code Execution via HTTP Transport"
+    url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-unauthenticated-remote-code-execution-via-http-transport"
+  - title: "VulnCheck — CVE-2026-82516: Pulumi MCP Server < 0.3.0 Argument Injection via provider Parameter"
+    url: "https://www.vulncheck.com/advisories/pulumi-mcp-server-0.3.0-argument-injection-via-provider-parameter"
+  - title: "Pulumi Blog — Announcing Pulumi Remote MCP Server"
+    url: "https://pulumi.com/blog/remote-mcp-server"
+  - title: "Corgea — Pulumi MCP Server HTTP transport unauthenticated RCE (CVE-2026-82515)"
+    url: "https://corgea.com/research/pulumi-mcp-server-http-transport-unauthenticated-rce-cve-2026-82515-december-2026/"
+  - title: "HOL — Pulumi's MCP server let anyone on the network run code, no login needed"
+    url: "https://hol.org/blog/pulumi-mcp-server-unauthenticated-rce"
+---
+
+A VulnCheck publicou em 29 de dezembro duas falhas no servidor MCP local da Pulumi, o pacote `@pulumi/mcp-server`, que liga assistentes de IA à ferramenta de infraestrutura como código. A mais grave, a CVE-2026-82515, tem nota 9,3 no CVSS 4.0: quem alcançasse a porta do servidor podia rodar código nele, sem login, com as credenciais de nuvem de quem o tinha instalado.
+
+O caso interessa além de quem usa Pulumi. Servidores MCP locais viraram rotina em times que usam agentes de código, e costumam ser instalados com um comando copiado da documentação. Este mostra o que acontece quando um deles sai do modo "só na minha máquina" sem que ninguém perceba.
+
+## O que aconteceu
+
+Segundo os avisos da VulnCheck, as versões de 0.1.6 até antes da 0.3.0 tinham dois problemas somados:
+
+- **Porta aberta para a rede:** o transporte HTTP escutava em todas as interfaces por padrão e criava sessões MCP sem pedir nenhuma credencial.
+- **Entrada virava código:** as ferramentas de registro repassavam o nome de provider enviado por quem chamava ao comando `pulumi package get-schema`, que baixa e executa o provider indicado. Bastava apontar para um provider malicioso.
+
+O resultado é execução de código como o processo do servidor, com acesso ao token da Pulumi e às credenciais de nuvem do operador. A segunda falha, CVE-2026-82516 (nota 6,9), permitia injetar uma opção de linha de comando no mesmo ponto, porque o valor era passado sem o separador `--`.
+
+A análise da Corgea acrescenta detalhes que ajudam a medir o risco. O modo de rede não era o padrão: era preciso iniciar o servidor com o comando `http` (ou `sse`, em versões antigas). Quem usava só stdio não abria porta, embora a segunda falha valesse para todos os transportes. Ainda segundo a Corgea, a versão 0.3.0 saiu em 22 de dezembro sem aviso de segurança nem entrada no changelog, e todo o pacote está hoje marcado como obsoleto no npm.
+
+A própria Pulumi já diz, no anúncio do seu servidor MCP hospedado, que o servidor local está obsoleto e sem suporte, e recomenda a versão remota, com autenticação ligada à organização no Pulumi Cloud. Até a data das análises, nenhuma fonte relatava exploração ativa nem prova de conceito pública.
+
+## Por que importa
+
+O ponto central não é a Pulumi. É o perfil de risco de qualquer servidor MCP local.
+
+**Ele herda tudo de quem o roda.** Um servidor MCP no notebook do engenheiro roda com o usuário dele, o ambiente dele e as credenciais dele. Numa ferramenta de infraestrutura, isso quer dizer acesso às contas de nuvem. Se o servidor aceita pedidos de fora, essas credenciais passam a estar a uma requisição de distância.
+
+**"Local" é configuração, não garantia.** A diferença entre um servidor seguro e um exposto era o endereço em que ele escutava. Rede de escritório, VPN, Wi-Fi de evento, container com porta publicada ou túnel de desenvolvimento transformam um padrão ruim em exposição real.
+
+**A correção pode chegar em silêncio.** Se a nova versão saiu sem aviso e o pacote foi descontinuado, quem não acompanha o repositório não tem motivo para atualizar. E servidores iniciados por `npx` ou presos em imagens de container podem continuar na versão antiga por muito tempo.
+
+**Nome de ferramenta é entrada não confiável.** O segundo erro é clássico: um parâmetro que chega pelo protocolo vira argumento de comando ou nome de executável. Num servidor MCP, quem manda esse parâmetro pode ser um modelo influenciado por conteúdo de terceiros, não só uma pessoa.
+
+## O que fazer na prática
+
+O que eu faria nesta semana, usando ou não a Pulumi:
+
+1. **Inventariar servidores MCP.** Levante quais servidores estão configurados nos clientes de IA do time (arquivos de configuração do assistente, do editor e dos projetos). Sem essa lista, não dá para responder a um aviso como este.
+2. **Tratar o pacote da Pulumi como caso concreto.** Se alguém usa `@pulumi/mcp-server`, avalie migrar para o servidor hospedado, que a Pulumi recomenda. Enquanto isso, fixe a 0.3.0, limpe caches de `npx`, reconstrua imagens e pare qualquer instância antiga rodando em modo `http` ou `sse`.
+3. **Rotacionar se houve exposição.** Se uma versão vulnerável rodou em modo de rede num lugar que outras máquinas alcançavam, troque o token da Pulumi e as credenciais de nuvem daquele usuário e revise os logs de auditoria.
+4. **Exigir padrões seguros de qualquer servidor MCP.** Escutar só em `127.0.0.1`, exigir token ou OAuth quando houver transporte de rede e limitar diretórios e recursos a que ele tem acesso. Servidor que abre porta sem autenticação não entra na lista aprovada.
+5. **Dar credenciais menores ao servidor.** Em vez das credenciais pessoais do engenheiro, use um perfil de nuvem com escopo reduzido para o que o agente precisa. Assim, uma falha não entrega a conta inteira.
+6. **Acompanhar avisos por pacote, não só por CVE.** Inclua os servidores MCP no mesmo monitoramento de dependências do resto do código, inclusive o status de "obsoleto", que aqui era o sinal mais visível.
+
+## Em resumo
+
+A falha da Pulumi juntou dois erros simples: porta aberta sem login e um parâmetro que virava código. Como o servidor rodava com as credenciais de nuvem do usuário, o impacto era grande. A lição vale para qualquer servidor MCP local: ele é software com acesso privilegiado, precisa de inventário, padrões seguros e credenciais mínimas, e o aviso de segurança pode não chegar sozinho.
