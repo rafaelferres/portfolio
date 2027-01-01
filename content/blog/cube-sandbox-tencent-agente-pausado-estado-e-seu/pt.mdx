@@ -1,0 +1,57 @@
+---
+title: "Cube Sandbox 1.0, da Tencent: o agente pausa e volta, e o estado guardado vira problema seu"
+description: "A Tencent Cloud mostrou a prévia do Cube Sandbox 1.0, sandbox aberto para agentes com pausa, snapshot e rollback. O que muda quando o ambiente do agente deixa de ser descartável."
+date: "2027-01-01T18:40:00-03:00"
+tags: ["Agentes", "Infraestrutura", "Sandbox", "Código aberto"]
+sources:
+  - title: "PR Newswire (Tencent Cloud) — Tencent Cloud Previews Cube Sandbox 1.0, an Open-Source Sandbox Platform for AI Agents at Scale"
+    url: "https://www.prnewswire.com/news-releases/tencent-cloud-previews-cube-sandbox-1-0--an-open-source-sandbox-platform-for-ai-agents-at-scale-302975794.html"
+  - title: "AI.info — Tencent Cloud's Cube Sandbox 1.0 will keep AI agents' workspaces between steps"
+    url: "https://ai.info/news/tencent-cloud-previews-cube-sandbox-1-ai-agents"
+  - title: "Data Phoenix — Tencent Cloud previews Cube Sandbox 1.0 for AI agents"
+    url: "https://dataphoenix.info/news/tencent-cloud-cube-sandbox-one-preview"
+---
+
+A Tencent Cloud divulgou em 31 de dezembro a prévia do Cube Sandbox 1.0, a próxima versão do seu sandbox de código aberto para agentes de IA. A novidade principal não é isolar melhor, e sim guardar: o ambiente do agente agora pode ser pausado, fotografado em snapshot, ramificado e restaurado.
+
+Para quem roda agentes em produção, isso muda uma premissa antiga. O sandbox costumava ser descartável: o agente rodava, a máquina sumia, e o que ficou dentro sumia junto. Com estado persistente, o que o agente deixa no ambiente passa a durar, a se copiar e a viajar entre servidores.
+
+## O que aconteceu
+
+O Cube Sandbox foi aberto em abril de 2026, sob licença Apache 2.0, e está no CNCF Landscape. A versão 1.0 ainda é prévia: a Tencent diz que a disponibilidade geral ainda vai chegar, sem dar data.
+
+Segundo o comunicado da empresa, a base técnica é a mesma: cada sandbox roda em uma microVM com kernel próprio, construída sobre RustVMM e KVM, e as credenciais dos serviços gerenciados ficam fora do sandbox. O que entra na 1.0:
+
+- **Pausa e retomada:** sandboxes ociosos podem ser pausados e retomados em outro nó compatível, depois que o estado for sincronizado.
+- **Snapshot e ramificação:** é possível tirar snapshot de um sandbox em execução sem desligá-lo, abrir vários ramos a partir do mesmo ponto e voltar a um ponto anterior.
+- **Recuperação entre nós:** sandboxes elegíveis podem ser reconstruídos em um nó saudável quando o servidor cai.
+- **Operação:** implantação em nó único, Kubernetes, híbrida ou offline, com traces, métricas e logs em OpenTelemetry e webhooks de ciclo de vida.
+
+Os números são da própria Tencent e não têm verificação independente: partida a frio abaixo de 60 ms em média, em bare metal; snapshot em 180,8 ms, pausa em 246,0 ms e retomada local em 149,1 ms, em um teste com uma única operação por vez; cerca de 10 bilhões de chamadas em produção da tecnologia por trás do produto.
+
+O próprio comunicado lista limites. Uma reconstrução a frio, depois de uma falha do servidor, não restaura a memória dos processos. Upgrades que usam pausa e retomada exigem que os clientes se reconectem. E vários recursos valem só para sandboxes elegíveis ou configurações suportadas.
+
+## Por que importa
+
+O Cube Sandbox é um produto entre vários, mas o que ele muda vale para qualquer sandbox com estado persistente: o ambiente do agente passa a durar. Isso traz três consequências.
+
+**O snapshot guarda tudo o que o agente escreveu.** Arquivo baixado, dado de cliente, token colado num arquivo de configuração, saída de uma ferramenta. Manter as credenciais gerenciadas fora do sandbox ajuda, mas não cobre o que o agente trouxe para dentro durante a tarefa. Cada ramo aberto a partir de um snapshot é mais uma cópia desse conteúdo.
+
+**Rollback volta o sandbox, não o mundo.** Voltar ao ponto anterior desfaz arquivos e processos dentro da microVM. Não desfaz o e-mail enviado, a chamada de API que mudou um registro ou o pagamento feito. Se o time passar a tratar rollback como "desfazer", vai se enganar exatamente nos casos em que mais importa.
+
+**Retomar não é continuar de onde parou.** Se a reconstrução a frio perde a memória dos processos e a retomada derruba conexões, o agente precisa saber refazer o que estava só na memória e reabrir o que estava conectado. Isso é decisão de arquitetura do agente, não do sandbox.
+
+## O que fazer na prática
+
+Se você avalia o Cube Sandbox ou qualquer sandbox com estado persistente, eu faria o seguinte:
+
+- **Trate snapshot como dado, não como cache.** Defina por quanto tempo snapshots e ramos ficam guardados, quem pode ler, onde ficam armazenados e como são apagados. Aplique a mesma política que você usa para logs com dados de cliente.
+- **Não deixe segredo dentro do ambiente.** Mantenha credenciais fora do sandbox, em proxy ou serviço gerenciado, e faça um teste simples: tire um snapshot depois de uma tarefa real e procure tokens e dados pessoais nele.
+- **Separe o que o rollback desfaz do que não desfaz.** Marque as ferramentas com efeito externo e exija chave de idempotência ou confirmação antes delas. Não use "volta o snapshot" como plano de contingência para ação irreversível.
+- **Faça o agente sobreviver a uma retomada.** Grave o progresso da tarefa em disco ou num serviço externo, não só na memória, e trate conexão caída depois de pausa como caso normal, com nova tentativa.
+- **Meça com a sua carga.** Os tempos divulgados são do fabricante, em bare metal e uma operação por vez. Repita o teste com a sua imagem, o seu volume de dados e várias sessões em paralelo antes de planejar capacidade.
+- **Espere a versão final para produção crítica.** A 1.0 ainda é prévia, sem data de disponibilidade geral. Use agora em piloto e acompanhe as notas da versão.
+
+## Em resumo
+
+O Cube Sandbox 1.0 leva para o sandbox de agentes recursos de máquina virtual madura: pausa, snapshot, ramificação e rollback, com código aberto. Isso deixa o agente mais rápido e mais resistente a falhas. Mas o ambiente deixa de ser descartável, e o que o agente deixa nele passa a precisar de dono, prazo de retenção e regra de acesso. Vale adotar a persistência com a mesma disciplina que você já aplica a qualquer outro lugar onde ficam dados de produção.

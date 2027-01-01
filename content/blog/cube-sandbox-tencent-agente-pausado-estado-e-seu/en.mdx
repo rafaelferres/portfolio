@@ -1,0 +1,57 @@
+---
+title: "Tencent's Cube Sandbox 1.0: the agent pauses and resumes, and the saved state becomes your problem"
+description: "Tencent Cloud previewed Cube Sandbox 1.0, an open-source agent sandbox with pause, snapshots and rollback. What changes when the agent's environment is no longer disposable."
+date: "2027-01-01T18:40:00-03:00"
+tags: ["Agents", "Infrastructure", "Sandbox", "Open source"]
+sources:
+  - title: "PR Newswire (Tencent Cloud) — Tencent Cloud Previews Cube Sandbox 1.0, an Open-Source Sandbox Platform for AI Agents at Scale"
+    url: "https://www.prnewswire.com/news-releases/tencent-cloud-previews-cube-sandbox-1-0--an-open-source-sandbox-platform-for-ai-agents-at-scale-302975794.html"
+  - title: "AI.info — Tencent Cloud's Cube Sandbox 1.0 will keep AI agents' workspaces between steps"
+    url: "https://ai.info/news/tencent-cloud-previews-cube-sandbox-1-ai-agents"
+  - title: "Data Phoenix — Tencent Cloud previews Cube Sandbox 1.0 for AI agents"
+    url: "https://dataphoenix.info/news/tencent-cloud-cube-sandbox-one-preview"
+---
+
+On December 31, Tencent Cloud released a preview of Cube Sandbox 1.0, the next version of its open-source sandbox for AI agents. The main news is not better isolation but storage: the agent's environment can now be paused, snapshotted, branched and restored.
+
+For anyone running agents in production, this changes an old assumption. The sandbox used to be disposable: the agent ran, the machine went away, and whatever was left inside went with it. With persistent state, what the agent leaves in the environment now lasts, gets copied and moves between servers.
+
+## What happened
+
+Cube Sandbox was open-sourced in April 2026 under the Apache 2.0 license and is listed in the CNCF Landscape. Version 1.0 is still a preview: Tencent says general availability is yet to come, without giving a date.
+
+According to the company's announcement, the technical base is unchanged: each sandbox runs in a microVM with its own kernel, built on RustVMM and KVM, and credentials for managed services stay outside the sandbox. What 1.0 adds:
+
+- **Pause and resume:** idle sandboxes can be paused and resumed on another compatible node once their state has been synchronized.
+- **Snapshots and branching:** you can snapshot a running sandbox without shutting it down, open several branches from the same point and roll back to an earlier one.
+- **Cross-node recovery:** eligible sandboxes can be rebuilt on a healthy node when a host fails.
+- **Operations:** single-node, Kubernetes, hybrid or offline deployment, with OpenTelemetry traces, metrics and logs, plus lifecycle webhooks.
+
+The numbers come from Tencent and have not been independently verified: an average cold start under 60 ms on bare metal; snapshot creation in 180.8 ms, pause in 246.0 ms and local resume in 149.1 ms, in a test with one operation at a time; and about 10 billion production invocations for the technology behind the product.
+
+The announcement itself lists limits. A cold rebuild after a host failure does not restore process memory. Upgrades that rely on pause and resume require clients to reconnect. And several features apply only to eligible sandboxes or supported configurations.
+
+## Why it matters
+
+Cube Sandbox is one product among several, but what it changes applies to any sandbox with persistent state: the agent's environment now lasts. That has three consequences.
+
+**The snapshot keeps everything the agent wrote.** A downloaded file, customer data, a token pasted into a config file, a tool's output. Keeping managed credentials outside the sandbox helps, but it does not cover what the agent brought inside during the task. Every branch opened from a snapshot is one more copy of that content.
+
+**Rollback restores the sandbox, not the world.** Going back to an earlier point undoes files and processes inside the microVM. It does not undo the email that was sent, the API call that changed a record or the payment that went through. If the team starts treating rollback as "undo," it will be wrong precisely in the cases that matter most.
+
+**Resuming is not picking up where you left off.** If a cold rebuild loses process memory and resuming drops connections, the agent has to know how to redo what lived only in memory and reopen what was connected. That is an architecture decision for the agent, not for the sandbox.
+
+## What to do in practice
+
+If you are evaluating Cube Sandbox, or any sandbox with persistent state, this is what I would do:
+
+- **Treat snapshots as data, not cache.** Define how long snapshots and branches are kept, who can read them, where they are stored and how they are deleted. Apply the same policy you use for logs containing customer data.
+- **Keep secrets out of the environment.** Hold credentials outside the sandbox, in a proxy or managed service, and run a simple test: take a snapshot after a real task and search it for tokens and personal data.
+- **Separate what rollback undoes from what it does not.** Flag the tools with external side effects and require an idempotency key or a confirmation before them. Do not use "restore the snapshot" as the contingency plan for an irreversible action.
+- **Make the agent survive a resume.** Write task progress to disk or an external service, not only to memory, and treat a dropped connection after a pause as a normal case, with a retry.
+- **Measure with your own workload.** The published timings are the vendor's, on bare metal and one operation at a time. Repeat the test with your image, your data volume and several parallel sessions before planning capacity.
+- **Wait for the final release for critical production.** 1.0 is still a preview with no general availability date. Use it in a pilot now and follow the release notes.
+
+## In short
+
+Cube Sandbox 1.0 brings mature virtual-machine features to agent sandboxes: pause, snapshots, branching and rollback, all open source. That makes agents faster and more resilient to failures. But the environment is no longer disposable, and what the agent leaves in it now needs an owner, a retention period and an access rule. Adopt persistence with the same discipline you already apply to any other place where production data lives.

@@ -1,0 +1,57 @@
+---
+title: "Cube Sandbox 1.0, de Tencent: el agente se pausa y vuelve, y el estado guardado pasa a ser tu problema"
+description: "Tencent Cloud presentó la versión preliminar de Cube Sandbox 1.0, un sandbox abierto para agentes con pausa, snapshots y rollback. Qué cambia cuando el entorno del agente deja de ser desechable."
+date: "2027-01-01T18:40:00-03:00"
+tags: ["Agentes", "Infraestructura", "Sandbox", "Código abierto"]
+sources:
+  - title: "PR Newswire (Tencent Cloud) — Tencent Cloud Previews Cube Sandbox 1.0, an Open-Source Sandbox Platform for AI Agents at Scale"
+    url: "https://www.prnewswire.com/news-releases/tencent-cloud-previews-cube-sandbox-1-0--an-open-source-sandbox-platform-for-ai-agents-at-scale-302975794.html"
+  - title: "AI.info — Tencent Cloud's Cube Sandbox 1.0 will keep AI agents' workspaces between steps"
+    url: "https://ai.info/news/tencent-cloud-previews-cube-sandbox-1-ai-agents"
+  - title: "Data Phoenix — Tencent Cloud previews Cube Sandbox 1.0 for AI agents"
+    url: "https://dataphoenix.info/news/tencent-cloud-cube-sandbox-one-preview"
+---
+
+Tencent Cloud publicó el 31 de diciembre la versión preliminar de Cube Sandbox 1.0, la próxima versión de su sandbox de código abierto para agentes de IA. La novedad principal no es aislar mejor, sino guardar: el entorno del agente ahora puede pausarse, capturarse en un snapshot, ramificarse y restaurarse.
+
+Para quien opera agentes en producción, esto cambia una premisa antigua. El sandbox solía ser desechable: el agente se ejecutaba, la máquina desaparecía y lo que quedaba dentro desaparecía con ella. Con estado persistente, lo que el agente deja en el entorno ahora perdura, se copia y viaja entre servidores.
+
+## Qué pasó
+
+Cube Sandbox se abrió en abril de 2026, bajo licencia Apache 2.0, y figura en el CNCF Landscape. La versión 1.0 todavía es preliminar: Tencent dice que la disponibilidad general aún está por llegar, sin dar fecha.
+
+Según el comunicado de la empresa, la base técnica es la misma: cada sandbox se ejecuta en una microVM con kernel propio, construida sobre RustVMM y KVM, y las credenciales de los servicios gestionados quedan fuera del sandbox. Lo que trae la 1.0:
+
+- **Pausa y reanudación:** los sandboxes inactivos pueden pausarse y reanudarse en otro nodo compatible, una vez sincronizado el estado.
+- **Snapshot y ramificación:** se puede tomar un snapshot de un sandbox en ejecución sin apagarlo, abrir varias ramas desde el mismo punto y volver a un punto anterior.
+- **Recuperación entre nodos:** los sandboxes elegibles pueden reconstruirse en un nodo sano cuando el servidor falla.
+- **Operación:** despliegue en nodo único, Kubernetes, híbrido u offline, con trazas, métricas y logs en OpenTelemetry y webhooks de ciclo de vida.
+
+Las cifras son de la propia Tencent y no tienen verificación independiente: arranque en frío por debajo de 60 ms en promedio, en bare metal; snapshot en 180,8 ms, pausa en 246,0 ms y reanudación local en 149,1 ms, en una prueba con una sola operación a la vez; y unos 10.000 millones de invocaciones en producción de la tecnología detrás del producto.
+
+El propio comunicado enumera límites. Una reconstrucción en frío, tras una falla del servidor, no restaura la memoria de los procesos. Las actualizaciones que usan pausa y reanudación obligan a los clientes a reconectarse. Y varias funciones valen solo para sandboxes elegibles o configuraciones soportadas.
+
+## Por qué importa
+
+Cube Sandbox es un producto entre varios, pero lo que cambia vale para cualquier sandbox con estado persistente: el entorno del agente pasa a durar. Eso trae tres consecuencias.
+
+**El snapshot guarda todo lo que el agente escribió.** Un archivo descargado, datos de clientes, un token pegado en un archivo de configuración, la salida de una herramienta. Mantener las credenciales gestionadas fuera del sandbox ayuda, pero no cubre lo que el agente metió dentro durante la tarea. Cada rama abierta desde un snapshot es una copia más de ese contenido.
+
+**El rollback devuelve el sandbox, no el mundo.** Volver al punto anterior deshace archivos y procesos dentro de la microVM. No deshace el correo enviado, la llamada a la API que cambió un registro ni el pago realizado. Si el equipo empieza a tratar el rollback como "deshacer", se equivocará justo en los casos que más importan.
+
+**Reanudar no es seguir donde se quedó.** Si la reconstrucción en frío pierde la memoria de los procesos y la reanudación corta las conexiones, el agente tiene que saber rehacer lo que estaba solo en memoria y reabrir lo que estaba conectado. Esa es una decisión de arquitectura del agente, no del sandbox.
+
+## Qué hacer en la práctica
+
+Si estás evaluando Cube Sandbox o cualquier sandbox con estado persistente, yo haría lo siguiente:
+
+- **Trata el snapshot como dato, no como caché.** Define cuánto tiempo se guardan snapshots y ramas, quién puede leerlos, dónde se almacenan y cómo se borran. Aplica la misma política que usas para logs con datos de clientes.
+- **No dejes secretos dentro del entorno.** Mantén las credenciales fuera del sandbox, en un proxy o servicio gestionado, y haz una prueba simple: toma un snapshot después de una tarea real y busca en él tokens y datos personales.
+- **Separa lo que el rollback deshace de lo que no.** Marca las herramientas con efectos externos y exige una clave de idempotencia o una confirmación antes de usarlas. No uses "volver al snapshot" como plan de contingencia para una acción irreversible.
+- **Haz que el agente sobreviva a una reanudación.** Guarda el progreso de la tarea en disco o en un servicio externo, no solo en memoria, y trata una conexión caída tras una pausa como un caso normal, con reintento.
+- **Mide con tu propia carga.** Los tiempos publicados son del fabricante, en bare metal y una operación a la vez. Repite la prueba con tu imagen, tu volumen de datos y varias sesiones en paralelo antes de planificar capacidad.
+- **Espera la versión final para producción crítica.** La 1.0 sigue siendo preliminar, sin fecha de disponibilidad general. Úsala ahora en un piloto y sigue las notas de versión.
+
+## En resumen
+
+Cube Sandbox 1.0 lleva al sandbox de agentes funciones de máquina virtual madura: pausa, snapshot, ramificación y rollback, con código abierto. Eso hace al agente más rápido y más resistente a fallas. Pero el entorno deja de ser desechable, y lo que el agente deja en él pasa a necesitar dueño, plazo de retención y regla de acceso. Conviene adoptar la persistencia con la misma disciplina que ya aplicas a cualquier otro lugar donde viven datos de producción.
