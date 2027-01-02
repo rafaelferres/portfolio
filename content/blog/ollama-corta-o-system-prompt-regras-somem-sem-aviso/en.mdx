@@ -1,0 +1,60 @@
+---
+title: "Ollama cuts the start of long inputs, and system prompt rules vanish without warning"
+description: "A preprint tested six programs for running LLMs locally. In Ollama and KoboldCpp, a single long document erases the system prompt, and the reply looks normal."
+date: "2027-01-02T08:38:00-03:00"
+tags: ["LLMs", "Local models", "Security", "Evaluation"]
+sources:
+  - title: "arXiv — Cut without warning: long inputs erase safety rules in local language model programs (2612.50961)"
+    url: "https://arxiv.org/abs/2612.50961"
+  - title: "Ollama Docs — Context length"
+    url: "https://docs.ollama.com/context-length"
+  - title: "Science Underway — Ollama silently drops safety rules when one pasted document is too long"
+    url: "https://scienceunderway.com/articles/ollama-silently-drops-safety-rules-when-one-pasted-document-is-too-long"
+---
+
+A preprint posted to arXiv on December 31 shows a simple failure that is easy to miss: when a single message doesn't fit in the context window, some programs that run language models locally cut the start of the text. That is where the system prompt lives. The rules disappear, the model answers normally, and nothing in the reply says anything was cut.
+
+For anyone running open models on their own servers, whether for cost or data requirements, this changes what "the model has rules" means. Rules only count if they reach the model.
+
+## What happened
+
+The work is by Stanley Nwakamma, an independent researcher, and has not been peer reviewed. He tested six programs with default settings, sending a message larger than the context window:
+
+- **Ollama 0.40.26 and KoboldCpp 1.127.1:** cut the start of the text and answer as if nothing happened.
+- **llama.cpp, llama-cpp-python, LM Studio (headless mode) and vLLM:** return an error by default. In LM Studio and vLLM, however, turning on the automatic truncation options brings the same problem back.
+
+In Ollama, the mechanism works like this: it first drops old messages, keeping system messages and the last one. If the last message alone still doesn't fit, it starts cutting tokens from the beginning, keeping only the first 4 or 5 tokens and the end of the text. Long conversations made of short messages kept their rules in the tests. What knocks out the system prompt is one large document pasted in at once.
+
+The default window is small on many machines. According to Ollama's documentation, the default is 4k tokens on GPUs with less than 24 GiB of VRAM, 32k between 24 and 48 GiB, and 256k above that.
+
+The study's numbers, with eight models of 3 to 14 billion parameters and twelve made-up rules:
+
+- With the full document and the rules, the models broke the rule on 44.8% of forbidden requests. After Ollama's cut, on 93.3%.
+- With no rules at all, the rate was 92.1%. In other words, after the cut the model behaved as if it had never received instructions.
+- On harmless questions, accuracy barely moved (96.6% before, 95.6% after). That is why nobody notices by looking at the answers.
+- Llama Guard 3, used as a filter, kept flagging dangerous requests after the cut, but the correct category fell from 79.5% to 7.7%.
+
+There is a separate finding that no fix solves: in Gemma 2 9B, rules sitting more than 4,096 tokens back lost force even with no cut at all.
+
+The author lists the limits himself: made-up rules and test cases, a small sample, a single Ollama version and English only. The study doesn't measure how often this happens in real systems. Ollama's behavior had already been described in public issues on the project, and, according to Science Underway, no change to the defaults has been reported.
+
+## Why it matters
+
+Most teams treat the system prompt as the layer where business and safety rules live: don't reveal data, don't take certain actions, answer only about one topic. In RAG and in agents, the text entering the context is exactly what grows without control: a contract, a transcript, a tool result.
+
+The core point isn't Ollama. It's that the inference server's default configuration decides whether your control exists, and that decision doesn't show up in the application log or in the reply. A quality test with normal questions passes. A safety test with short inputs passes too. The failure only appears with long input, which is what real use looks like.
+
+Another point: evaluation has to look at the prompt that reached the model, not the prompt the application sent. They are different things when there is a cut.
+
+## What to do in practice
+
+- **Make the server fail loudly.** Prefer programs and options that return an error when the input doesn't fit. The paper reports that sending `truncate: false` to Ollama's `/api/chat` endpoint made the call return an error instead of cutting.
+- **Cut the document, not the rules.** Measure the size in tokens before calling the model and shrink the content in the application, sending the whole system prompt. In the author's test, this approach kept more of the document than Ollama's cut.
+- **Check the token count.** Ollama's responses include `prompt_eval_count`. If the number is lower than expected, there was a cut. It's worth an alert.
+- **Know which window is in effect.** Run `ollama ps` and look at the CONTEXT column. Adjust `OLLAMA_CONTEXT_LENGTH` as memory allows. This lowers the risk but doesn't remove it.
+- **Test at production length.** Include inputs at and above the window limit in your evaluations, including for the guard model.
+- **Don't rely on the prompt alone.** Critical rules, such as permissions and data access, should also be enforced outside the model, in code.
+
+## In short
+
+A long enough document makes Ollama and KoboldCpp drop the system prompt without warning, and the model starts acting as if it had no rules. The numbers come from a single preprint with made-up rules and still need independent confirmation. Even so, the lesson applies to any stack: configure the server to fail instead of cutting, control input size in the application, and test with the real length of your inputs.

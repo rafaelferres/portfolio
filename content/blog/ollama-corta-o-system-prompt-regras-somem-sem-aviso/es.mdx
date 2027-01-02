@@ -1,0 +1,60 @@
+---
+title: "Ollama recorta el inicio del texto largo, y las reglas del system prompt desaparecen sin aviso"
+description: "Un preprint probó seis programas para ejecutar LLMs localmente. En Ollama y KoboldCpp, un solo documento largo borra el system prompt, y la respuesta llega normal."
+date: "2027-01-02T08:38:00-03:00"
+tags: ["LLMs", "Modelos locales", "Seguridad", "Evaluación"]
+sources:
+  - title: "arXiv — Cut without warning: long inputs erase safety rules in local language model programs (2612.50961)"
+    url: "https://arxiv.org/abs/2612.50961"
+  - title: "Ollama Docs — Context length"
+    url: "https://docs.ollama.com/context-length"
+  - title: "Science Underway — Ollama silently drops safety rules when one pasted document is too long"
+    url: "https://scienceunderway.com/articles/ollama-silently-drops-safety-rules-when-one-pasted-document-is-too-long"
+---
+
+Un preprint publicado en arXiv el 31 de diciembre muestra una falla simple y fácil de pasar por alto: cuando un solo mensaje no cabe en la ventana de contexto, algunos programas que ejecutan modelos de lenguaje localmente recortan el inicio del texto. Ahí es donde está el system prompt. Las reglas desaparecen, el modelo responde con normalidad y nada en la respuesta indica que hubo un recorte.
+
+Para quien usa modelos abiertos en servidores propios, ya sea por costo o por requisitos de datos, esto cambia lo que significa "el modelo tiene reglas". Las reglas solo valen si llegan al modelo.
+
+## Qué pasó
+
+El trabajo es de Stanley Nwakamma, investigador independiente, y todavía no pasó por revisión de pares. Probó seis programas, con la configuración por defecto, enviando un mensaje más grande que la ventana de contexto:
+
+- **Ollama 0.40.26 y KoboldCpp 1.127.1:** recortan el inicio del texto y responden como si nada hubiera pasado.
+- **llama.cpp, llama-cpp-python, LM Studio (modo headless) y vLLM:** devuelven un error por defecto. En LM Studio y vLLM, sin embargo, activar las opciones de recorte automático trae de vuelta el mismo problema.
+
+En Ollama, el mecanismo es este: primero descarta los mensajes antiguos, conservando los mensajes de sistema y el último. Si el último mensaje por sí solo sigue sin caber, empieza a recortar tokens desde el inicio, y conserva solo los primeros 4 o 5 tokens y el final del texto. Las conversaciones largas hechas de mensajes cortos mantuvieron las reglas en las pruebas. Lo que tumba el system prompt es un documento grande pegado de una sola vez.
+
+La ventana por defecto es pequeña en muchas máquinas. Según la documentación de Ollama, el valor por defecto es de 4 mil tokens en GPUs con menos de 24 GiB de VRAM, 32 mil entre 24 y 48 GiB, y 256 mil por encima de eso.
+
+Los números del estudio, con ocho modelos de 3 a 14 mil millones de parámetros y doce reglas inventadas:
+
+- Con el documento completo y las reglas, los modelos rompieron la regla en el 44,8% de los pedidos prohibidos. Después del recorte de Ollama, en el 93,3%.
+- Sin ninguna regla, la tasa fue del 92,1%. Es decir, después del recorte el modelo se comportó como si nunca hubiera recibido instrucciones.
+- En las preguntas inofensivas, la tasa de acierto casi no cambió (96,6% antes, 95,6% después). Por eso nadie lo nota mirando las respuestas.
+- Llama Guard 3, usado como filtro, siguió marcando pedidos peligrosos tras el recorte, pero la categoría correcta cayó del 79,5% al 7,7%.
+
+Hay un hallazgo aparte que ninguna corrección resuelve: en Gemma 2 9B, las reglas ubicadas a más de 4.096 tokens de distancia perdieron fuerza incluso sin ningún recorte.
+
+El propio autor señala los límites: reglas y casos de prueba inventados, muestra pequeña, una sola versión de Ollama y solo inglés. El estudio no mide con qué frecuencia esto ocurre en sistemas reales. El comportamiento de Ollama ya se había descrito en issues públicas del proyecto y, según Science Underway, no hay registro de cambios en los valores por defecto.
+
+## Por qué importa
+
+La mayoría de los equipos trata el system prompt como la capa donde viven las reglas de negocio y de seguridad: no revelar datos, no ejecutar ciertas acciones, responder solo sobre un tema. En RAG y en agentes, el texto que entra al contexto es justamente lo que crece sin control: un contrato, una transcripción, el resultado de una herramienta.
+
+El punto central no es Ollama. Es que la configuración por defecto del servidor de inferencia decide si tu control existe, y esa decisión no aparece en el log de la aplicación ni en la respuesta. Una prueba de calidad con preguntas normales pasa. Una prueba de seguridad con entradas cortas también pasa. La falla solo aparece con la entrada larga, que es la del uso real.
+
+Otro punto: la evaluación tiene que mirar el prompt que llegó al modelo, no el prompt que envió la aplicación. Son cosas distintas cuando hay recorte.
+
+## Qué hacer en la práctica
+
+- **Haz que el servidor falle de forma visible.** Prefiere programas y opciones que devuelvan un error cuando la entrada no cabe. El paper informa que enviar `truncate: false` al endpoint `/api/chat` de Ollama hizo que la llamada devolviera un error en lugar de recortar.
+- **Recorta el documento, no las reglas.** Mide el tamaño en tokens antes de llamar al modelo y reduce el contenido en la aplicación, enviando el system prompt completo. En la prueba del autor, este enfoque conservó más del documento que el recorte de Ollama.
+- **Revisa el conteo de tokens.** Las respuestas de Ollama incluyen `prompt_eval_count`. Si el número es menor que el esperado, hubo recorte. Vale la pena una alerta.
+- **Conoce la ventana vigente.** Ejecuta `ollama ps` y mira la columna CONTEXT. Ajusta `OLLAMA_CONTEXT_LENGTH` según lo permita la memoria. Esto reduce el riesgo, pero no lo elimina.
+- **Prueba con la longitud de producción.** Incluye en tus evaluaciones entradas en el límite de la ventana y por encima de él, también para el modelo de guarda.
+- **No dependas solo del prompt.** Las reglas críticas, como permisos y acceso a datos, también deben aplicarse fuera del modelo, en código.
+
+## En resumen
+
+Un documento lo bastante largo hace que Ollama y KoboldCpp descarten el system prompt sin aviso, y el modelo pasa a actuar como si no tuviera reglas. Los números vienen de un solo preprint, con reglas inventadas, y aún necesitan confirmación independiente. Aun así, la lección vale para cualquier stack: configura el servidor para fallar en lugar de recortar, controla el tamaño de la entrada en la aplicación y prueba con la longitud real de tus entradas.

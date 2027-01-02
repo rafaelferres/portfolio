@@ -1,0 +1,60 @@
+---
+title: "Ollama corta o começo do texto longo, e as regras do system prompt somem sem aviso"
+description: "Um preprint testou seis programas para rodar LLMs localmente. No Ollama e no KoboldCpp, um único documento longo apaga o system prompt, e a resposta chega normal."
+date: "2027-01-02T08:38:00-03:00"
+tags: ["LLMs", "Modelos locais", "Segurança", "Avaliação"]
+sources:
+  - title: "arXiv — Cut without warning: long inputs erase safety rules in local language model programs (2612.50961)"
+    url: "https://arxiv.org/abs/2612.50961"
+  - title: "Ollama Docs — Context length"
+    url: "https://docs.ollama.com/context-length"
+  - title: "Science Underway — Ollama silently drops safety rules when one pasted document is too long"
+    url: "https://scienceunderway.com/articles/ollama-silently-drops-safety-rules-when-one-pasted-document-is-too-long"
+---
+
+Um preprint publicado no arXiv em 31 de dezembro mostra uma falha simples e fácil de não ver: quando uma única mensagem não cabe na janela de contexto, alguns programas que rodam modelos de linguagem localmente cortam o começo do texto. É no começo que fica o system prompt. As regras somem, o modelo responde normalmente, e nada na resposta avisa que houve corte.
+
+Para quem usa modelos abertos em servidores próprios, seja por custo, seja por exigência de dados, isso muda o que significa "o modelo tem regras". As regras só valem se chegarem ao modelo.
+
+## O que aconteceu
+
+O trabalho é de Stanley Nwakamma, pesquisador independente, e ainda não passou por revisão de pares. Ele testou seis programas, com configuração padrão, enviando uma mensagem maior que a janela de contexto:
+
+- **Ollama 0.40.26 e KoboldCpp 1.127.1:** cortam o começo do texto e respondem como se nada tivesse acontecido.
+- **llama.cpp, llama-cpp-python, LM Studio (modo headless) e vLLM:** devolvem erro por padrão. No LM Studio e no vLLM, porém, ligar as opções de corte automático traz de volta o mesmo problema.
+
+No Ollama, o mecanismo é este: primeiro ele descarta mensagens antigas, preservando as mensagens de sistema e a última. Se a última mensagem sozinha ainda não couber, ele passa a cortar tokens do início, mantendo só os primeiros 4 ou 5 tokens e o fim do texto. Conversas longas feitas de mensagens curtas mantiveram as regras nos testes. O que derruba o system prompt é um documento grande colado de uma vez.
+
+A janela padrão é pequena em muitas máquinas. Segundo a documentação do Ollama, o padrão é de 4 mil tokens em GPUs com menos de 24 GiB de VRAM, 32 mil entre 24 e 48 GiB, e 256 mil acima disso.
+
+Os números do estudo, com oito modelos de 3 a 14 bilhões de parâmetros e doze regras inventadas:
+
+- Com o documento inteiro e as regras, os modelos quebraram a regra em 44,8% dos pedidos proibidos. Depois do corte do Ollama, em 93,3%.
+- Sem regra nenhuma, a taxa foi de 92,1%. Ou seja, depois do corte o modelo se comportou como se nunca tivesse recebido instruções.
+- Nas perguntas inofensivas, a taxa de acerto quase não mudou (96,6% antes, 95,6% depois). Por isso ninguém percebe olhando as respostas.
+- O Llama Guard 3, usado como filtro, continuou marcando pedidos perigosos após o corte, mas a categoria correta caiu de 79,5% para 7,7%.
+
+Há um achado à parte que nenhuma correção resolve: no Gemma 2 9B, regras que ficam a mais de 4.096 tokens de distância perderam força mesmo sem corte nenhum.
+
+O próprio autor aponta limites: regras e casos de teste inventados, amostra pequena, uma única versão do Ollama e só inglês. O estudo não mede com que frequência isso acontece em sistemas reais. O comportamento do Ollama já tinha sido descrito em issues públicas do projeto, e, segundo a Science Underway, não há registro de mudança nos padrões.
+
+## Por que importa
+
+A maioria dos times trata o system prompt como a camada onde moram as regras de negócio e de segurança: não revelar dados, não executar certas ações, responder só sobre um tema. Em RAG e em agentes, o texto que entra no contexto é justamente o que cresce sem controle: um contrato, uma transcrição, o resultado de uma ferramenta.
+
+O ponto central não é o Ollama. É que a configuração padrão do servidor de inferência decide se o seu controle existe, e essa decisão não aparece no log da aplicação nem na resposta. Um teste de qualidade com perguntas normais passa. Um teste de segurança com entradas curtas também passa. A falha só aparece com a entrada longa, que é a do uso real.
+
+Outro ponto: a avaliação precisa olhar o prompt que chegou ao modelo, não o prompt que a aplicação enviou. São coisas diferentes quando há corte.
+
+## O que fazer na prática
+
+- **Faça o servidor falhar alto.** Prefira programas e opções que devolvem erro quando a entrada não cabe. O paper relata que enviar `truncate: false` no endpoint `/api/chat` do Ollama fez a chamada retornar erro em vez de cortar.
+- **Corte o documento, não as regras.** Meça o tamanho em tokens antes de chamar o modelo e reduza o conteúdo na aplicação, mandando o system prompt inteiro. No teste do autor, essa abordagem manteve mais do documento do que o corte do Ollama.
+- **Confira a contagem de tokens.** As respostas do Ollama trazem `prompt_eval_count`. Se o número for menor que o esperado, houve corte. Vale um alerta.
+- **Saiba qual janela está valendo.** Rode `ollama ps` e veja a coluna CONTEXT. Ajuste `OLLAMA_CONTEXT_LENGTH` conforme a memória permite. Isso reduz o risco, mas não elimina.
+- **Teste no comprimento de produção.** Inclua nas suas avaliações entradas no limite da janela e acima dele, inclusive para o modelo de guarda.
+- **Não dependa só do prompt.** Regras críticas, como permissões e acesso a dados, devem ser aplicadas também fora do modelo, em código.
+
+## Em resumo
+
+Um documento longo o bastante faz o Ollama e o KoboldCpp descartarem o system prompt sem aviso, e o modelo passa a agir como se não tivesse regras. Os números vêm de um único preprint, com regras inventadas, e ainda precisam de confirmação independente. Mesmo assim, a lição vale para qualquer stack: configure o servidor para falhar em vez de cortar, controle o tamanho da entrada na aplicação e teste com o comprimento real das suas entradas.
